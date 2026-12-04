@@ -236,6 +236,64 @@ export const handlers = [
     return ok({ deleted: true }, 'User deleted successfully');
   }),
 
+  // Subjects (§16)
+  http.get(`${API_BASE}/subjects`, ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const isActive = url.searchParams.get('isActive');
+    const q = url.searchParams.get('q')?.toLowerCase();
+
+    let items = [...mockDb.subjects];
+    if (isActive === 'true') items = items.filter(s => s.isActive);
+    if (isActive === 'false') items = items.filter(s => !s.isActive);
+    if (q) {
+      items = items.filter(
+        s =>
+          s.name.toLowerCase().includes(q) ||
+          s.code.toLowerCase().includes(q) ||
+          (s.description || '').toLowerCase().includes(q)
+      );
+    }
+    return paginated(items, page, limit);
+  }),
+
+  http.post(`${API_BASE}/subjects`, async ({ request }) => {
+    const body = await request.json();
+    const code = String(body.code || '').toUpperCase();
+    if (mockDb.subjects.some(s => s.code === code)) {
+      return fail(409, 'CONFLICT', `Subject code "${code}" already exists.`);
+    }
+    const created = {
+      id: `665a0000000000000000${Date.now().toString().slice(-4)}`,
+      name: body.name,
+      code,
+      description: body.description || '',
+      parent: null,
+      isActive: true,
+    };
+    mockDb.subjects.push(created);
+    return ok(created, 'Subject created successfully', 201);
+  }),
+
+  http.patch(`${API_BASE}/subjects/:id`, async ({ params, request }) => {
+    const body = await request.json();
+    const subject = mockDb.subjects.find(s => s.id === params.id);
+    if (!subject) return fail(404, 'NOT_FOUND', 'Subject not found');
+    Object.assign(subject, {
+      ...body,
+      ...(body.code ? { code: String(body.code).toUpperCase() } : {}),
+    });
+    return ok(subject, 'Subject updated successfully');
+  }),
+
+  http.delete(`${API_BASE}/subjects/:id`, ({ params }) => {
+    const subject = mockDb.subjects.find(s => s.id === params.id);
+    if (!subject) return fail(404, 'NOT_FOUND', 'Subject not found');
+    subject.isActive = false;
+    return ok({ deactivated: true, id: subject.id }, 'Subject deactivated successfully');
+  }),
+
   // Notifications (§26)
   http.get(`${API_BASE}/notifications`, ({ request }) => {
     const url = new URL(request.url);
@@ -290,55 +348,113 @@ export const handlers = [
   ),
 
   http.get(`${API_BASE}/health`, async () => {
-    await delay();
+    await delay(50);
     return ok({ status: 'ok', service: 'capacity-connect-api', uptime: 123 });
   }),
 
+  // Courses (§17)
   http.get(`${API_BASE}/courses`, async ({ request }) => {
-    await delay();
     const url = new URL(request.url);
     const page = Number(url.searchParams.get('page') || 1);
     const limit = Number(url.searchParams.get('limit') || 20);
-    const courses = Array.from({ length: 5 }, (_, i) => ({
-      id: `course-${i}`,
-      title: `Course ${i + 1}`,
-      slug: `course-${i + 1}`,
-      description: `Description for course ${i + 1}`,
-      subject: { id: 'sub-1', name: 'Test Subject' },
-      level: 'beginner',
-      status: 'published',
-      thumbnailUrl: null,
-    }));
-    return HttpResponse.json({
-      success: true,
-      message: 'Success',
-      data: courses,
-      details: {
-        page,
-        limit,
-        total: courses.length,
-        totalPages: 1,
-        hasNext: false,
-        hasPrev: false,
-      },
-    });
+    const subject = url.searchParams.get('subject');
+    const level = url.searchParams.get('level');
+    const status = url.searchParams.get('status');
+    const q = url.searchParams.get('q')?.toLowerCase();
+
+    let items = mockDb.courses.filter(c => !c.isDeleted);
+    if (subject) items = items.filter(c => (c.subject?.id || c.subject) === subject);
+    if (level) items = items.filter(c => c.level === level);
+    if (status) items = items.filter(c => c.status === status);
+    if (q) {
+      items = items.filter(
+        c =>
+          c.title.toLowerCase().includes(q) ||
+          c.description.toLowerCase().includes(q) ||
+          (c.tags || []).some(t => t.toLowerCase().includes(q))
+      );
+    }
+    return paginated(items, page, limit);
   }),
 
   http.get(`${API_BASE}/courses/:id`, async ({ params }) => {
-    await delay();
-    return ok({
-      id: params.id,
-      title: 'Test Course',
-      description: 'Test course description',
-      subject: { id: 'sub-1', name: 'Test Subject' },
-      level: 'beginner',
-      status: 'published',
-      trainers: [{ id: 'trainer-1', name: 'Trainer Name' }],
+    const course = mockDb.courses.find(c => c.id === params.id && !c.isDeleted);
+    if (!course) return fail(404, 'NOT_FOUND', 'Course not found.');
+    return ok(course);
+  }),
+
+  http.post(`${API_BASE}/courses`, async ({ request }) => {
+    const body = await request.json();
+    const subject = mockDb.subjects.find(s => s.id === body.subject) || mockDb.subjects[0];
+    const trainers = (body.trainers || [])
+      .map(id => findUser(id))
+      .filter(Boolean)
+      .map(t => ({ id: t.id, name: t.name, email: t.email, organization: t.organization }));
+    const created = {
+      id: `665c0000000000000000${Date.now().toString().slice(-4)}`,
+      ...body,
+      slug: String(body.title || 'course')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-'),
+      subject,
+      trainers,
+      enrolledCount: 0,
+      status: body.status || 'draft',
+      isDeleted: false,
+    };
+    mockDb.courses.unshift(created);
+    return ok(created, 'Course created successfully', 201);
+  }),
+
+  http.patch(`${API_BASE}/courses/:id`, async ({ params, request }) => {
+    const body = await request.json();
+    const course = mockDb.courses.find(c => c.id === params.id && !c.isDeleted);
+    if (!course) return fail(404, 'NOT_FOUND', 'Course not found.');
+    if (body.subject) {
+      course.subject = mockDb.subjects.find(s => s.id === body.subject) || course.subject;
+    }
+    if (body.trainers) {
+      course.trainers = body.trainers
+        .map(id => findUser(id))
+        .filter(Boolean)
+        .map(t => ({ id: t.id, name: t.name, email: t.email, organization: t.organization }));
+    }
+    Object.assign(course, {
+      ...body,
+      subject: course.subject,
+      trainers: course.trainers,
     });
+    return ok(course, 'Course updated successfully');
+  }),
+
+  http.patch(`${API_BASE}/courses/:id/status`, async ({ params, request }) => {
+    const { status } = await request.json();
+    const course = mockDb.courses.find(c => c.id === params.id && !c.isDeleted);
+    if (!course) return fail(404, 'NOT_FOUND', 'Course not found.');
+    course.status = status;
+    return ok(course, 'Course status updated successfully');
+  }),
+
+  http.put(`${API_BASE}/courses/:id/trainers`, async ({ params, request }) => {
+    const { trainerIds = [] } = await request.json();
+    const course = mockDb.courses.find(c => c.id === params.id && !c.isDeleted);
+    if (!course) return fail(404, 'NOT_FOUND', 'Course not found.');
+    course.trainers = trainerIds
+      .map(id => findUser(id))
+      .filter(Boolean)
+      .map(t => ({ id: t.id, name: t.name, email: t.email, organization: t.organization }));
+    return ok(course, 'Course trainers updated successfully');
+  }),
+
+  http.delete(`${API_BASE}/courses/:id`, ({ params }) => {
+    const course = mockDb.courses.find(c => c.id === params.id && !c.isDeleted);
+    if (!course) return fail(404, 'NOT_FOUND', 'Course not found.');
+    course.isDeleted = true;
+    return ok({ deleted: true, id: course.id }, 'Course deleted successfully');
   }),
 
   http.get(`${API_BASE}/enrollments/me`, async () => {
-    await delay();
+    await delay(50);
     return ok([
       {
         id: 'enr-1',
@@ -350,12 +466,12 @@ export const handlers = [
   }),
 
   http.post(`${API_BASE}/courses/:courseId/enrollments`, async () => {
-    await delay();
+    await delay(50);
     return ok({ id: 'enr-new', status: 'enrolled' }, 'Enrolled successfully', 201);
   }),
 
   http.get(`${API_BASE}/questionnaires`, async () => {
-    await delay();
+    await delay(50);
     return ok([
       {
         id: 'q-1',
@@ -369,7 +485,7 @@ export const handlers = [
   }),
 
   http.post(`${API_BASE}/questionnaires/:id/attempts`, async () => {
-    await delay();
+    await delay(50);
     return ok({
       id: 'attempt-1',
       questionnaire: 'q-1',
@@ -396,7 +512,7 @@ export const handlers = [
   }),
 
   http.get(`${API_BASE}/trainer/dashboard`, async () => {
-    await delay();
+    await delay(50);
     return ok({ courses: 3, trainees: 45, pendingQuestionnaires: 2, avgScore: 72.5 });
   }),
 ];

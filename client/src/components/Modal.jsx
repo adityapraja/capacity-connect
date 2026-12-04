@@ -20,6 +20,8 @@ export function Modal({
   const titleId = useId();
   const descriptionId = useId();
   const closeButtonRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -31,7 +33,7 @@ export function Modal({
 
     const handleKeyDown = event => {
       if (event.key === 'Escape') {
-        onClose?.();
+        onCloseRef.current?.();
       }
     };
 
@@ -43,7 +45,7 @@ export function Modal({
         previousFocus.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

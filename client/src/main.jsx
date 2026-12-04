@@ -6,14 +6,18 @@ import { router } from './app/routes.jsx';
 import { worker } from './mocks/browser.js';
 import './index.css';
 
-if (import.meta.env.DEV) {
-  worker.start({ onUnhandledRequest: 'bypass' });
+async function prepareApp() {
+  if (import.meta.env.DEV) {
+    await worker.start({ onUnhandledRequest: 'bypass' });
+  }
 }
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <Providers>
-      <RouterProvider router={router} />
-    </Providers>
-  </StrictMode>
-);
+prepareApp().then(() => {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <Providers>
+        <RouterProvider router={router} />
+      </Providers>
+    </StrictMode>
+  );
+});
