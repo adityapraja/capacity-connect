@@ -12,7 +12,9 @@
     "seed": "node src/seeds/index.js"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "dotenv": "^16.4.5",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.8.0",
     "zod": "^3.23.8"
   },
