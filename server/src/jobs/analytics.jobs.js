@@ -1,17 +1,17 @@
 import { createWorker } from './queue.js';
 
 export const analyticsJobs = {
-  nightlySnapshot: async (job) => {
+  nightlySnapshot: async _job => {
     // Phase 4A: pre-compute dashboard aggregates
     return { stub: true };
   },
-  reconcileCounters: async (job) => {
+  reconcileCounters: async _job => {
     // Phase 5: recompute denormalized fields (enrolledCount, avgRating, etc.)
     return { stub: true };
   },
 };
 
-createWorker('analytics', async (job) => {
+createWorker('analytics', async job => {
   const { nightlySnapshot, reconcileCounters } = analyticsJobs;
   switch (job.name) {
     case 'nightlySnapshot':

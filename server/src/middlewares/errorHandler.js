@@ -2,7 +2,7 @@ import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 import logger from '../utils/logger.js';
 
-export const errorHandler = (err, req, res, next) => {
+export const errorHandler = (err, req, res, _next) => {
   const requestId = req.headers['x-request-id'] || 'unknown';
 
   if (err instanceof ApiError) {
@@ -25,7 +25,7 @@ export const errorHandler = (err, req, res, next) => {
 
   // Mongoose validation error
   if (err.name === 'ValidationError') {
-    const details = Object.values(err.errors).map((e) => ({
+    const details = Object.values(err.errors).map(e => ({
       field: e.path,
       message: e.message,
     }));
