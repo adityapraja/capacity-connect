@@ -1,0 +1,35 @@
+export const ROLE_NAV_ITEMS = {
+  trainee: [
+    { label: 'Dashboard', href: '/trainee/dashboard', icon: 'home' },
+    { label: 'Course Catalog', href: '/courses', icon: 'book' },
+    { label: 'My Learning', href: '/trainee/learning', icon: 'graduation' },
+    { label: 'Assessments', href: '/trainee/assessments', icon: 'clipboard' },
+    { label: 'Trainer Library', href: '/library', icon: 'folder' },
+    { label: 'Certificates', href: '/trainee/certificates', icon: 'award' },
+    { label: 'My Profile', href: '/profile', icon: 'user' },
+    { label: 'Notifications', href: '/notifications', icon: 'bell' },
+  ],
+  trainer: [
+    { label: 'Dashboard', href: '/trainer/dashboard', icon: 'home' },
+    { label: 'Questionnaires', href: '/trainer/questionnaires', icon: 'clipboard' },
+    { label: 'Trainer Library', href: '/trainer/library', icon: 'folder' },
+    { label: 'My Competencies', href: '/trainer/competency', icon: 'award' },
+    { label: 'Feedback', href: '/trainer/feedback', icon: 'message' },
+    { label: 'My Profile', href: '/profile', icon: 'user' },
+    { label: 'Notifications', href: '/notifications', icon: 'bell' },
+  ],
+  admin: [
+    { label: 'Analytics', href: '/admin/dashboard', icon: 'barChart' },
+    { label: 'User Approvals', href: '/admin/users', icon: 'users' },
+    { label: 'Subjects & Courses', href: '/admin/courses', icon: 'book' },
+    { label: 'Competency Matrix', href: '/admin/competency', icon: 'grid' },
+    { label: 'Announcements', href: '/admin/announcements', icon: 'megaphone' },
+    { label: 'Audit Logs', href: '/admin/audit-logs', icon: 'shield' },
+    { label: 'My Profile', href: '/profile', icon: 'user' },
+    { label: 'Notifications', href: '/notifications', icon: 'bell' },
+  ],
+};
+
+export function getNavItemsForRole(role = 'trainee') {
+  return ROLE_NAV_ITEMS[role] || ROLE_NAV_ITEMS.trainee;
+}

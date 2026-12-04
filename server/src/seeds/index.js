@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
+import { seedAdmin } from './admin.seed.js';
 import { seedSubjects } from './subjects.seed.js';
 
 async function runSeeds() {
@@ -8,6 +9,9 @@ async function runSeeds() {
 
   await mongoose.connect(mongoUri);
   console.info('Connected to MongoDB for seeding');
+
+  const adminSummary = await seedAdmin();
+  console.info('Admin seed complete:', adminSummary);
 
   const subjectSummary = await seedSubjects();
   console.info('Subjects seed complete:', subjectSummary);

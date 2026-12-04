@@ -1,88 +1,325 @@
 import { http, HttpResponse } from 'msw';
+import { mockDb } from './data.js';
 
-const delay = (ms = 200) => new Promise((r) => setTimeout(r, ms));
+const API_BASE = '*/api/v1';
 
-const success = (data, message = 'Success', status = 200) =>
-  HttpResponse.json({ success: true, message, data }, { status });
+const delay = (ms = 200) => new Promise(resolve => setTimeout(resolve, ms));
 
-const error = (code, message, status = 400, details = null) =>
-  HttpResponse.json({ success: false, error: { code, message, details } }, { status });
+function ok(data, message, status = 200) {
+  const body = { success: true, data };
+  if (message) body.message = message;
+  return HttpResponse.json(body, { status });
+}
+
+function paginated(items, page = 1, limit = 20) {
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const slice = items.slice((page - 1) * limit, page * limit);
+  return HttpResponse.json({
+    success: true,
+    data: slice,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasNext: page < totalPages,
+      hasPrev: page > 1,
+    },
+  });
+}
+
+function fail(status, code, message, details) {
+  return HttpResponse.json(
+    {
+      success: false,
+      error: {
+        code,
+        message,
+        ...(details ? { details } : {}),
+        requestId: 'msw-req-1',
+      },
+    },
+    { status }
+  );
+}
+
+function findUser(id) {
+  return mockDb.users.find(u => u.id === id && !u.isDeleted);
+}
+
+function profileSubresourceHandlers(section) {
+  const base = `${API_BASE}/profiles/me/${section}`;
+  return [
+    http.post(base, async ({ request }) => {
+      const body = await request.json();
+      const profile = mockDb.profiles[mockDb.users[1].id];
+      const item = { id: `${section[0]}${Date.now()}`, ...body };
+      profile[section] = [...(profile[section] || []), item];
+      return ok(item, `${section} item added`, 201);
+    }),
+    http.patch(`${base}/:itemId`, async ({ params, request }) => {
+      const body = await request.json();
+      const profile = mockDb.profiles[mockDb.users[1].id];
+      const list = profile[section] || [];
+      const idx = list.findIndex(item => item.id === params.itemId);
+      if (idx === -1) return fail(404, 'NOT_FOUND', 'Profile item not found');
+      list[idx] = { ...list[idx], ...body };
+      return ok(list[idx], `${section} item updated`);
+    }),
+    http.delete(`${base}/:itemId`, ({ params }) => {
+      const profile = mockDb.profiles[mockDb.users[1].id];
+      const list = profile[section] || [];
+      const idx = list.findIndex(item => item.id === params.itemId);
+      if (idx === -1) return fail(404, 'NOT_FOUND', 'Profile item not found');
+      list.splice(idx, 1);
+      return ok({ deleted: true }, `${section} item removed`);
+    }),
+  ];
+}
 
 export const handlers = [
-  http.get('/api/v1/health', async () => {
-    await delay();
-    return success({ status: 'ok', service: 'capacity-connect-api', uptime: 123 });
-  }),
-
-  http.post('/api/v1/auth/login', async ({ request }) => {
-    await delay();
+  // Auth (§13)
+  http.post(`${API_BASE}/auth/register`, async ({ request }) => {
     const body = await request.json();
-    if (body.email === 'admin@test.com' && body.password === 'password') {
-      return success({
-        accessToken: 'mock-access-token',
-        expiresIn: 900,
-        user: { id: '1', name: 'Admin User', role: 'admin', status: 'approved' },
-      });
+    const exists = mockDb.users.some(u => u.email === body.email?.toLowerCase());
+    if (exists) {
+      return fail(409, 'EMAIL_EXISTS', 'An account with this email already exists.');
     }
-    if (body.email === 'trainer@test.com' && body.password === 'password') {
-      return success({
-        accessToken: 'mock-access-token',
-        expiresIn: 900,
-        user: { id: '2', name: 'Trainer User', role: 'trainer', status: 'approved' },
-      });
+    return ok(
+      { id: '665f00000000000000000099', status: 'pending' },
+      'Registration successful. Awaiting admin approval.',
+      201
+    );
+  }),
+
+  http.post(`${API_BASE}/auth/login`, async ({ request }) => {
+    const body = await request.json();
+    const user = mockDb.users.find(u => u.email === body.email?.toLowerCase());
+    if (!user) {
+      return fail(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
     }
-    if (body.email === 'trainee@test.com' && body.password === 'password') {
-      return success({
-        accessToken: 'mock-access-token',
-        expiresIn: 900,
-        user: { id: '3', name: 'Trainee User', role: 'trainee', status: 'approved' },
-      });
+    if (user.status === 'pending') {
+      return fail(403, 'ACCOUNT_PENDING', 'Your account is awaiting approval.');
     }
-    return error('INVALID_CREDENTIALS', 'Invalid email or password', 401);
+    if (user.status === 'rejected') {
+      return fail(403, 'ACCOUNT_REJECTED', 'Your account registration was rejected.');
+    }
+    if (user.status === 'suspended') {
+      return fail(403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended.');
+    }
+    return ok({
+      accessToken: 'mock-access-token',
+      expiresIn: 900,
+      user,
+    });
   }),
 
-  http.post('/api/v1/auth/register', async () => {
+  http.post(`${API_BASE}/auth/refresh`, () =>
+    ok({ accessToken: 'mock-refreshed-access-token', expiresIn: 900 })
+  ),
+
+  http.post(`${API_BASE}/auth/logout`, () => ok({ loggedOut: true }, 'Logged out successfully')),
+
+  http.post(`${API_BASE}/auth/forgot-password`, () =>
+    ok({ sent: true }, 'If the email exists, a reset link has been sent.')
+  ),
+
+  http.post(`${API_BASE}/auth/reset-password`, () =>
+    ok({ reset: true }, 'Password has been reset successfully.')
+  ),
+
+  http.patch(`${API_BASE}/auth/change-password`, () =>
+    ok({ changed: true }, 'Password changed successfully.')
+  ),
+
+  http.get(`${API_BASE}/auth/me`, () => ok(mockDb.users[1])),
+
+  // Profiles (§14)
+  http.get(`${API_BASE}/profiles/me`, () => ok(mockDb.profiles[mockDb.users[1].id])),
+
+  http.put(`${API_BASE}/profiles/me`, async ({ request }) => {
+    const body = await request.json();
+    const updated = { ...mockDb.profiles[mockDb.users[1].id], ...body };
+    mockDb.profiles[mockDb.users[1].id] = updated;
+    return ok(updated, 'Profile updated successfully');
+  }),
+
+  http.patch(`${API_BASE}/profiles/me/avatar`, () => {
+    const profile = mockDb.profiles[mockDb.users[1].id];
+    profile.avatarUrl = 'https://cdn.example.org/avatars/mock-avatar.png';
+    return ok(profile, 'Avatar updated successfully');
+  }),
+
+  ...profileSubresourceHandlers('qualifications'),
+  ...profileSubresourceHandlers('experience'),
+  ...profileSubresourceHandlers('skills'),
+  ...profileSubresourceHandlers('certificates'),
+
+  http.get(`${API_BASE}/profiles/:userId`, ({ params }) => {
+    const user = findUser(params.userId);
+    const profile = mockDb.profiles[params.userId];
+    if (!user || !profile) return fail(404, 'NOT_FOUND', 'Profile not found');
+    return ok({ ...profile, user: { id: user.id, name: user.name, role: user.role } });
+  }),
+
+  // Admin Users (§15)
+  http.get(`${API_BASE}/admin/users`, ({ request }) => {
+    const url = new URL(request.url);
+    const status = url.searchParams.get('status');
+    const role = url.searchParams.get('role');
+    let filtered = mockDb.users.filter(u => !u.isDeleted);
+    if (status) filtered = filtered.filter(u => u.status === status);
+    if (role) filtered = filtered.filter(u => u.role === role);
+    return paginated(filtered);
+  }),
+
+  http.get(`${API_BASE}/admin/users/pending`, () =>
+    paginated(mockDb.users.filter(u => !u.isDeleted && u.status === 'pending'))
+  ),
+
+  http.get(`${API_BASE}/admin/users/:id`, ({ params }) => {
+    const user = findUser(params.id);
+    if (!user) return fail(404, 'NOT_FOUND', 'User not found');
+    return ok(user);
+  }),
+
+  http.post(`${API_BASE}/admin/users/bulk-approve`, async ({ request }) => {
+    const { ids = [] } = await request.json();
+    let approvedCount = 0;
+    for (const id of ids) {
+      const user = findUser(id);
+      if (user) {
+        user.status = 'approved';
+        approvedCount += 1;
+      }
+    }
+    return ok({ approvedCount }, 'Users approved successfully');
+  }),
+
+  http.patch(`${API_BASE}/admin/users/:id/approve`, ({ params }) => {
+    const user = findUser(params.id);
+    if (!user) return fail(404, 'NOT_FOUND', 'User not found');
+    user.status = 'approved';
+    return ok(user, 'User approved successfully');
+  }),
+
+  http.patch(`${API_BASE}/admin/users/:id/reject`, async ({ params, request }) => {
+    const user = findUser(params.id);
+    if (!user) return fail(404, 'NOT_FOUND', 'User not found');
+    const body = await request.json().catch(() => ({}));
+    user.status = 'rejected';
+    user.rejectionReason = body.reason || null;
+    return ok(user, 'User rejected');
+  }),
+
+  http.patch(`${API_BASE}/admin/users/:id/role`, async ({ params, request }) => {
+    const user = findUser(params.id);
+    if (!user) return fail(404, 'NOT_FOUND', 'User not found');
+    const { role } = await request.json();
+    user.role = role;
+    return ok(user, 'Role updated successfully');
+  }),
+
+  http.patch(`${API_BASE}/admin/users/:id/status`, async ({ params, request }) => {
+    const user = findUser(params.id);
+    if (!user) return fail(404, 'NOT_FOUND', 'User not found');
+    const { status } = await request.json();
+    user.status = status;
+    return ok(user, 'Status updated successfully');
+  }),
+
+  http.delete(`${API_BASE}/admin/users/:id`, ({ params }) => {
+    const user = findUser(params.id);
+    if (!user) return fail(404, 'NOT_FOUND', 'User not found');
+    user.isDeleted = true;
+    return ok({ deleted: true }, 'User deleted successfully');
+  }),
+
+  // Notifications (§26)
+  http.get(`${API_BASE}/notifications`, ({ request }) => {
+    const url = new URL(request.url);
+    const unreadOnly = url.searchParams.get('unread') === 'true';
+    const items = unreadOnly ? mockDb.notifications.filter(n => !n.readAt) : mockDb.notifications;
+    return paginated(items);
+  }),
+
+  http.patch(`${API_BASE}/notifications/:id/read`, ({ params }) => {
+    const item = mockDb.notifications.find(n => n.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Notification not found');
+    item.readAt = new Date().toISOString();
+    return ok(item);
+  }),
+
+  http.patch(`${API_BASE}/notifications/read-all`, () => {
+    const now = new Date().toISOString();
+    mockDb.notifications.forEach(n => {
+      if (!n.readAt) n.readAt = now;
+    });
+    return ok({ updatedCount: mockDb.notifications.length });
+  }),
+
+  // Admin Analytics (§28)
+  http.get(`${API_BASE}/admin/analytics/overview`, () => ok(mockDb.analyticsOverview)),
+
+  http.get(`${API_BASE}/admin/analytics/enrollments`, () =>
+    ok([
+      { label: 'Week 1', enrollments: 120, completions: 45 },
+      { label: 'Week 2', enrollments: 185, completions: 80 },
+      { label: 'Week 3', enrollments: 240, completions: 132 },
+    ])
+  ),
+
+  http.get(`${API_BASE}/admin/analytics/assessments`, () =>
+    ok([{ subject: 'Data Analytics', attempts: 210, avgScore: 68.4, passRate: 0.74 }])
+  ),
+
+  http.get(`${API_BASE}/admin/analytics/participation`, () =>
+    ok([{ course: 'Data Analytics 101', enrolled: 120, active: 98, participationRate: 0.82 }])
+  ),
+
+  http.get(`${API_BASE}/admin/analytics/feedback`, () =>
+    ok([{ course: 'Data Analytics 101', avgRating: 4.6, count: 48 }])
+  ),
+
+  http.get(`${API_BASE}/admin/analytics/certifications`, () =>
+    ok([
+      { label: 'Week 1', issued: 18 },
+      { label: 'Week 2', issued: 32 },
+    ])
+  ),
+
+  http.get(`${API_BASE}/health`, async () => {
     await delay();
-    return success({ id: 'new-user', status: 'pending' }, 'Registration successful. Awaiting admin approval.', 201);
+    return ok({ status: 'ok', service: 'capacity-connect-api', uptime: 123 });
   }),
 
-  http.post('/api/v1/auth/refresh', async () => {
-    await delay();
-    return success({ accessToken: 'new-mock-access-token', expiresIn: 900, user: { id: '1', role: 'admin' } });
-  }),
-
-  http.get('/api/v1/auth/me', async ({ request }) => {
-    await delay();
-    const auth = request.headers.get('authorization');
-    if (!auth) return error('UNAUTHENTICATED', 'Access token required', 401);
-    return success({ id: '1', name: 'Test User', role: 'admin', status: 'approved' });
-  }),
-
-  http.get('/api/v1/courses', async ({ request }) => {
+  http.get(`${API_BASE}/courses`, async ({ request }) => {
     await delay();
     const url = new URL(request.url);
     const page = Number(url.searchParams.get('page') || 1);
     const limit = Number(url.searchParams.get('limit') || 20);
-    return success(
-      Array.from({ length: 5 }, (_, i) => ({
-        id: `course-${i}`,
-        title: `Course ${i + 1}`,
-        slug: `course-${i + 1}`,
-        description: `Description for course ${i + 1}`,
-        subject: { id: 'sub-1', name: 'Test Subject' },
-        level: 'beginner',
-        status: 'published',
-        thumbnailUrl: null,
-      })),
-      'Success',
-      200,
-      { page, limit, total: 5, totalPages: 1, hasNext: false, hasPrev: false }
-    );
+    const courses = Array.from({ length: 5 }, (_, i) => ({
+      id: `course-${i}`,
+      title: `Course ${i + 1}`,
+      slug: `course-${i + 1}`,
+      description: `Description for course ${i + 1}`,
+      subject: { id: 'sub-1', name: 'Test Subject' },
+      level: 'beginner',
+      status: 'published',
+      thumbnailUrl: null,
+    }));
+    return HttpResponse.json({
+      success: true,
+      message: 'Success',
+      data: courses,
+      details: { page, limit, total: courses.length, totalPages: 1, hasNext: false, hasPrev: false },
+    });
   }),
 
-  http.get('/api/v1/courses/:id', async ({ params }) => {
+  http.get(`${API_BASE}/courses/:id`, async ({ params }) => {
     await delay();
-    return success({
+    return ok({
       id: params.id,
       title: 'Test Course',
       description: 'Test course description',
@@ -93,28 +330,35 @@ export const handlers = [
     });
   }),
 
-  http.get('/api/v1/enrollments/me', async () => {
+  http.get(`${API_BASE}/enrollments/me`, async () => {
     await delay();
-    return success([
+    return ok([
       { id: 'enr-1', course: { id: 'course-1', title: 'Course 1' }, status: 'enrolled', progressPercent: 30 },
     ]);
   }),
 
-  http.post('/api/v1/courses/:courseId/enrollments', async () => {
+  http.post(`${API_BASE}/courses/:courseId/enrollments`, async () => {
     await delay();
-    return success({ id: 'enr-new', status: 'enrolled' }, 'Enrolled successfully', 201);
+    return ok({ id: 'enr-new', status: 'enrolled' }, 'Enrolled successfully', 201);
   }),
 
-  http.get('/api/v1/questionnaires', async () => {
+  http.get(`${API_BASE}/questionnaires`, async () => {
     await delay();
-    return success([
-      { id: 'q-1', title: 'Quiz 1', course: 'course-1', status: 'published', opensAt: new Date().toISOString(), deadline: new Date(Date.now() + 86400000).toISOString() },
+    return ok([
+      {
+        id: 'q-1',
+        title: 'Quiz 1',
+        course: 'course-1',
+        status: 'published',
+        opensAt: new Date().toISOString(),
+        deadline: new Date(Date.now() + 86400000).toISOString(),
+      },
     ]);
   }),
 
-  http.post('/api/v1/questionnaires/:id/attempts', async () => {
+  http.post(`${API_BASE}/questionnaires/:id/attempts`, async () => {
     await delay();
-    return success({
+    return ok({
       id: 'attempt-1',
       questionnaire: 'q-1',
       questions: [
@@ -125,25 +369,8 @@ export const handlers = [
     });
   }),
 
-  http.get('/api/v1/trainer/dashboard', async () => {
+  http.get(`${API_BASE}/trainer/dashboard`, async () => {
     await delay();
-    return success({
-      courses: 3,
-      trainees: 45,
-      pendingQuestionnaires: 2,
-      avgScore: 72.5,
-    });
-  }),
-
-  http.get('/api/v1/admin/analytics/overview', async () => {
-    await delay();
-    return success({
-      users: { trainee: 100, trainer: 10, admin: 2, pending: 5 },
-      courses: { published: 20, draft: 5 },
-      enrollments: 500,
-      assessments: { conducted: 30, avgScore: 68.4, passRate: 0.74 },
-      certificates: 120,
-      participationRate: 0.82,
-    });
+    return ok({ courses: 3, trainees: 45, pendingQuestionnaires: 2, avgScore: 72.5 });
   }),
 ];
