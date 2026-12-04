@@ -1,7 +1,7 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
-import './testModels.js'; // Register test User model
 
+process.env.NODE_ENV ||= 'test';
 process.env.MONGO_URI = 'mongodb://localhost:27017/test';
 process.env.JWT_ACCESS_SECRET = 'test-access-secret-at-least-32-chars-long';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-at-least-32-chars-long';

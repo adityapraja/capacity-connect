@@ -1,17 +1,17 @@
 import { createWorker } from './queue.js';
 
 export const notificationJobs = {
-  sendNotification: async (job) => {
+  sendNotification: async _job => {
     // Phase 3: send email/in-app notification
     return { stub: true };
   },
-  publishAnnouncements: async (job) => {
+  publishAnnouncements: async _job => {
     // Phase 3: publish scheduled announcements, expire old
     return { stub: true };
   },
 };
 
-createWorker('notifications', async (job) => {
+createWorker('notifications', async job => {
   const { sendNotification, publishAnnouncements } = notificationJobs;
   switch (job.name) {
     case 'sendNotification':

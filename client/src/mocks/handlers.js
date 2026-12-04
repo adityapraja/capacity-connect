@@ -313,7 +313,14 @@ export const handlers = [
       success: true,
       message: 'Success',
       data: courses,
-      details: { page, limit, total: courses.length, totalPages: 1, hasNext: false, hasPrev: false },
+      details: {
+        page,
+        limit,
+        total: courses.length,
+        totalPages: 1,
+        hasNext: false,
+        hasPrev: false,
+      },
     });
   }),
 
@@ -333,7 +340,12 @@ export const handlers = [
   http.get(`${API_BASE}/enrollments/me`, async () => {
     await delay();
     return ok([
-      { id: 'enr-1', course: { id: 'course-1', title: 'Course 1' }, status: 'enrolled', progressPercent: 30 },
+      {
+        id: 'enr-1',
+        course: { id: 'course-1', title: 'Course 1' },
+        status: 'enrolled',
+        progressPercent: 30,
+      },
     ]);
   }),
 
@@ -362,8 +374,22 @@ export const handlers = [
       id: 'attempt-1',
       questionnaire: 'q-1',
       questions: [
-        { id: 'q1', text: 'Question 1?', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }] },
-        { id: 'q2', text: 'Question 2?', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }] },
+        {
+          id: 'q1',
+          text: 'Question 1?',
+          options: [
+            { id: 'a', text: 'A' },
+            { id: 'b', text: 'B' },
+          ],
+        },
+        {
+          id: 'q2',
+          text: 'Question 2?',
+          options: [
+            { id: 'a', text: 'A' },
+            { id: 'b', text: 'B' },
+          ],
+        },
       ],
       expiresAt: new Date(Date.now() + 1800000).toISOString(),
     });
