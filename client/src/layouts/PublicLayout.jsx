@@ -35,14 +35,14 @@ export function PublicLayout({
       <SkipLink />
 
       <header className="sticky top-0 z-30 border-b border-surface-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <LinkComponent
             href="/"
             onNavigate={onNavigate}
-            className="flex items-center gap-2.5 text-lg font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary-600 rounded-control"
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-control text-base font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary-600 sm:gap-2.5 sm:text-lg"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-control bg-primary-600 text-white">
-              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-primary-600 text-white sm:h-9 sm:w-9">
+              <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
             </span>
             <span>Capacity Connect</span>
           </LinkComponent>
@@ -56,8 +56,8 @@ export function PublicLayout({
                   href={item.href}
                   onNavigate={onNavigate}
                   aria-current={active ? 'page' : undefined}
-                  className={`text-sm font-medium transition-colors rounded-control px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary-600 ${
-                    active ? 'text-primary-700 bg-primary-50' : 'text-ink-muted hover:text-ink'
+                  className={`rounded-control px-2 py-1 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 ${
+                    active ? 'bg-primary-50 text-primary-700' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   {item.label}
@@ -67,18 +67,18 @@ export function PublicLayout({
           </nav>
 
           {showAuthActions && (
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <LinkComponent
                 href="/login"
                 onNavigate={onNavigate}
-                className="rounded-control px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary-600"
+                className="whitespace-nowrap rounded-control px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary-600"
               >
                 Log in
               </LinkComponent>
               <LinkComponent
                 href="/signup"
                 onNavigate={onNavigate}
-                className="rounded-control bg-primary-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
+                className="whitespace-nowrap rounded-control bg-primary-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
               >
                 Sign up
               </LinkComponent>
