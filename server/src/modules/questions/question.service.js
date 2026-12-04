@@ -6,7 +6,7 @@ import { withTransactionOrFallback } from '../../utils/withTransaction.js';
 
 const runWithTx = withTransactionOrFallback;
 
-const sanitizeHtml = (text) => text.replace(/<[^>]*>/g, '').trim();
+const sanitizeHtml = text => text.replace(/<[^>]*>/g, '').trim();
 
 export const questionService = {
   async create(questionnaireId, data, userId, userRole) {
@@ -45,7 +45,7 @@ export const questionService = {
       throw ApiError.badRequest('Cannot add questions to non-draft questionnaire');
     }
 
-    return runWithTx(async (session) => {
+    return runWithTx(async session => {
       const questions = questionsData.map((q, index) => ({
         ...q,
         text: sanitizeHtml(q.text),
@@ -64,7 +64,10 @@ export const questionService = {
     const question = await Question.findById(id).populate('questionnaire');
     if (!question) throw ApiError.notFound('Question not found');
 
-    if (userRole === 'trainer' && question.questionnaire.createdBy.toString() !== userId.toString()) {
+    if (
+      userRole === 'trainer' &&
+      question.questionnaire.createdBy.toString() !== userId.toString()
+    ) {
       throw ApiError.forbidden('FORBIDDEN', 'Not your questionnaire');
     }
     if (question.questionnaire.status !== 'draft') {
@@ -73,7 +76,8 @@ export const questionService = {
 
     const cleanData = { ...data };
     if (data.text) cleanData.text = sanitizeHtml(data.text);
-    if (data.options) cleanData.options = data.options.map(o => ({ id: o.id, text: sanitizeHtml(o.text) }));
+    if (data.options)
+      cleanData.options = data.options.map(o => ({ id: o.id, text: sanitizeHtml(o.text) }));
     if (data.explanation) cleanData.explanation = sanitizeHtml(data.explanation);
 
     Object.assign(question, cleanData);
@@ -87,7 +91,10 @@ export const questionService = {
     const question = await Question.findById(id).populate('questionnaire');
     if (!question) throw ApiError.notFound('Question not found');
 
-    if (userRole === 'trainer' && question.questionnaire.createdBy.toString() !== userId.toString()) {
+    if (
+      userRole === 'trainer' &&
+      question.questionnaire.createdBy.toString() !== userId.toString()
+    ) {
       throw ApiError.forbidden('FORBIDDEN', 'Not your questionnaire');
     }
     if (question.questionnaire.status !== 'draft') {
@@ -111,7 +118,7 @@ export const questionService = {
       throw ApiError.badRequest('Cannot reorder questions in non-draft questionnaire');
     }
 
-    return runWithTx(async (session) => {
+    return runWithTx(async session => {
       const bulkOps = order.map((questionId, index) => ({
         updateOne: {
           filter: { _id: questionId, questionnaire: questionnaireId },
@@ -129,7 +136,8 @@ export const questionService = {
     const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
     const requiredHeaders = ['text', 'options', 'correct', 'marks', 'explanation'];
     const missing = requiredHeaders.filter(h => !headers.includes(h));
-    if (missing.length) throw ApiError.badRequest(`Missing required columns: ${missing.join(', ')}`);
+    if (missing.length)
+      throw ApiError.badRequest(`Missing required columns: ${missing.join(', ')}`);
 
     const questionsData = [];
     for (let i = 1; i < lines.length; i++) {
@@ -137,7 +145,9 @@ export const questionService = {
       if (values.length !== headers.length) continue;
 
       const row = Object.fromEntries(headers.map((h, idx) => [h, values[idx]]));
-      const options = row.options.split('|').map((opt, idx) => ({ id: String.fromCharCode(97 + idx), text: opt }));
+      const options = row.options
+        .split('|')
+        .map((opt, idx) => ({ id: String.fromCharCode(97 + idx), text: opt }));
       const correctIds = row.correct.split('|').map(c => c.trim().toLowerCase());
 
       questionsData.push({

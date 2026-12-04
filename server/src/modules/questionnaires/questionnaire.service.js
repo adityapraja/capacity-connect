@@ -10,7 +10,11 @@ const recomputeTotals = async (questionnaireId, session = null) => {
   const questions = await Question.find({ questionnaire: questionnaireId }).session(session).lean();
   const totalMarks = questions.reduce((sum, q) => sum + (q.marks || 1), 0);
   const questionCount = questions.length;
-  await Questionnaire.findByIdAndUpdate(questionnaireId, { totalMarks, questionCount }, { session, new: true });
+  await Questionnaire.findByIdAndUpdate(
+    questionnaireId,
+    { totalMarks, questionCount },
+    { session, new: true }
+  );
   return { totalMarks, questionCount };
 };
 
@@ -125,7 +129,7 @@ export const questionnaireService = {
       throw ApiError.forbidden('FORBIDDEN', 'Not your questionnaire');
     }
 
-    return withTransactionOrFallback(async (session) => {
+    return withTransactionOrFallback(async session => {
       const questions = await Question.find({ questionnaire: id })
         .sort({ order: 1 })
         .session(session)
@@ -147,7 +151,7 @@ export const questionnaireService = {
 
       if (questions.length > 0) {
         const newQuestions = questions.map((question, index) => {
-          const { _id, createdAt, updatedAt, __v, ...questionData } = question;
+          const { _id, _createdAt, _updatedAt, __v, ...questionData } = question;
           return {
             ...questionData,
             _id: new mongoose.Types.ObjectId(),
@@ -180,7 +184,7 @@ export const questionnaireService = {
       return { archived: true };
     }
 
-    return withTransactionOrFallback(async (session) => {
+    return withTransactionOrFallback(async session => {
       await Question.deleteMany({ questionnaire: id }, { session });
       await questionnaire.deleteOne({ session });
       return { deleted: true };

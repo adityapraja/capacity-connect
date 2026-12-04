@@ -65,7 +65,11 @@ export const questionnaireController = {
 
   async duplicate(req, res, next) {
     try {
-      const questionnaire = await questionnaireService.duplicate(req.params.id, req.user.id, req.user.role);
+      const questionnaire = await questionnaireService.duplicate(
+        req.params.id,
+        req.user.id,
+        req.user.role
+      );
       return ApiResponse.created(res, questionnaire, 'Questionnaire duplicated');
     } catch (err) {
       next(err);
@@ -75,7 +79,11 @@ export const questionnaireController = {
   async delete(req, res, next) {
     try {
       const result = await questionnaireService.delete(req.params.id, req.user.id, req.user.role);
-      return ApiResponse.ok(res, result, result.archived ? 'Questionnaire archived' : 'Questionnaire deleted');
+      return ApiResponse.ok(
+        res,
+        result,
+        result.archived ? 'Questionnaire archived' : 'Questionnaire deleted'
+      );
     } catch (err) {
       next(err);
     }
@@ -83,7 +91,11 @@ export const questionnaireController = {
 
   async getQuestions(req, res, next) {
     try {
-      const questions = await questionnaireService.getQuestions(req.params.id, req.user.id, req.user.role);
+      const questions = await questionnaireService.getQuestions(
+        req.params.id,
+        req.user.id,
+        req.user.role
+      );
       return ApiResponse.ok(res, questions, 'Success');
     } catch (err) {
       next(err);

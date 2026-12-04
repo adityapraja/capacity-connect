@@ -1,7 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { enrollmentsApi } from './enrollments.api.js';
-import { Card, CardContent, Badge, Button, EmptyState, Skeleton, Pagination } from '../../components/index.js';
+import {
+  Card,
+  CardContent,
+  Badge,
+  Button,
+  EmptyState,
+  Skeleton,
+  Pagination,
+} from '../../components/index.js';
 import { formatDistanceToNow } from 'date-fns';
 import { Calendar, Play, AlertTriangle, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 
@@ -44,8 +52,9 @@ export function MyLearning() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['my-enrollments', page, statusFilter],
-    queryFn: () => enrollmentsApi.getMyEnrollments({ page, limit: 10, status: statusFilter || undefined }),
-    placeholderData: (prev) => prev,
+    queryFn: () =>
+      enrollmentsApi.getMyEnrollments({ page, limit: 10, status: statusFilter || undefined }),
+    placeholderData: prev => prev,
   });
 
   const enrollments = data?.data || [];
@@ -87,11 +96,13 @@ export function MyLearning() {
     return (
       <EmptyState
         title={statusFilter ? `No ${statusFilter} courses` : 'No enrolled courses'}
-        description={statusFilter
-          ? `You don't have any ${statusFilter} courses right now.`
-          : 'Browse the course catalog to start learning.'}
+        description={
+          statusFilter
+            ? `You don't have any ${statusFilter} courses right now.`
+            : 'Browse the course catalog to start learning.'
+        }
         actionLabel="Browse Catalog"
-        onAction={() => window.location.href = '/trainee/courses'}
+        onAction={() => (window.location.href = '/trainee/courses')}
         icon={<Play className="h-12 w-12 text-muted-foreground" />}
       />
     );
@@ -107,7 +118,7 @@ export function MyLearning() {
         >
           All ({meta.total})
         </Button>
-        {Object.keys(STATUS_CONFIG).map((status) => (
+        {Object.keys(STATUS_CONFIG).map(status => (
           <Button
             key={status}
             variant={statusFilter === status ? 'primary' : 'outline'}
@@ -120,9 +131,12 @@ export function MyLearning() {
       </div>
 
       <div className="space-y-4" role="list" aria-label="Enrolled courses">
-        {enrollments.map((enrollment) => {
+        {enrollments.map(enrollment => {
           const course = enrollment.course;
-          const isOverdue = course?.endDate && new Date(course.endDate) < new Date() && enrollment.status !== 'completed';
+          const isOverdue =
+            course?.endDate &&
+            new Date(course.endDate) < new Date() &&
+            enrollment.status !== 'completed';
 
           return (
             <Card key={enrollment.id} className="hover:shadow-md transition-shadow">
@@ -131,8 +145,12 @@ export function MyLearning() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h3 className="font-semibold text-lg truncate">{course?.title || 'Unknown Course'}</h3>
-                        <p className="text-sm text-muted-foreground truncate max-w-md">{course?.description}</p>
+                        <h3 className="font-semibold text-lg truncate">
+                          {course?.title || 'Unknown Course'}
+                        </h3>
+                        <p className="text-sm text-muted-foreground truncate max-w-md">
+                          {course?.description}
+                        </p>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         <StatusBadge status={enrollment.status} />
@@ -154,7 +172,9 @@ export function MyLearning() {
                       {enrollment.progressPercent !== undefined && (
                         <div className="flex items-center gap-2 w-48">
                           <ProgressBar percent={enrollment.progressPercent} />
-                          <span className="text-xs font-mono w-10 text-right">{enrollment.progressPercent}%</span>
+                          <span className="text-xs font-mono w-10 text-right">
+                            {enrollment.progressPercent}%
+                          </span>
                         </div>
                       )}
                     </div>
@@ -162,21 +182,38 @@ export function MyLearning() {
                   <div className="flex flex-wrap gap-2 md:ml-4">
                     {enrollment.status === 'enrolled' || enrollment.status === 'in_progress' ? (
                       <>
-                        <Button size="sm" onClick={() => window.location.href = `/trainee/courses/${course?.id}`}>
+                        <Button
+                          size="sm"
+                          onClick={() => (window.location.href = `/trainee/courses/${course?.id}`)}
+                        >
                           <Play className="h-4 w-4 mr-1" />
                           Continue
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => window.location.href = `/trainee/learning/${enrollment.id}`}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            (window.location.href = `/trainee/learning/${enrollment.id}`)
+                          }
+                        >
                           Details
                         </Button>
                       </>
                     ) : enrollment.status === 'completed' ? (
-                      <Button size="sm" variant="outline" onClick={() => window.location.href = `/trainee/certificates`}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => (window.location.href = `/trainee/certificates`)}
+                      >
                         <CheckCircle className="h-4 w-4 mr-1" />
                         View Certificate
                       </Button>
                     ) : (
-                      <Button size="sm" variant="outline" onClick={() => window.location.href = `/trainee/courses`}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => (window.location.href = `/trainee/courses`)}
+                      >
                         Browse Courses
                       </Button>
                     )}

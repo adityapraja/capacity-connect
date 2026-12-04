@@ -2,7 +2,15 @@ import express from 'express';
 import { authenticate, authorize } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { questionnaireController } from './questionnaire.controller.js';
-import { createQuestionnaireSchema, updateQuestionnaireSchema, statusSchema, duplicateSchema, deleteSchema, listQuerySchema, detailParamsSchema } from './questionnaire.validation.js';
+import {
+  createQuestionnaireSchema,
+  updateQuestionnaireSchema,
+  statusSchema,
+  duplicateSchema,
+  deleteSchema,
+  listQuerySchema,
+  detailParamsSchema,
+} from './questionnaire.validation.js';
 
 const router = express.Router();
 

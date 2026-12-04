@@ -11,9 +11,15 @@ const trainerId = new mongoose.Types.ObjectId('000000000000000000000002');
 const trainer2Id = new mongoose.Types.ObjectId('000000000000000000000006');
 const traineeId = new mongoose.Types.ObjectId('000000000000000000000001');
 
-const TRAINER_HEADERS = { 'x-test-user': JSON.stringify({ id: trainerId.toString(), role: 'trainer', status: 'approved' }) };
-const TRAINER2_HEADERS = { 'x-test-user': JSON.stringify({ id: trainer2Id.toString(), role: 'trainer', status: 'approved' }) };
-const TRAINEE_HEADERS = { 'x-test-user': JSON.stringify({ id: traineeId.toString(), role: 'trainee', status: 'approved' }) };
+const TRAINER_HEADERS = {
+  'x-test-user': JSON.stringify({ id: trainerId.toString(), role: 'trainer', status: 'approved' }),
+};
+const TRAINER2_HEADERS = {
+  'x-test-user': JSON.stringify({ id: trainer2Id.toString(), role: 'trainer', status: 'approved' }),
+};
+const TRAINEE_HEADERS = {
+  'x-test-user': JSON.stringify({ id: traineeId.toString(), role: 'trainee', status: 'approved' }),
+};
 
 describe('Questions API', () => {
   let subjectId, courseId, questionnaireId;
@@ -23,7 +29,9 @@ describe('Questions API', () => {
     await subject.save();
     subjectId = subject._id;
 
-    const course = new Course(courseFactory({ subject: subjectId, trainers: [trainerId], status: 'published' }));
+    const course = new Course(
+      courseFactory({ subject: subjectId, trainers: [trainerId], status: 'published' })
+    );
     await course.save();
     courseId = course._id;
   });
@@ -142,8 +150,18 @@ describe('Questions API', () => {
 
   describe('GET /questionnaires/:id/questions', () => {
     test('trainer gets questions with answers', async () => {
-      const q1 = new Question({ ...validQuestion, questionnaire: questionnaireId, text: 'Q1', order: 1 });
-      const q2 = new Question({ ...validQuestion, questionnaire: questionnaireId, text: 'Q2', order: 2 });
+      const q1 = new Question({
+        ...validQuestion,
+        questionnaire: questionnaireId,
+        text: 'Q1',
+        order: 1,
+      });
+      const q2 = new Question({
+        ...validQuestion,
+        questionnaire: questionnaireId,
+        text: 'Q2',
+        order: 2,
+      });
       await q1.save();
       await q2.save();
 
@@ -207,13 +225,20 @@ describe('Questions API', () => {
 
     test('recomputes totals after delete', async () => {
       const q1 = new Question({ ...validQuestion, questionnaire: questionnaireId, order: 1 });
-      const q2 = new Question({ ...validQuestion, questionnaire: questionnaireId, text: 'Q2', order: 2 });
+      const q2 = new Question({
+        ...validQuestion,
+        questionnaire: questionnaireId,
+        text: 'Q2',
+        order: 2,
+      });
       await q1.save();
       await q2.save();
 
       await Questionnaire.findByIdAndUpdate(questionnaireId, { questionCount: 2, totalMarks: 2 });
 
-      await request(app).delete(`/api/v1/questionnaires/${questionnaireId}/questions/${q1._id}`).set(TRAINER_HEADERS);
+      await request(app)
+        .delete(`/api/v1/questionnaires/${questionnaireId}/questions/${q1._id}`)
+        .set(TRAINER_HEADERS);
 
       const updated = await Questionnaire.findById(questionnaireId);
       expect(updated.questionCount).toBe(1);
@@ -223,8 +248,18 @@ describe('Questions API', () => {
 
   describe('PATCH /questionnaires/:id/questions/reorder', () => {
     test('trainer reorders questions', async () => {
-      const q1 = new Question({ ...validQuestion, questionnaire: questionnaireId, text: 'Q1', order: 1 });
-      const q2 = new Question({ ...validQuestion, questionnaire: questionnaireId, text: 'Q2', order: 2 });
+      const q1 = new Question({
+        ...validQuestion,
+        questionnaire: questionnaireId,
+        text: 'Q1',
+        order: 1,
+      });
+      const q2 = new Question({
+        ...validQuestion,
+        questionnaire: questionnaireId,
+        text: 'Q2',
+        order: 2,
+      });
       await q1.save();
       await q2.save();
 

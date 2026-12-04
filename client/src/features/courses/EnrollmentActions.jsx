@@ -13,13 +13,13 @@ export function EnrollmentActions({ course, enrollment, onEnrollmentChange }) {
   const enrollMutation = useMutation({
     mutationFn: () => enrollmentsApi.enroll(course.id),
     onMutate: () => setIsEnrolling(true),
-    onSuccess: (response) => {
+    onSuccess: response => {
       toast.success('Enrolled!', 'You have been enrolled in this course.');
       queryClient.invalidateQueries({ queryKey: ['my-enrollments'] });
       queryClient.invalidateQueries({ queryKey: ['course', course.id] });
       onEnrollmentChange?.(response.data);
     },
-    onError: (error) => {
+    onError: error => {
       const message = error.response?.data?.error?.message || 'Failed to enroll. Please try again.';
       toast.error('Enrollment failed', message);
     },
@@ -35,7 +35,7 @@ export function EnrollmentActions({ course, enrollment, onEnrollmentChange }) {
       queryClient.invalidateQueries({ queryKey: ['course', course.id] });
       onEnrollmentChange?.(null);
     },
-    onError: (error) => {
+    onError: error => {
       const message = error.response?.data?.error?.message || 'Failed to drop. Please try again.';
       toast.error('Drop failed', message);
     },
@@ -44,7 +44,8 @@ export function EnrollmentActions({ course, enrollment, onEnrollmentChange }) {
 
   if (!course) return null;
 
-  const isEnrolled = enrollment && ['enrolled', 'in_progress', 'completed'].includes(enrollment.status);
+  const isEnrolled =
+    enrollment && ['enrolled', 'in_progress', 'completed'].includes(enrollment.status);
   const isFull = course.capacity && course.enrolledCount >= course.capacity;
   const isPublished = course.status === 'published';
 
@@ -84,7 +85,11 @@ export function EnrollmentActions({ course, enrollment, onEnrollmentChange }) {
             disabled={isDropping}
             className="flex-1 sm:flex-none"
           >
-            {isDropping ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4 mr-1" />}
+            {isDropping ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <X className="h-4 w-4 mr-1" />
+            )}
             Drop Course
           </Button>
         )}
@@ -113,7 +118,11 @@ export function EnrollmentActions({ course, enrollment, onEnrollmentChange }) {
       disabled={isEnrolling}
       className="w-full sm:w-auto"
     >
-      {isEnrolling ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Play className="h-5 w-5 mr-2" />}
+      {isEnrolling ? (
+        <Loader2 className="h-5 w-5 animate-spin mr-2" />
+      ) : (
+        <Play className="h-5 w-5 mr-2" />
+      )}
       Enroll in Course
     </Button>
   );

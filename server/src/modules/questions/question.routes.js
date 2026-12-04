@@ -2,7 +2,13 @@ import express from 'express';
 import { authenticate, authorize } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { questionController } from './question.controller.js';
-import { createQuestionSchema, updateQuestionSchema, deleteQuestionSchema, reorderSchema, importCsvSchema } from './question.validation.js';
+import {
+  createQuestionSchema,
+  updateQuestionSchema,
+  deleteQuestionSchema,
+  reorderSchema,
+  importCsvSchema,
+} from './question.validation.js';
 
 const router = express.Router({ mergeParams: true });
 

@@ -18,7 +18,12 @@ export const questionController = {
 
   async update(req, res, next) {
     try {
-      const question = await questionService.update(req.params.id, req.body, req.user.id, req.user.role);
+      const question = await questionService.update(
+        req.params.id,
+        req.body,
+        req.user.id,
+        req.user.role
+      );
       return ApiResponse.ok(res, question, 'Question updated');
     } catch (err) {
       next(err);
