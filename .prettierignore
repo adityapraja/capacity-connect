@@ -9,3 +9,4 @@ docs
 skills
 .husky
 *.min.js
+client/public/mockServiceWorker.js

@@ -14,6 +14,7 @@ export default [
       '.agents/**',
       'skills/**',
       'docs/**',
+      'client/public/mockServiceWorker.js',
     ],
   },
   js.configs.recommended,
