@@ -13,11 +13,13 @@ export const queues = {
 
 export const createWorker = (name, processor, options = {}) => {
   const worker = new Worker(name, processor, { connection, ...options });
-  worker.on('completed', (job) => logger.debug(`Job ${job.id} completed`, { queue: name }));
-  worker.on('failed', (job, err) => logger.error(`Job ${job.id} failed`, { queue: name, error: err.message }));
+  worker.on('completed', job => logger.debug(`Job ${job.id} completed`, { queue: name }));
+  worker.on('failed', (job, err) =>
+    logger.error(`Job ${job.id} failed`, { queue: name, error: err.message })
+  );
   return worker;
 };
 
 export const shutdownQueues = async () => {
-  await Promise.all(Object.values(queues).map((q) => q.close()));
+  await Promise.all(Object.values(queues).map(q => q.close()));
 };

@@ -1,4 +1,4 @@
- import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { User } from '../src/modules/users/index.js';
 import { Profile, computeProfileCompleteness } from '../src/modules/profiles/index.js';

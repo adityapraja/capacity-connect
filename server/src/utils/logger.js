@@ -13,15 +13,14 @@ const logger = winston.createLogger({
   defaultMeta: { service: 'capacity-connect-api' },
   transports: [
     new winston.transports.Console({
-      format: env.NODE_ENV === 'production'
-        ? logFormat
-        : winston.format.combine(
-            winston.format.colorize(),
-            winston.format.simple()
-          ),
+      format:
+        env.NODE_ENV === 'production'
+          ? logFormat
+          : winston.format.combine(winston.format.colorize(), winston.format.simple()),
     }),
   ],
 });
 
-export const morganFormat = ':method :url :status :response-time ms - :res[content-length] :req[x-request-id]';
+export const morganFormat =
+  ':method :url :status :response-time ms - :res[content-length] :req[x-request-id]';
 export default logger;
