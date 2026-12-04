@@ -59,7 +59,9 @@ npm run build --prefix client
 - **Commits:** Conventional Commits (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`), enforced via Husky + commitlint.
 - **GitHub Branch Protection (configure in Repository Settings → Branches):**
   - Protect `main` and `develop`:
-    - Require pull request reviews (at least 1 reviewer)
-    - Require status checks to pass (`Lint & Format Check`, `Server Tests`, `Client Test & Build`, `Docker Build Check`)
+    - Require a pull request before merging (at least 1 reviewer)
+    - Require status checks to pass before merging:
+      - `CI Gate` (from `.github/workflows/ci.yml`: lint, server tests, client test/build, Docker build)
+      - `PR Checks` (from `.github/workflows/pr-validation.yml`: Conventional Commits on PR title/commits, non-empty description, forbidden files guard)
     - Do not allow bypassing the above settings
     - Restrict force pushes and deletions

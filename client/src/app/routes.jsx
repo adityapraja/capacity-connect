@@ -21,9 +21,17 @@ import {
   startBootstrap,
 } from '../features/auth/authSlice.js';
 import { PendingApprovalsPage, UserManagementPage } from '../features/admin-users/index.js';
+import {
+  CourseCatalogPage,
+  CourseDetailPage,
+  CoursesManagerPage,
+} from '../features/courses/index.js';
+import { SubjectsManagerPage } from '../features/subjects/index.js';
 
 const publicRoutes = [
   { path: '/', element: <HomePage /> },
+  { path: '/courses', element: <CourseCatalogPage /> },
+  { path: '/courses/:id', element: <CourseDetailPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/signup', element: <SignupPage /> },
   { path: '/pending-approval', element: <PendingApprovalPage /> },
@@ -37,8 +45,8 @@ const authProtectedRoutes = [{ path: '/change-password', element: <ChangePasswor
 const traineeRoutes = [
   { path: '/trainee/dashboard', element: <TraineeDashboard /> },
   { path: '/trainee/profile', element: <ProfileBuilder /> },
-  { path: '/trainee/courses', element: <CourseCatalog /> },
-  { path: '/trainee/courses/:id', element: <CourseDetail /> },
+  { path: '/trainee/courses', element: <CourseCatalogPage /> },
+  { path: '/trainee/courses/:id', element: <CourseDetailPage /> },
   { path: '/trainee/learning', element: <MyLearning /> },
   { path: '/trainee/assessments', element: <AssessmentList /> },
   { path: '/trainee/assessments/:id/attempt', element: <AttemptScreen /> },
@@ -62,8 +70,8 @@ const adminRoutes = [
   { path: '/admin/dashboard', element: <AdminDashboard /> },
   { path: '/admin/users', element: <UserManagementPage /> },
   { path: '/admin/users/pending', element: <PendingApprovalsPage /> },
-  { path: '/admin/subjects', element: <SubjectsManager /> },
-  { path: '/admin/courses', element: <CoursesManager /> },
+  { path: '/admin/subjects', element: <SubjectsManagerPage /> },
+  { path: '/admin/courses', element: <CoursesManagerPage /> },
   { path: '/admin/competency', element: <CompetencyManager /> },
   { path: '/admin/announcements', element: <AnnouncementsManager /> },
   { path: '/admin/analytics', element: <AnalyticsDashboard /> },
@@ -170,12 +178,6 @@ function TraineeDashboard() {
 function ProfileBuilder() {
   return <div>ProfileBuilder</div>;
 }
-function CourseCatalog() {
-  return <div>CourseCatalog</div>;
-}
-function CourseDetail() {
-  return <div>CourseDetail</div>;
-}
 function MyLearning() {
   return <div>MyLearning</div>;
 }
@@ -220,12 +222,6 @@ function LibraryManager() {
 }
 function AdminDashboard() {
   return <div>AdminDashboard</div>;
-}
-function SubjectsManager() {
-  return <div>SubjectsManager</div>;
-}
-function CoursesManager() {
-  return <div>CoursesManager</div>;
 }
 function CompetencyManager() {
   return <div>CompetencyManager</div>;

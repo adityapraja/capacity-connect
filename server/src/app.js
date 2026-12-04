@@ -10,7 +10,10 @@ import logger, { morganFormat } from './utils/logger.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { authenticate } from './middlewares/auth.js';
 import { setTokenBlacklistChecker } from './middlewares/auth.middleware.js';
+import { auditRoutes } from './modules/audit/index.js';
 import { authRoutes, isAccessTokenBlacklisted } from './modules/auth/index.js';
+import { courseRoutes } from './modules/courses/index.js';
+import { subjectRoutes } from './modules/subjects/index.js';
 import { adminUsersRoutes } from './modules/users/index.js';
 import { ApiError } from './utils/ApiError.js';
 import { enrollmentRoutes } from './modules/enrollments/index.js';
@@ -50,6 +53,9 @@ app.get('/ready', (req, res) => {
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin/users', adminUsersRoutes);
+app.use('/api/v1/admin/audit-logs', auditRoutes);
+app.use('/api/v1/subjects', subjectRoutes);
+app.use('/api/v1/courses', courseRoutes);
 app.use('/api/v1', enrollmentRoutes);
 app.use('/api/v1/questionnaires', questionnaireRoutes);
 app.use('/api/v1/questionnaires/:id/questions', questionRoutes);

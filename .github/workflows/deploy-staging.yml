@@ -1,0 +1,44 @@
+name: Deploy Staging
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+jobs:
+  staging-smoke:
+    name: Staging Build & Smoke Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate staging compose file
+        run: docker compose -f docker-compose.staging.yml config --quiet
+
+      - name: Build and verify staging stack health
+        run: |
+          cp .env.staging.example .env.staging
+          docker compose -f docker-compose.staging.yml --env-file .env.staging up -d --build --wait
+          curl -fsS http://localhost:8080/health
+          curl -fsSI http://localhost:8080/
+          docker compose -f docker-compose.staging.yml down -v
+
+  deploy:
+    name: Deploy to Staging Host
+    runs-on: ubuntu-latest
+    needs: [staging-smoke]
+    if: ${{ secrets.STAGING_HOST != '' && secrets.STAGING_USER != '' && secrets.STAGING_SSH_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy over SSH
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$STAGING_SSH_KEY" > ~/.ssh/staging_key
+          chmod 600 ~/.ssh/staging_key
+          ssh-keyscan -H "$STAGING_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/staging_key "${STAGING_USER}@${STAGING_HOST}" \
+            "cd /opt/capacity-connect && git pull origin develop && docker compose -f docker-compose.staging.yml --env-file .env.staging up -d --build --wait"

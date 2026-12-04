@@ -200,7 +200,7 @@ describe('M1 Phase 0 Mongoose Models', () => {
   });
 });
 
-describe('M1 Phase 0 Seeds & Service Stubs', () => {
+describe('M1 Phase 0 Seeds & Services', () => {
   test('STARTER_SUBJECTS has unique codes and names', () => {
     expect(STARTER_SUBJECTS.length).toBeGreaterThanOrEqual(5);
     const codes = new Set(STARTER_SUBJECTS.map(s => s.code));
@@ -209,14 +209,16 @@ describe('M1 Phase 0 Seeds & Service Stubs', () => {
     expect(names.size).toBe(STARTER_SUBJECTS.length);
   });
 
-  test('auditService.log stub returns structured payload', async () => {
+  test('auditService.log persists entry to AuditLog collection', async () => {
+    const actorId = oid();
+    const entityId = oid();
     const res = await auditService.log({
-      actor: 'user-1',
+      actor: actorId,
       action: 'user.approve',
       entityType: 'user',
-      entityId: 'user-2',
+      entityId,
     });
-    expect(res.stub).toBe(true);
+    expect(res.id).toBeDefined();
     expect(res.action).toBe('user.approve');
     expect(res.entityType).toBe('user');
   });
@@ -239,7 +241,7 @@ describe('M1 Phase 0 Seeds & Service Stubs', () => {
     expect(dl.url).toContain('https://');
   });
 
-  test('courseService and competencyService expose stub methods', async () => {
+  test('courseService and competencyService expose interface methods', async () => {
     expect(typeof courseService.getById).toBe('function');
     expect(typeof courseService.getTrainers).toBe('function');
     expect(typeof competencyService.suggestTrainers).toBe('function');
