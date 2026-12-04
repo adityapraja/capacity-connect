@@ -1,15 +1,10 @@
 import { questionnaireService } from './index.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
-import { withTransactionOrFallback } from '../../utils/withTransaction.js';
-
-const runWithTx = withTransactionOrFallback;
 
 export const questionnaireController = {
   async create(req, res, next) {
     try {
-      const questionnaire = await runWithTx(() =>
-        questionnaireService.create(req.body, req.user.id)
-      );
+      const questionnaire = await questionnaireService.create(req.body, req.user.id, req.user.role);
       return ApiResponse.created(res, questionnaire, 'Questionnaire created');
     } catch (err) {
       next(err);
@@ -70,9 +65,7 @@ export const questionnaireController = {
 
   async duplicate(req, res, next) {
     try {
-      const questionnaire = await runWithTx(() =>
-        questionnaireService.duplicate(req.params.id, req.user.id, req.user.role)
-      );
+      const questionnaire = await questionnaireService.duplicate(req.params.id, req.user.id, req.user.role);
       return ApiResponse.created(res, questionnaire, 'Questionnaire duplicated');
     } catch (err) {
       next(err);

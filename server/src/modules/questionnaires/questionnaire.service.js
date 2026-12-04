@@ -3,6 +3,8 @@ import { Questionnaire } from './index.js';
 import { Question } from '../questions/index.js';
 import { Course } from '../courses/index.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { Attempt } from '../attempts/index.js';
+import { withTransactionOrFallback } from '../../utils/withTransaction.js';
 
 const recomputeTotals = async (questionnaireId, session = null) => {
   const questions = await Question.find({ questionnaire: questionnaireId }).session(session).lean();
@@ -13,14 +15,16 @@ const recomputeTotals = async (questionnaireId, session = null) => {
 };
 
 export const questionnaireService = {
-  async create(data, trainerId) {
+  async create(data, userId, userRole) {
     const course = await Course.findById(data.course);
     if (!course) throw ApiError.notFound('Course not found');
 
-    const isTrainer = course.trainers.some(t => t.toString() === trainerId.toString());
-    if (!isTrainer) throw ApiError.forbidden('FORBIDDEN', 'Not a trainer of this course');
+    const isTrainer = course.trainers.some(t => t.toString() === userId.toString());
+    if (userRole !== 'admin' && !isTrainer) {
+      throw ApiError.forbidden('FORBIDDEN', 'Not a trainer of this course');
+    }
 
-    const questionnaire = new Questionnaire({ ...data, createdBy: trainerId });
+    const questionnaire = new Questionnaire({ ...data, createdBy: userId });
     await questionnaire.save();
     return questionnaire;
   },
@@ -58,7 +62,6 @@ export const questionnaireService = {
     const questionnaire = await Questionnaire.findById(id)
       .populate('course', 'title slug')
       .populate('subject', 'name code')
-      .populate('createdBy', 'name')
       .lean();
 
     if (!questionnaire) throw ApiError.notFound('Questionnaire not found');
@@ -122,11 +125,12 @@ export const questionnaireService = {
       throw ApiError.forbidden('FORBIDDEN', 'Not your questionnaire');
     }
 
-    const questions = await Question.find({ questionnaire: id }).sort({ order: 1 }).lean();
+    return withTransactionOrFallback(async (session) => {
+      const questions = await Question.find({ questionnaire: id })
+        .sort({ order: 1 })
+        .session(session)
+        .lean();
 
-    const session = await mongoose.startSession();
-    session.startTransaction();
-    try {
       const newQuestionnaire = new Questionnaire({
         ...questionnaire.toObject(),
         _id: new mongoose.Types.ObjectId(),
@@ -142,24 +146,21 @@ export const questionnaireService = {
       await newQuestionnaire.save({ session });
 
       if (questions.length > 0) {
-        const newQuestions = questions.map((q, index) => ({
-          ...q,
-          _id: new mongoose.Types.ObjectId(),
-          questionnaire: newQuestionnaire._id,
-          order: index + 1,
-        }));
+        const newQuestions = questions.map((question, index) => {
+          const { _id, createdAt, updatedAt, __v, ...questionData } = question;
+          return {
+            ...questionData,
+            _id: new mongoose.Types.ObjectId(),
+            questionnaire: newQuestionnaire._id,
+            order: index + 1,
+          };
+        });
         await Question.insertMany(newQuestions, { session });
         await recomputeTotals(newQuestionnaire._id, session);
       }
 
-      await session.commitTransaction();
       return newQuestionnaire;
-    } catch (err) {
-      await session.abortTransaction();
-      throw err;
-    } finally {
-      await session.endSession();
-    }
+    });
   },
 
   async delete(id, userId, userRole) {
@@ -170,7 +171,7 @@ export const questionnaireService = {
       throw ApiError.forbidden('FORBIDDEN', 'Not your questionnaire');
     }
 
-    const attemptsExist = await mongoose.connection.collections.attempts?.findOne({ questionnaire: id });
+    const attemptsExist = await Attempt.exists({ questionnaire: id });
     if (attemptsExist) {
       questionnaire.status = 'closed';
       questionnaire.isDeleted = true;
@@ -179,19 +180,11 @@ export const questionnaireService = {
       return { archived: true };
     }
 
-    const session = await mongoose.startSession();
-    session.startTransaction();
-    try {
+    return withTransactionOrFallback(async (session) => {
       await Question.deleteMany({ questionnaire: id }, { session });
       await questionnaire.deleteOne({ session });
-      await session.commitTransaction();
       return { deleted: true };
-    } catch (err) {
-      await session.abortTransaction();
-      throw err;
-    } finally {
-      await session.endSession();
-    }
+    });
   },
 
   async getQuestions(id, userId, userRole) {

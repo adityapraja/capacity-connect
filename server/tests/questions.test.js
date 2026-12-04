@@ -9,7 +9,6 @@ import { courseFactory, subjectFactory } from './factories.js';
 
 const trainerId = new mongoose.Types.ObjectId('000000000000000000000002');
 const trainer2Id = new mongoose.Types.ObjectId('000000000000000000000006');
-const adminId = new mongoose.Types.ObjectId('000000000000000000000003');
 const traineeId = new mongoose.Types.ObjectId('000000000000000000000001');
 
 const TRAINER_HEADERS = { 'x-test-user': JSON.stringify({ id: trainerId.toString(), role: 'trainer', status: 'approved' }) };

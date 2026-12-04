@@ -122,7 +122,6 @@ export function MyLearning() {
       <div className="space-y-4" role="list" aria-label="Enrolled courses">
         {enrollments.map((enrollment) => {
           const course = enrollment.course;
-          const config = STATUS_CONFIG[enrollment.status];
           const isOverdue = course?.endDate && new Date(course.endDate) < new Date() && enrollment.status !== 'completed';
 
           return (

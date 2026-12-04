@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import app from '../src/app.js';
 import { Questionnaire } from '../src/modules/questionnaires/index.js';
 import { Question } from '../src/modules/questions/index.js';
+import { Attempt } from '../src/modules/attempts/index.js';
 import { Course } from '../src/modules/courses/index.js';
 import { Subject } from '../src/modules/subjects/index.js';
 import { courseFactory, subjectFactory } from './factories.js';
@@ -214,7 +215,13 @@ describe('Questionnaires API', () => {
       const q = new Questionnaire({ ...validPayload(), title: 'Quiz with Attempts', createdBy: trainerId, status: 'published' });
       await q.save();
 
-      await mongoose.connection.collections.attempts.insertOne({ questionnaire: q._id, trainee: traineeId, attemptNo: 1 });
+      await Attempt.create({
+        questionnaire: q._id,
+        trainee: traineeId,
+        course: courseId,
+        attemptNo: 1,
+        expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+      });
 
       const res = await request(app).delete(`/api/v1/questionnaires/${q._id}`).set(TRAINER_HEADERS);
       expect(res.status).toBe(200);
