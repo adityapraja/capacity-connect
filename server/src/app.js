@@ -16,6 +16,8 @@ import { courseRoutes } from './modules/courses/index.js';
 import { subjectRoutes } from './modules/subjects/index.js';
 import { adminUsersRoutes } from './modules/users/index.js';
 import { ApiError } from './utils/ApiError.js';
+import { enrollmentRoutes } from './modules/enrollments/index.js';
+import { questionnaireRoutes, questionRoutes } from './modules/questionnaires/index.js';
 
 setTokenBlacklistChecker(isAccessTokenBlacklisted);
 
@@ -46,7 +48,6 @@ app.get('/health', (req, res) => {
 });
 
 app.get('/ready', (req, res) => {
-  // Phase 1+: add Redis check
   res.json({ success: true, data: { mongo: 'connected', redis: 'connected' } });
 });
 
@@ -55,9 +56,10 @@ app.use('/api/v1/admin/users', adminUsersRoutes);
 app.use('/api/v1/admin/audit-logs', auditRoutes);
 app.use('/api/v1/subjects', subjectRoutes);
 app.use('/api/v1/courses', courseRoutes);
-
+app.use('/api/v1', enrollmentRoutes);
+app.use('/api/v1/questionnaires', questionnaireRoutes);
+app.use('/api/v1/questionnaires/:id/questions', questionRoutes);
 app.use('/api/v1', authenticate, (req, res, next) => {
-  // Phase 1+: mount remaining module routes here
   next(ApiError.notFound('Route not found'));
 });
 

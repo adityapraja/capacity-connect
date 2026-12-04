@@ -2,16 +2,18 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 
 process.env.NODE_ENV ||= 'test';
-process.env.MONGO_URI ||= 'mongodb://127.0.0.1:27017/capacity_connect_test';
-process.env.JWT_ACCESS_SECRET ||= 'test-access-secret-key-minimum-32-chars';
-process.env.JWT_REFRESH_SECRET ||= 'test-refresh-secret-key-minimum-32-chars';
-process.env.CLIENT_URL ||= 'http://localhost:5173';
+process.env.MONGO_URI = 'mongodb://localhost:27017/test';
+process.env.JWT_ACCESS_SECRET = 'test-access-secret-at-least-32-chars-long';
+process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-at-least-32-chars-long';
+process.env.REDIS_URL = 'redis://localhost:6379';
+process.env.CLIENT_URL = 'http://localhost:5173';
 
 let mongod;
 
 beforeAll(async () => {
   mongod = await MongoMemoryServer.create({ instance: { dbName: 'capacity_connect_test' } });
   const uri = mongod.getUri();
+  process.env.MONGO_URI = uri;
   await mongoose.connect(uri);
 }, 30000);
 
@@ -20,9 +22,31 @@ afterAll(async () => {
   await mongod.stop();
 });
 
+// Only clean test-generated collections, preserve reference data (courses, subjects, users)
+const COLLECTIONS_TO_CLEAN = [
+  'enrollments',
+  'attempts',
+  'questions',
+  'certificates',
+  'counters',
+  'feedback',
+  'libraryitems',
+  'announcements',
+  'auditlogs',
+  'notifications',
+  'refresh_tokens',
+  'password_reset_tokens',
+  'profiles',
+  'users',
+];
+
 afterEach(async () => {
-  const collections = mongoose.connection.collections;
-  for (const key of Object.keys(collections)) {
-    await collections[key].deleteMany({});
+  for (const name of COLLECTIONS_TO_CLEAN) {
+    const collection = mongoose.connection.collections[name];
+    if (collection) {
+      await collection.deleteMany({});
+    }
   }
+  // Reset denormalized counters on courses
+  await mongoose.connection.collections.courses?.updateMany({}, { $set: { enrolledCount: 0 } });
 });
