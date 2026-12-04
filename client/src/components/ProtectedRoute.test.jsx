@@ -36,6 +36,7 @@ describe('ProtectedRoute', () => {
       </ProtectedRoute>
     );
     expect(screen.queryByText('Protected')).not.toBeInTheDocument();
+    expect(screen.getByText('Login')).toBeInTheDocument();
   });
 
   test('renders children when authenticated with correct role', () => {
@@ -56,5 +57,6 @@ describe('ProtectedRoute', () => {
       { authState: { isAuthenticated: true, user: { role: 'trainee' } } }
     );
     expect(screen.queryByText('Admin Only')).not.toBeInTheDocument();
+    expect(screen.getByText('Home')).toBeInTheDocument();
   });
 });
