@@ -1,0 +1,271 @@
+import crypto from 'node:crypto';
+import { ApiError } from '../../utils/ApiError.js';
+import { User } from '../users/index.js';
+import { emailService } from '../notifications/index.js';
+import { RefreshToken } from './refreshToken.model.js';
+import { PasswordResetToken } from './passwordResetToken.model.js';
+import {
+  generateOpaqueToken,
+  hashPassword,
+  hashToken,
+  signAccessToken,
+  verifyPassword,
+} from './auth.utils.js';
+import { blacklistAccessToken } from './tokenBlacklist.js';
+
+const MAX_FAILED_LOGINS = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
+const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const RESET_TTL_MS = 30 * 60 * 1000;
+const ACCESS_EXPIRES_IN_SEC = 900;
+
+const STATUS_ERROR_MAP = {
+  pending: { code: 'ACCOUNT_PENDING', message: 'Your account is awaiting approval.' },
+  rejected: { code: 'ACCOUNT_REJECTED', message: 'Your account registration was rejected.' },
+  suspended: { code: 'ACCOUNT_SUSPENDED', message: 'Your account has been suspended.' },
+};
+
+function assertApprovedUser(user) {
+  if (user.status !== 'approved') {
+    const mapped = STATUS_ERROR_MAP[user.status] || {
+      code: 'FORBIDDEN',
+      message: 'Account is not active.',
+    };
+    throw ApiError.forbidden(mapped.code, mapped.message);
+  }
+}
+
+async function issueSessionTokens(user, meta = {}) {
+  const { token: accessToken } = signAccessToken(user);
+  const rawRefreshToken = generateOpaqueToken(48);
+  const family = meta.family || crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
+
+  const refreshDoc = await RefreshToken.create({
+    user: user._id,
+    tokenHash: hashToken(rawRefreshToken),
+    family,
+    userAgent: meta.userAgent || undefined,
+    ip: meta.ip || undefined,
+    expiresAt,
+  });
+
+  return {
+    accessToken,
+    expiresIn: ACCESS_EXPIRES_IN_SEC,
+    rawRefreshToken,
+    refreshDoc,
+  };
+}
+
+export async function register(dto) {
+  const existing = await User.findOne({ email: dto.email }).setOptions({ includeDeleted: true });
+  if (existing) {
+    throw ApiError.conflict('EMAIL_EXISTS', 'An account with this email already exists.');
+  }
+
+  const passwordHash = await hashPassword(dto.password);
+  const user = await User.create({
+    name: dto.name,
+    email: dto.email,
+    passwordHash,
+    role: dto.requestedRole || 'trainee',
+    requestedRole: dto.requestedRole || 'trainee',
+    status: 'pending',
+    organization: dto.organization,
+    designation: dto.designation,
+    phone: dto.phone,
+  });
+
+  return { id: user.id, status: user.status };
+}
+
+export async function login({ email, password }, meta = {}) {
+  const user = await User.findOne({ email }).select('+passwordHash');
+  if (!user) {
+    throw ApiError.unauthorized('INVALID_CREDENTIALS', 'Invalid email or password.');
+  }
+
+  const now = new Date();
+  if (user.lockUntil && user.lockUntil > now) {
+    throw ApiError.rateLimited('Too many failed login attempts. Please try again later.');
+  }
+
+  const valid = await verifyPassword(password, user.passwordHash);
+  if (!valid) {
+    const nextCount = (user.failedLoginCount || 0) + 1;
+    user.failedLoginCount = nextCount;
+    if (nextCount >= MAX_FAILED_LOGINS) {
+      user.lockUntil = new Date(Date.now() + LOCKOUT_MS);
+    }
+    await user.save();
+    throw ApiError.unauthorized('INVALID_CREDENTIALS', 'Invalid email or password.');
+  }
+
+  assertApprovedUser(user);
+
+  user.failedLoginCount = 0;
+  user.lockUntil = null;
+  user.lastLoginAt = now;
+  await user.save();
+
+  const tokens = await issueSessionTokens(user, meta);
+  return {
+    accessToken: tokens.accessToken,
+    expiresIn: tokens.expiresIn,
+    refreshToken: tokens.rawRefreshToken,
+    user: user.toJSON(),
+  };
+}
+
+export async function refresh(rawRefreshToken, meta = {}) {
+  if (!rawRefreshToken) {
+    throw ApiError.unauthorized('UNAUTHENTICATED', 'Refresh token is required.');
+  }
+
+  const tokenDoc = await RefreshToken.findOne({ tokenHash: hashToken(rawRefreshToken) });
+  if (!tokenDoc) {
+    throw ApiError.unauthorized('UNAUTHENTICATED', 'Invalid refresh token.');
+  }
+
+  const now = new Date();
+  // Reuse detection: revoke entire token family if a rotated/revoked token is replayed.
+  if (tokenDoc.revokedAt) {
+    await RefreshToken.updateMany(
+      { family: tokenDoc.family, revokedAt: null },
+      { $set: { revokedAt: now } }
+    );
+    throw ApiError.unauthorized('UNAUTHENTICATED', 'Refresh token reuse detected.');
+  }
+
+  if (tokenDoc.expiresAt <= now) {
+    throw ApiError.unauthorized('TOKEN_EXPIRED', 'Refresh token has expired.');
+  }
+
+  const user = await User.findById(tokenDoc.user);
+  if (!user) {
+    throw ApiError.unauthorized('UNAUTHENTICATED', 'User account no longer exists.');
+  }
+
+  if (user.status !== 'approved') {
+    await RefreshToken.updateMany(
+      { user: user._id, revokedAt: null },
+      { $set: { revokedAt: now } }
+    );
+    assertApprovedUser(user);
+  }
+
+  const rotated = await issueSessionTokens(user, { ...meta, family: tokenDoc.family });
+  tokenDoc.revokedAt = now;
+  tokenDoc.replacedBy = rotated.refreshDoc._id;
+  await tokenDoc.save();
+
+  return {
+    accessToken: rotated.accessToken,
+    expiresIn: rotated.expiresIn,
+    refreshToken: rotated.rawRefreshToken,
+    user: user.toJSON(),
+  };
+}
+
+export async function logout({ rawRefreshToken, jti } = {}) {
+  if (rawRefreshToken) {
+    await RefreshToken.updateOne(
+      { tokenHash: hashToken(rawRefreshToken), revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
+  }
+  if (jti) {
+    await blacklistAccessToken(jti, ACCESS_EXPIRES_IN_SEC);
+  }
+  return { loggedOut: true };
+}
+
+export async function forgotPassword({ email }) {
+  const user = await User.findOne({ email });
+  if (user && user.status !== 'rejected') {
+    const rawToken = generateOpaqueToken(32);
+    await PasswordResetToken.create({
+      user: user._id,
+      tokenHash: hashToken(rawToken),
+      expiresAt: new Date(Date.now() + RESET_TTL_MS),
+    });
+    await emailService.sendPasswordResetEmail({
+      to: user.email,
+      name: user.name,
+      resetToken: rawToken,
+    });
+  }
+  return { sent: true };
+}
+
+export async function resetPassword({ token, password }) {
+  const now = new Date();
+  const resetDoc = await PasswordResetToken.findOne({
+    tokenHash: hashToken(token),
+    usedAt: null,
+    expiresAt: { $gt: now },
+  });
+
+  if (!resetDoc) {
+    throw ApiError.badRequest('Invalid or expired password reset token.');
+  }
+
+  const user = await User.findById(resetDoc.user).select('+passwordHash');
+  if (!user) {
+    throw ApiError.notFound('User not found.');
+  }
+
+  user.passwordHash = await hashPassword(password);
+  user.failedLoginCount = 0;
+  user.lockUntil = null;
+  await user.save();
+
+  resetDoc.usedAt = now;
+  await resetDoc.save();
+
+  await RefreshToken.updateMany({ user: user._id, revokedAt: null }, { $set: { revokedAt: now } });
+  return { reset: true };
+}
+
+export async function changePassword(userId, { currentPassword, newPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user) {
+    throw ApiError.notFound('User not found.');
+  }
+
+  const matches = await verifyPassword(currentPassword, user.passwordHash);
+  if (!matches) {
+    throw ApiError.unauthorized('INVALID_CREDENTIALS', 'Current password is incorrect.');
+  }
+
+  user.passwordHash = await hashPassword(newPassword);
+  await user.save();
+
+  await RefreshToken.updateMany(
+    { user: user._id, revokedAt: null },
+    { $set: { revokedAt: new Date() } }
+  );
+  return { changed: true };
+}
+
+export async function getMe(userId) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw ApiError.notFound('User not found.');
+  }
+  return user.toJSON();
+}
+
+export const authService = {
+  register,
+  login,
+  refresh,
+  logout,
+  forgotPassword,
+  resetPassword,
+  changePassword,
+  getMe,
+};
+
+export default authService;

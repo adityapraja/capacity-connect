@@ -1,0 +1,241 @@
+import { useEffect } from 'react';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
+import { ToastProvider } from '../components/index.js';
+import { DashboardLayout, PublicLayout } from '../layouts/index.js';
+import {
+  ChangePasswordPage,
+  ForgotPasswordPage,
+  LoginPage,
+  PendingApprovalPage,
+  ResetPasswordPage,
+  SignupPage,
+  authApi,
+} from '../features/auth/index.js';
+import {
+  clearAuth,
+  finishBootstrap,
+  selectAuth,
+  setAuth,
+  startBootstrap,
+} from '../features/auth/authSlice.js';
+import { PendingApprovalsPage, UserManagementPage } from '../features/admin-users/index.js';
+
+const publicRoutes = [
+  { path: '/', element: <HomePage /> },
+  { path: '/login', element: <LoginPage /> },
+  { path: '/signup', element: <SignupPage /> },
+  { path: '/pending-approval', element: <PendingApprovalPage /> },
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
+  { path: '/reset-password', element: <ResetPasswordPage /> },
+  { path: '/certificates/verify/:code', element: <VerifyCertificatePage /> },
+];
+
+const authProtectedRoutes = [{ path: '/change-password', element: <ChangePasswordPage /> }];
+
+const traineeRoutes = [
+  { path: '/trainee/dashboard', element: <TraineeDashboard /> },
+  { path: '/trainee/profile', element: <ProfileBuilder /> },
+  { path: '/trainee/courses', element: <CourseCatalog /> },
+  { path: '/trainee/courses/:id', element: <CourseDetail /> },
+  { path: '/trainee/learning', element: <MyLearning /> },
+  { path: '/trainee/assessments', element: <AssessmentList /> },
+  { path: '/trainee/assessments/:id/attempt', element: <AttemptScreen /> },
+  { path: '/trainee/results/:id', element: <ResultPage /> },
+  { path: '/trainee/feedback', element: <FeedbackPage /> },
+  { path: '/trainee/certificates', element: <MyCertificates /> },
+];
+
+const trainerRoutes = [
+  { path: '/trainer/dashboard', element: <TrainerDashboard /> },
+  { path: '/trainer/profile', element: <TrainerProfile /> },
+  { path: '/trainer/questionnaires', element: <QuestionnaireList /> },
+  { path: '/trainer/questionnaires/create', element: <QuestionnaireBuilder /> },
+  { path: '/trainer/questionnaires/:id', element: <QuestionnaireDetail /> },
+  { path: '/trainer/questionnaires/:id/participation', element: <ParticipationPage /> },
+  { path: '/trainer/questionnaires/:id/performance', element: <PerformancePage /> },
+  { path: '/trainer/library', element: <LibraryManager /> },
+];
+
+const adminRoutes = [
+  { path: '/admin/dashboard', element: <AdminDashboard /> },
+  { path: '/admin/users', element: <UserManagementPage /> },
+  { path: '/admin/users/pending', element: <PendingApprovalsPage /> },
+  { path: '/admin/subjects', element: <SubjectsManager /> },
+  { path: '/admin/courses', element: <CoursesManager /> },
+  { path: '/admin/competency', element: <CompetencyManager /> },
+  { path: '/admin/announcements', element: <AnnouncementsManager /> },
+  { path: '/admin/analytics', element: <AnalyticsDashboard /> },
+  { path: '/admin/audit-logs', element: <AuditLogViewer /> },
+];
+
+function roleRoutes(routes, roles) {
+  return routes.map(r => ({
+    ...r,
+    element: <ProtectedRoute roles={roles}>{r.element}</ProtectedRoute>,
+  }));
+}
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <RootLayout />,
+    children: [
+      ...publicRoutes,
+      ...roleRoutes(authProtectedRoutes, ['trainee', 'trainer', 'admin']),
+      ...roleRoutes(traineeRoutes, ['trainee']),
+      ...roleRoutes(trainerRoutes, ['trainer']),
+      ...roleRoutes(adminRoutes, ['admin']),
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+]);
+
+function RootLayout() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated, user } = useSelector(selectAuth);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function restoreSession() {
+      dispatch(startBootstrap());
+      try {
+        const res = await authApi.refresh();
+        if (!cancelled && res?.data?.accessToken) {
+          dispatch(setAuth(res.data));
+          return;
+        }
+      } catch {
+        // No active refresh cookie; remain signed out.
+      }
+      if (!cancelled) {
+        dispatch(finishBootstrap());
+      }
+    }
+    restoreSession();
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch]);
+
+  const handleLogout = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Clear client state regardless of server logout errors.
+    }
+    dispatch(clearAuth());
+    navigate('/login', { replace: true });
+  };
+
+  const isPublicPath =
+    location.pathname === '/' ||
+    location.pathname === '/login' ||
+    location.pathname === '/signup' ||
+    location.pathname === '/pending-approval' ||
+    location.pathname === '/forgot-password' ||
+    location.pathname === '/reset-password' ||
+    location.pathname.startsWith('/certificates/verify');
+
+  const layout =
+    isAuthenticated && !isPublicPath ? (
+      <DashboardLayout
+        user={user}
+        currentPath={location.pathname}
+        onNavigate={href => navigate(href)}
+        onLogout={handleLogout}
+      >
+        <Outlet />
+      </DashboardLayout>
+    ) : (
+      <PublicLayout currentPath={location.pathname} onNavigate={href => navigate(href)}>
+        <Outlet />
+      </PublicLayout>
+    );
+
+  return <ToastProvider>{layout}</ToastProvider>;
+}
+function HomePage() {
+  return <div>HomePage</div>;
+}
+function VerifyCertificatePage() {
+  return <div>VerifyCertificatePage</div>;
+}
+function TraineeDashboard() {
+  return <div>TraineeDashboard</div>;
+}
+function ProfileBuilder() {
+  return <div>ProfileBuilder</div>;
+}
+function CourseCatalog() {
+  return <div>CourseCatalog</div>;
+}
+function CourseDetail() {
+  return <div>CourseDetail</div>;
+}
+function MyLearning() {
+  return <div>MyLearning</div>;
+}
+function AssessmentList() {
+  return <div>AssessmentList</div>;
+}
+function AttemptScreen() {
+  return <div>AttemptScreen</div>;
+}
+function ResultPage() {
+  return <div>ResultPage</div>;
+}
+function FeedbackPage() {
+  return <div>FeedbackPage</div>;
+}
+function MyCertificates() {
+  return <div>MyCertificates</div>;
+}
+function TrainerDashboard() {
+  return <div>TrainerDashboard</div>;
+}
+function TrainerProfile() {
+  return <div>TrainerProfile</div>;
+}
+function QuestionnaireList() {
+  return <div>QuestionnaireList</div>;
+}
+function QuestionnaireBuilder() {
+  return <div>QuestionnaireBuilder</div>;
+}
+function QuestionnaireDetail() {
+  return <div>QuestionnaireDetail</div>;
+}
+function ParticipationPage() {
+  return <div>ParticipationPage</div>;
+}
+function PerformancePage() {
+  return <div>PerformancePage</div>;
+}
+function LibraryManager() {
+  return <div>LibraryManager</div>;
+}
+function AdminDashboard() {
+  return <div>AdminDashboard</div>;
+}
+function SubjectsManager() {
+  return <div>SubjectsManager</div>;
+}
+function CoursesManager() {
+  return <div>CoursesManager</div>;
+}
+function CompetencyManager() {
+  return <div>CompetencyManager</div>;
+}
+function AnnouncementsManager() {
+  return <div>AnnouncementsManager</div>;
+}
+function AnalyticsDashboard() {
+  return <div>AnalyticsDashboard</div>;
+}
+function AuditLogViewer() {
+  return <div>AuditLogViewer</div>;
+}
