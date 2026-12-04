@@ -7,7 +7,7 @@ const counterSchema = new mongoose.Schema({
 
 export const Counter = mongoose.models.Counter || mongoose.model('Counter', counterSchema);
 
-export const getNextSequence = async (name) => {
+export const getNextSequence = async name => {
   const counter = await Counter.findByIdAndUpdate(
     name,
     { $inc: { seq: 1 } },

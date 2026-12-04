@@ -1,11 +1,9 @@
-import mongoose from 'mongoose';
 import { Enrollment } from '../src/modules/enrollments/index.js';
 import { Questionnaire } from '../src/modules/questionnaires/index.js';
 import { Question } from '../src/modules/questions/index.js';
 import { Attempt } from '../src/modules/attempts/index.js';
 import { Certificate } from '../src/modules/certificates/index.js';
-import { Counter, getNextSequence } from '../src/modules/counters/index.js';
-import { ENROLL_STATUS, QUESTIONNAIRE_STATUS, ATTEMPT_STATUS } from '../src/constants/enums.js';
+import { getNextSequence } from '../src/modules/counters/index.js';
 import { oid } from './factories.js';
 
 const setup = async () => {
@@ -57,7 +55,10 @@ describe('M2 Phase 0 Mongoose Models', () => {
     const valid = new Question({
       questionnaire: oid(),
       text: 'Valid question?',
-      options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }],
+      options: [
+        { id: 'a', text: 'A' },
+        { id: 'b', text: 'B' },
+      ],
       correctOptionIds: ['a'],
       order: 1,
     });
@@ -75,7 +76,10 @@ describe('M2 Phase 0 Mongoose Models', () => {
     const noCorrect = new Question({
       questionnaire: oid(),
       text: 'No correct?',
-      options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }],
+      options: [
+        { id: 'a', text: 'A' },
+        { id: 'b', text: 'B' },
+      ],
       correctOptionIds: [],
       order: 1,
     });
@@ -86,7 +90,10 @@ describe('M2 Phase 0 Mongoose Models', () => {
     const q = new Question({
       questionnaire: oid(),
       text: 'Test?',
-      options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }],
+      options: [
+        { id: 'a', text: 'A' },
+        { id: 'b', text: 'B' },
+      ],
       correctOptionIds: ['a'],
       explanation: 'Secret',
       order: 1,

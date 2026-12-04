@@ -1,7 +1,7 @@
 import { ZodError } from 'zod';
 import { ApiError } from '../utils/ApiError.js';
 
-export const validate = (schema) => async (req, res, next) => {
+export const validate = schema => async (req, res, next) => {
   try {
     if (schema.params) {
       req.params = await schema.params.parseAsync(req.params);
@@ -15,7 +15,7 @@ export const validate = (schema) => async (req, res, next) => {
     next();
   } catch (err) {
     if (err instanceof ZodError) {
-      const details = err.issues.map((issue) => ({
+      const details = err.issues.map(issue => ({
         field: issue.path.join('.'),
         message: issue.message,
       }));
