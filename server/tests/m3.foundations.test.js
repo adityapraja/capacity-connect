@@ -166,7 +166,7 @@ describe('M3 Phase 0 Auth Utilities, Middleware & Notification Stub', () => {
 
     const expiredJwt = jwt.sign(
       { sub: 'u1', role: 'trainee', status: 'approved', jti: 'j1' },
-      'dev-only-access-secret-change-in-production',
+      process.env.JWT_ACCESS_SECRET || 'dev-only-access-secret-change-in-production',
       { expiresIn: -10 }
     );
     const expired = await callAuth(`Bearer ${expiredJwt}`);

@@ -5,28 +5,37 @@ const initialState = {
   user: null,
   expiresIn: 0,
   isAuthenticated: false,
+  isBootstrapping: false,
 };
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
+    startBootstrap(state) {
+      state.isBootstrapping = true;
+    },
+    finishBootstrap(state) {
+      state.isBootstrapping = false;
+    },
     setAuth(state, action) {
       const { accessToken, user, expiresIn } = action.payload;
       state.accessToken = accessToken;
       state.user = user;
       state.expiresIn = expiresIn;
       state.isAuthenticated = true;
+      state.isBootstrapping = false;
     },
     clearAuth(state) {
       state.accessToken = null;
       state.user = null;
       state.expiresIn = 0;
       state.isAuthenticated = false;
+      state.isBootstrapping = false;
     },
   },
 });
 
-export const { setAuth, clearAuth } = authSlice.actions;
+export const { startBootstrap, finishBootstrap, setAuth, clearAuth } = authSlice.actions;
 export const selectAuth = state => state.auth;
 export default authSlice.reducer;

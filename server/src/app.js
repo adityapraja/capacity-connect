@@ -9,7 +9,12 @@ import { env } from './config/env.js';
 import logger, { morganFormat } from './utils/logger.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { authenticate } from './middlewares/auth.js';
+import { setTokenBlacklistChecker } from './middlewares/auth.middleware.js';
+import { authRoutes, isAccessTokenBlacklisted } from './modules/auth/index.js';
+import { adminUsersRoutes } from './modules/users/index.js';
 import { ApiError } from './utils/ApiError.js';
+
+setTokenBlacklistChecker(isAccessTokenBlacklisted);
 
 const app = express();
 
@@ -42,8 +47,11 @@ app.get('/ready', (req, res) => {
   res.json({ success: true, data: { mongo: 'connected', redis: 'connected' } });
 });
 
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/admin/users', adminUsersRoutes);
+
 app.use('/api/v1', authenticate, (req, res, next) => {
-  // Phase 1+: mount actual routes here
+  // Phase 1+: mount remaining module routes here
   next(ApiError.notFound('Route not found'));
 });
 
