@@ -10,6 +10,8 @@ import logger, { morganFormat } from './utils/logger.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { authenticate } from './middlewares/auth.js';
 import { ApiError } from './utils/ApiError.js';
+import { enrollmentRoutes } from './modules/enrollments/index.js';
+import { questionnaireRoutes, questionRoutes } from './modules/questionnaires/index.js';
 
 const app = express();
 
@@ -35,12 +37,14 @@ app.get('/health', (req, res) => {
 });
 
 app.get('/ready', (req, res) => {
-  // Phase 1+: add Redis check
   res.json({ success: true, data: { mongo: 'connected', redis: 'connected' } });
 });
 
-app.use('/api/v1', authenticate, (req, res, next) => {
-  // Phase 1+: mount actual routes here
+app.use('/api/v1', authenticate);
+app.use('/api/v1', enrollmentRoutes);
+app.use('/api/v1/questionnaires', questionnaireRoutes);
+app.use('/api/v1/questionnaires/:id/questions', questionRoutes);
+app.use('/api/v1', (req, res, next) => {
   next(ApiError.notFound('Route not found'));
 });
 

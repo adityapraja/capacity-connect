@@ -1,6 +1,3 @@
 export { Question } from './question.model.js';
-
-export const questionService = {
-  // Phase 2: implement CRUD, reorder, CSV import
-  stub: true,
-};
+export { questionService } from './question.service.js';
+export { questionController } from './question.controller.js';
