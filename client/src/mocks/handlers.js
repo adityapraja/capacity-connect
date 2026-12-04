@@ -3,6 +3,8 @@ import { mockDb } from './data.js';
 
 const API_BASE = '*/api/v1';
 
+const delay = (ms = 200) => new Promise(resolve => setTimeout(resolve, ms));
+
 function ok(data, message, status = 200) {
   const body = { success: true, data };
   if (message) body.message = message;
@@ -286,4 +288,89 @@ export const handlers = [
       { label: 'Week 2', issued: 32 },
     ])
   ),
+
+  http.get(`${API_BASE}/health`, async () => {
+    await delay();
+    return ok({ status: 'ok', service: 'capacity-connect-api', uptime: 123 });
+  }),
+
+  http.get(`${API_BASE}/courses`, async ({ request }) => {
+    await delay();
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const courses = Array.from({ length: 5 }, (_, i) => ({
+      id: `course-${i}`,
+      title: `Course ${i + 1}`,
+      slug: `course-${i + 1}`,
+      description: `Description for course ${i + 1}`,
+      subject: { id: 'sub-1', name: 'Test Subject' },
+      level: 'beginner',
+      status: 'published',
+      thumbnailUrl: null,
+    }));
+    return HttpResponse.json({
+      success: true,
+      message: 'Success',
+      data: courses,
+      details: { page, limit, total: courses.length, totalPages: 1, hasNext: false, hasPrev: false },
+    });
+  }),
+
+  http.get(`${API_BASE}/courses/:id`, async ({ params }) => {
+    await delay();
+    return ok({
+      id: params.id,
+      title: 'Test Course',
+      description: 'Test course description',
+      subject: { id: 'sub-1', name: 'Test Subject' },
+      level: 'beginner',
+      status: 'published',
+      trainers: [{ id: 'trainer-1', name: 'Trainer Name' }],
+    });
+  }),
+
+  http.get(`${API_BASE}/enrollments/me`, async () => {
+    await delay();
+    return ok([
+      { id: 'enr-1', course: { id: 'course-1', title: 'Course 1' }, status: 'enrolled', progressPercent: 30 },
+    ]);
+  }),
+
+  http.post(`${API_BASE}/courses/:courseId/enrollments`, async () => {
+    await delay();
+    return ok({ id: 'enr-new', status: 'enrolled' }, 'Enrolled successfully', 201);
+  }),
+
+  http.get(`${API_BASE}/questionnaires`, async () => {
+    await delay();
+    return ok([
+      {
+        id: 'q-1',
+        title: 'Quiz 1',
+        course: 'course-1',
+        status: 'published',
+        opensAt: new Date().toISOString(),
+        deadline: new Date(Date.now() + 86400000).toISOString(),
+      },
+    ]);
+  }),
+
+  http.post(`${API_BASE}/questionnaires/:id/attempts`, async () => {
+    await delay();
+    return ok({
+      id: 'attempt-1',
+      questionnaire: 'q-1',
+      questions: [
+        { id: 'q1', text: 'Question 1?', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }] },
+        { id: 'q2', text: 'Question 2?', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }] },
+      ],
+      expiresAt: new Date(Date.now() + 1800000).toISOString(),
+    });
+  }),
+
+  http.get(`${API_BASE}/trainer/dashboard`, async () => {
+    await delay();
+    return ok({ courses: 3, trainees: 45, pendingQuestionnaires: 2, avgScore: 72.5 });
+  }),
 ];

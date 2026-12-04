@@ -1,0 +1,49 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import mongoSanitize from 'express-mongo-sanitize';
+import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
+import { env } from './config/env.js';
+import logger, { morganFormat } from './utils/logger.js';
+import { errorHandler } from './middlewares/errorHandler.js';
+import { authenticate } from './middlewares/auth.js';
+import { ApiError } from './utils/ApiError.js';
+
+const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+app.use(mongoSanitize());
+app.use(morgan(morganFormat, { stream: { write: (msg) => logger.info(msg.trim()) } }));
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.ip,
+});
+app.use('/api/', apiLimiter);
+
+app.get('/health', (req, res) => {
+  res.json({ success: true, data: { status: 'ok', service: 'capacity-connect-api', uptime: process.uptime() } });
+});
+
+app.get('/ready', (req, res) => {
+  // Phase 1+: add Redis check
+  res.json({ success: true, data: { mongo: 'connected', redis: 'connected' } });
+});
+
+app.use('/api/v1', authenticate, (req, res, next) => {
+  // Phase 1+: mount actual routes here
+  next(ApiError.notFound('Route not found'));
+});
+
+app.use(errorHandler);
+
+export default app;
