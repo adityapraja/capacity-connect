@@ -2,7 +2,14 @@ import express from 'express';
 import { authenticate, authorize } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { enrollmentController } from './enrollment.controller.js';
-import { enrollSchema, dropSchema, progressSchema, myEnrollmentsQuerySchema, participantsQuerySchema, adminEnrollmentsQuerySchema } from './enrollment.validation.js';
+import {
+  enrollSchema,
+  dropSchema,
+  progressSchema,
+  myEnrollmentsQuerySchema,
+  participantsQuerySchema,
+  adminEnrollmentsQuerySchema,
+} from './enrollment.validation.js';
 
 const router = express.Router();
 

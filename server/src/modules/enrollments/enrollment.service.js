@@ -11,7 +11,9 @@ export const enrollmentService = {
       throw new ApiError(400, 'COURSE_FULL', 'Course is full');
     }
 
-    const existing = await Enrollment.findOne({ course: courseId, trainee: traineeId }).session(session);
+    const existing = await Enrollment.findOne({ course: courseId, trainee: traineeId }).session(
+      session
+    );
     if (existing) {
       if (existing.isDeleted) {
         existing.isDeleted = false;
@@ -32,9 +34,14 @@ export const enrollmentService = {
   },
 
   async drop(traineeId, courseId, session = null) {
-    const enrollment = await Enrollment.findOne({ course: courseId, trainee: traineeId, isDeleted: false }).session(session);
+    const enrollment = await Enrollment.findOne({
+      course: courseId,
+      trainee: traineeId,
+      isDeleted: false,
+    }).session(session);
     if (!enrollment) throw ApiError.notFound('Enrollment not found');
-    if (enrollment.status === 'completed') throw ApiError.badRequest('Cannot drop completed course');
+    if (enrollment.status === 'completed')
+      throw ApiError.badRequest('Cannot drop completed course');
 
     enrollment.status = 'dropped';
     enrollment.droppedAt = new Date();
@@ -49,7 +56,10 @@ export const enrollmentService = {
 
     const [items, total] = await Promise.all([
       Enrollment.find(filter)
-        .populate('course', 'title slug description subject level thumbnailUrl startDate endDate status')
+        .populate(
+          'course',
+          'title slug description subject level thumbnailUrl startDate endDate status'
+        )
         .sort(sort)
         .skip((page - 1) * limit)
         .limit(limit)
@@ -78,7 +88,11 @@ export const enrollmentService = {
   },
 
   async updateProgress(enrollmentId, traineeId, { progressPercent, completedResourceId }) {
-    const enrollment = await Enrollment.findOne({ _id: enrollmentId, trainee: traineeId, isDeleted: false });
+    const enrollment = await Enrollment.findOne({
+      _id: enrollmentId,
+      trainee: traineeId,
+      isDeleted: false,
+    });
     if (!enrollment) throw ApiError.notFound('Enrollment not found');
 
     if (progressPercent !== undefined) {
@@ -95,12 +109,21 @@ export const enrollmentService = {
   },
 
   async isEnrolled(traineeId, courseId) {
-    const enr = await Enrollment.findOne({ trainee: traineeId, course: courseId, isDeleted: false, status: { $in: ['enrolled', 'in_progress', 'completed'] } }).lean();
+    const enr = await Enrollment.findOne({
+      trainee: traineeId,
+      course: courseId,
+      isDeleted: false,
+      status: { $in: ['enrolled', 'in_progress', 'completed'] },
+    }).lean();
     return !!enr;
   },
 
   async markResourceComplete(traineeId, itemId) {
-    const enrollment = await Enrollment.findOne({ trainee: traineeId, completedResources: itemId, isDeleted: false }).lean();
+    const enrollment = await Enrollment.findOne({
+      trainee: traineeId,
+      completedResources: itemId,
+      isDeleted: false,
+    }).lean();
     return !!enrollment;
   },
 

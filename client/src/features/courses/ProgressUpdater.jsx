@@ -21,13 +21,19 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
     onMutate: async ({ enrollmentId, data }) => {
       await queryClient.cancelQueries({ queryKey: ['my-enrollments'] });
       const previous = queryClient.getQueryData(['my-enrollments']);
-      queryClient.setQueryData(['my-enrollments'], (old) => {
+      queryClient.setQueryData(['my-enrollments'], old => {
         if (!old?.data) return old;
         return {
           ...old,
-          data: old.data.map((e) =>
+          data: old.data.map(e =>
             e.id === enrollmentId
-              ? { ...e, progressPercent: data.progressPercent ?? e.progressPercent, completedResources: data.completedResourceId ? [...new Set([...(e.completedResources || []), data.completedResourceId])] : e.completedResources }
+              ? {
+                  ...e,
+                  progressPercent: data.progressPercent ?? e.progressPercent,
+                  completedResources: data.completedResourceId
+                    ? [...new Set([...(e.completedResources || []), data.completedResourceId])]
+                    : e.completedResources,
+                }
               : e
           ),
         };
@@ -36,32 +42,41 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
     },
     onError: (err, _, context) => {
       if (context?.previous) queryClient.setQueryData(['my-enrollments'], context.previous);
-      toast.error('Update failed', err.response?.data?.error?.message || 'Could not update progress');
+      toast.error(
+        'Update failed',
+        err.response?.data?.error?.message || 'Could not update progress'
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-enrollments'] });
       onProgressChange?.();
     },
     onSettled: ({ enrollmentId: eId }) => {
-      setUpdating((prev) => { const next = new Set(prev); next.delete(eId); return next; });
+      setUpdating(prev => {
+        const next = new Set(prev);
+        next.delete(eId);
+        return next;
+      });
     },
   });
 
-  const toggleResource = (resource) => {
+  const toggleResource = resource => {
     const isCompleted = resources.some(r => r.id === resource.id);
-    setUpdating((prev) => new Set(prev).add(enrollmentId));
+    setUpdating(prev => new Set(prev).add(enrollmentId));
     updateMutation.mutate({
       enrollmentId,
       data: { completedResourceId: resource.id },
     });
     toast.success(
       isCompleted ? 'Marked incomplete' : 'Marked complete',
-      isCompleted ? `${resource.title} marked as incomplete` : `${resource.title} marked as complete`
+      isCompleted
+        ? `${resource.title} marked as incomplete`
+        : `${resource.title} marked as complete`
     );
   };
 
-  const updateProgressPercent = (percent) => {
-    setUpdating((prev) => new Set(prev).add(enrollmentId));
+  const updateProgressPercent = percent => {
+    setUpdating(prev => new Set(prev).add(enrollmentId));
     updateMutation.mutate({ enrollmentId, data: { progressPercent: percent } });
   };
 
@@ -71,7 +86,7 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
     <div className="space-y-3">
       <h4 className="font-medium text-sm text-foreground">Learning Resources</h4>
       <div className="space-y-2" role="list" aria-label="Course resources">
-        {resources.map((resource) => {
+        {resources.map(resource => {
           const isCompleted = resources.some(r => r.id === resource.id);
           const Icon = RESOURCE_TYPE_ICONS[resource.type] || BookOpen;
           const isUpdatingResource = updating.has(enrollmentId);
@@ -97,10 +112,16 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
                   className="gap-1 cursor-pointer transition-colors"
                   onClick={() => !isUpdatingResource && toggleResource(resource)}
                 >
-                  {isCompleted ? <CheckCircle className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+                  {isCompleted ? (
+                    <CheckCircle className="h-3 w-3" />
+                  ) : (
+                    <AlertCircle className="h-3 w-3" />
+                  )}
                   {isCompleted ? 'Completed' : 'Mark Complete'}
                 </Badge>
-                {isUpdatingResource && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                {isUpdatingResource && (
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                )}
               </div>
             </div>
           );
@@ -113,13 +134,28 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
             type="range"
             min="0"
             max="100"
-            value={resources.length ? Math.round(resources.filter(r => resources.some(c => c.id === r.id)).length / resources.length * 100) : 0}
-            onChange={(e) => updateProgressPercent(parseInt(e.target.value))}
+            value={
+              resources.length
+                ? Math.round(
+                    (resources.filter(r => resources.some(c => c.id === r.id)).length /
+                      resources.length) *
+                      100
+                  )
+                : 0
+            }
+            onChange={e => updateProgressPercent(parseInt(e.target.value))}
             disabled={updating.has(enrollmentId)}
             className="flex-1 h-2 bg-surface-subtle rounded-lg appearance-none accent-primary cursor-pointer"
           />
           <span className="text-sm font-mono text-muted-foreground w-10 text-right">
-            {resources.length ? Math.round(resources.filter(r => resources.some(c => c.id === r.id)).length / resources.length * 100) : 0}%
+            {resources.length
+              ? Math.round(
+                  (resources.filter(r => resources.some(c => c.id === r.id)).length /
+                    resources.length) *
+                    100
+                )
+              : 0}
+            %
           </span>
         </div>
       </div>

@@ -12,11 +12,21 @@ const adminId = new mongoose.Types.ObjectId('000000000000000000000003');
 const trainee2Id = new mongoose.Types.ObjectId('000000000000000000000004');
 const trainee3Id = new mongoose.Types.ObjectId('000000000000000000000005');
 
-const TRAINEE_HEADERS = { 'x-test-user': JSON.stringify({ id: traineeId.toString(), role: 'trainee', status: 'approved' }) };
-const TRAINEE2_HEADERS = { 'x-test-user': JSON.stringify({ id: trainee2Id.toString(), role: 'trainee', status: 'approved' }) };
-const TRAINEE3_HEADERS = { 'x-test-user': JSON.stringify({ id: trainee3Id.toString(), role: 'trainee', status: 'approved' }) };
-const TRAINER_HEADERS = { 'x-test-user': JSON.stringify({ id: trainerId.toString(), role: 'trainer', status: 'approved' }) };
-const ADMIN_HEADERS = { 'x-test-user': JSON.stringify({ id: adminId.toString(), role: 'admin', status: 'approved' }) };
+const TRAINEE_HEADERS = {
+  'x-test-user': JSON.stringify({ id: traineeId.toString(), role: 'trainee', status: 'approved' }),
+};
+const TRAINEE2_HEADERS = {
+  'x-test-user': JSON.stringify({ id: trainee2Id.toString(), role: 'trainee', status: 'approved' }),
+};
+const TRAINEE3_HEADERS = {
+  'x-test-user': JSON.stringify({ id: trainee3Id.toString(), role: 'trainee', status: 'approved' }),
+};
+const TRAINER_HEADERS = {
+  'x-test-user': JSON.stringify({ id: trainerId.toString(), role: 'trainer', status: 'approved' }),
+};
+const ADMIN_HEADERS = {
+  'x-test-user': JSON.stringify({ id: adminId.toString(), role: 'admin', status: 'approved' }),
+};
 
 describe('Enrollments API', () => {
   let subjectId, courseId;
@@ -26,7 +36,9 @@ describe('Enrollments API', () => {
     await subject.save();
     subjectId = subject._id;
 
-    const course = new Course(courseFactory({ subject: subjectId, trainers: [trainerId], capacity: 2, status: 'published' }));
+    const course = new Course(
+      courseFactory({ subject: subjectId, trainers: [trainerId], capacity: 2, status: 'published' })
+    );
     await course.save();
     courseId = course._id;
   });
@@ -65,7 +77,9 @@ describe('Enrollments API', () => {
     });
 
     test('rejects enrollment in draft course', async () => {
-      const draftCourse = new Course(courseFactory({ subject: subjectId, status: 'draft', capacity: 10 }));
+      const draftCourse = new Course(
+        courseFactory({ subject: subjectId, status: 'draft', capacity: 10 })
+      );
       await draftCourse.save();
       const res = await enrollTrainee(draftCourse._id);
       expect(res.status).toBe(400);
@@ -92,13 +106,17 @@ describe('Enrollments API', () => {
   describe('DELETE /courses/:courseId/enrollments/me', () => {
     test('drops enrollment', async () => {
       await enrollTrainee(courseId);
-      const res = await request(app).delete(`/api/v1/courses/${courseId}/enrollments/me`).set(TRAINEE_HEADERS);
+      const res = await request(app)
+        .delete(`/api/v1/courses/${courseId}/enrollments/me`)
+        .set(TRAINEE_HEADERS);
       expect(res.status).toBe(200);
       expect(res.body.data.status).toBe('dropped');
     });
 
     test('returns 404 if not enrolled', async () => {
-      const res = await request(app).delete(`/api/v1/courses/${courseId}/enrollments/me`).set(TRAINEE_HEADERS);
+      const res = await request(app)
+        .delete(`/api/v1/courses/${courseId}/enrollments/me`)
+        .set(TRAINEE_HEADERS);
       expect(res.status).toBe(404);
     });
   });
@@ -114,7 +132,9 @@ describe('Enrollments API', () => {
 
     test('filters by status', async () => {
       await enrollTrainee(courseId);
-      const res = await request(app).get('/api/v1/enrollments/me?status=enrolled').set(TRAINEE_HEADERS);
+      const res = await request(app)
+        .get('/api/v1/enrollments/me?status=enrolled')
+        .set(TRAINEE_HEADERS);
       expect(res.body.data.length).toBe(1);
     });
   });
@@ -146,19 +166,25 @@ describe('Enrollments API', () => {
   describe('GET /courses/:id/participants (trainer/admin)', () => {
     test('returns participants for trainer', async () => {
       await enrollTrainee(courseId);
-      const res = await request(app).get(`/api/v1/courses/${courseId}/participants`).set(TRAINER_HEADERS);
+      const res = await request(app)
+        .get(`/api/v1/courses/${courseId}/participants`)
+        .set(TRAINER_HEADERS);
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(1);
     });
 
     test('admin can see all participants', async () => {
       await enrollTrainee(courseId);
-      const res = await request(app).get(`/api/v1/courses/${courseId}/participants`).set(ADMIN_HEADERS);
+      const res = await request(app)
+        .get(`/api/v1/courses/${courseId}/participants`)
+        .set(ADMIN_HEADERS);
       expect(res.status).toBe(200);
     });
 
     test('forbids trainee', async () => {
-      const res = await request(app).get(`/api/v1/courses/${courseId}/participants`).set(TRAINEE_HEADERS);
+      const res = await request(app)
+        .get(`/api/v1/courses/${courseId}/participants`)
+        .set(TRAINEE_HEADERS);
       expect(res.status).toBe(403);
     });
   });

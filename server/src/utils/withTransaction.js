@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const withTransaction = async (fn) => {
+export const withTransaction = async fn => {
   const session = await mongoose.startSession();
   session.startTransaction();
   try {
@@ -15,11 +15,14 @@ export const withTransaction = async (fn) => {
   }
 };
 
-export const withTransactionOrFallback = async (fn) => {
+export const withTransactionOrFallback = async fn => {
   try {
     return await withTransaction(fn);
   } catch (err) {
-    if (err.message?.includes('Transaction numbers are only allowed') || err.message?.includes('replica set')) {
+    if (
+      err.message?.includes('Transaction numbers are only allowed') ||
+      err.message?.includes('replica set')
+    ) {
       return await fn(null);
     }
     throw err;

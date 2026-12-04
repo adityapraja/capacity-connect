@@ -1,7 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { enrollmentsApi } from './enrollments.api.js';
-import { Card, CardContent, CardHeader, CardTitle, Badge, Button, Table, Pagination, EmptyState, Input } from '../../components/index.js';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Badge,
+  Button,
+  Table,
+  Pagination,
+  EmptyState,
+  Input,
+} from '../../components/index.js';
 import { formatDistanceToNow } from 'date-fns';
 import { Search, Download, User, CheckCircle, Loader2, XCircle, Play } from 'lucide-react';
 
@@ -30,68 +41,86 @@ export function ParticipantsList({ courseId }) {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['participants', courseId, page, statusFilter, search],
-    queryFn: () => enrollmentsApi.getParticipants(courseId, {
-      page,
-      limit: 20,
-      status: statusFilter || undefined,
-    }),
+    queryFn: () =>
+      enrollmentsApi.getParticipants(courseId, {
+        page,
+        limit: 20,
+        status: statusFilter || undefined,
+      }),
     enabled: !!courseId,
-    placeholderData: (prev) => prev,
+    placeholderData: prev => prev,
   });
 
   const participants = data?.data || [];
   const meta = data?.meta || { page: 1, totalPages: 1, total: 0 };
 
   const columns = [
-    { key: 'trainee', header: 'Trainee', render: (row) => (
-      <div className="flex items-center gap-3">
-        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
-          {row.trainee?.name?.[0]?.toUpperCase() || '?'}
+    {
+      key: 'trainee',
+      header: 'Trainee',
+      render: row => (
+        <div className="flex items-center gap-3">
+          <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
+            {row.trainee?.name?.[0]?.toUpperCase() || '?'}
+          </div>
+          <div>
+            <p className="font-medium">{row.trainee?.name || 'Unknown'}</p>
+            <p className="text-sm text-muted-foreground">{row.trainee?.email || 'No email'}</p>
+          </div>
         </div>
-        <div>
-          <p className="font-medium">{row.trainee?.name || 'Unknown'}</p>
-          <p className="text-sm text-muted-foreground">{row.trainee?.email || 'No email'}</p>
+      ),
+    },
+    { key: 'status', header: 'Status', render: row => <StatusBadge status={row.status} /> },
+    {
+      key: 'progressPercent',
+      header: 'Progress',
+      render: row => (
+        <div className="w-32">
+          <div className="h-2 bg-surface-subtle rounded-full overflow-hidden">
+            <div
+              className="h-full bg-primary transition-all duration-300"
+              style={{ width: `${row.progressPercent || 0}%` }}
+            />
+          </div>
+          <span className="text-xs text-muted-foreground">{row.progressPercent || 0}%</span>
         </div>
-      </div>
-    )},
-    { key: 'status', header: 'Status', render: (row) => <StatusBadge status={row.status} /> },
-    { key: 'progressPercent', header: 'Progress', render: (row) => (
-      <div className="w-32">
-        <div className="h-2 bg-surface-subtle rounded-full overflow-hidden">
-          <div
-            className="h-full bg-primary transition-all duration-300"
-            style={{ width: `${row.progressPercent || 0}%` }}
-          />
+      ),
+    },
+    {
+      key: 'enrolledAt',
+      header: 'Enrolled',
+      render: row => (
+        <span className="text-sm text-muted-foreground">
+          {row.enrolledAt
+            ? formatDistanceToNow(new Date(row.enrolledAt), { addSuffix: true })
+            : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: '',
+      render: row => (
+        <div className="flex items-center gap-1">
+          {row.status === 'enrolled' || row.status === 'in_progress' ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => (window.location.href = `/trainer/trainees/${row.trainee?.id}`)}
+            >
+              View
+            </Button>
+          ) : null}
         </div>
-        <span className="text-xs text-muted-foreground">{row.progressPercent || 0}%</span>
-      </div>
-    )},
-    { key: 'enrolledAt', header: 'Enrolled', render: (row) => (
-      <span className="text-sm text-muted-foreground">
-        {row.enrolledAt ? formatDistanceToNow(new Date(row.enrolledAt), { addSuffix: true }) : '—'}
-      </span>
-    )},
-    { key: 'actions', header: '', render: (row) => (
-      <div className="flex items-center gap-1">
-        {row.status === 'enrolled' || row.status === 'in_progress' ? (
-          <Button size="sm" variant="ghost" onClick={() => window.location.href = `/trainer/trainees/${row.trainee?.id}`}>
-            View
-          </Button>
-        ) : null}
-      </div>
-    )},
+      ),
+    },
   ];
 
   if (isLoading) {
     return (
       <Card>
         <CardContent className="p-4">
-          <Table
-            columns={columns}
-            data={[]}
-            loading
-            emptyTitle="Loading participants..."
-          />
+          <Table columns={columns} data={[]} loading emptyTitle="Loading participants..." />
         </CardContent>
       </Card>
     );
@@ -101,11 +130,7 @@ export function ParticipantsList({ courseId }) {
     return (
       <Card>
         <CardContent className="p-4">
-          <EmptyState
-            title="Failed to load participants"
-            actionLabel="Retry"
-            onAction={refetch}
-          />
+          <EmptyState title="Failed to load participants" actionLabel="Retry" onAction={refetch} />
         </CardContent>
       </Card>
     );
@@ -135,19 +160,24 @@ export function ParticipantsList({ courseId }) {
             <Input
               placeholder="Search trainees..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={e => setSearch(e.target.value)}
               className="pl-9"
-              onKeyDown={(e) => e.key === 'Enter' && refetch()}
+              onKeyDown={e => e.key === 'Enter' && refetch()}
             />
           </div>
           <select
             value={statusFilter}
-            onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+            onChange={e => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
             className="border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Statuses</option>
-            {Object.keys(STATUS_CONFIG).map((s) => (
-              <option key={s} value={s}>{STATUS_CONFIG[s].label}</option>
+            {Object.keys(STATUS_CONFIG).map(s => (
+              <option key={s} value={s}>
+                {STATUS_CONFIG[s].label}
+              </option>
             ))}
           </select>
           <Button variant="outline" size="sm" onClick={() => refetch()}>
@@ -157,11 +187,7 @@ export function ParticipantsList({ courseId }) {
         </div>
       </CardHeader>
       <CardContent className="p-0">
-        <Table
-          columns={columns}
-          data={participants}
-          key="participants-table"
-        />
+        <Table columns={columns} data={participants} key="participants-table" />
         {meta.totalPages > 1 && (
           <div className="px-4 py-3 border-t border-border">
             <Pagination
