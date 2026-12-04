@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+coverage
+package-lock.json
+skills-lock.json
+.agents
+docs
+skills
+.husky
+*.min.js
