@@ -1,7 +1,5 @@
-import mongoose from 'mongoose';
 import { enrollmentService } from './index.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
-import { ApiError } from '../../utils/ApiError.js';
 import { withTransactionOrFallback } from '../../utils/withTransaction.js';
 
 const runWithTx = withTransactionOrFallback;

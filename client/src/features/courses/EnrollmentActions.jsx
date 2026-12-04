@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { enrollmentsApi } from './enrollments.api.js';
 import { Button, Badge, useToast } from '../../components/index.js';
-import { Play, X, Loader2, Users, AlertTriangle } from 'lucide-react';
+import { Play, X, Loader2, Users, CheckCircle } from 'lucide-react';
 
 export function EnrollmentActions({ course, enrollment, onEnrollmentChange }) {
   const queryClient = useQueryClient();

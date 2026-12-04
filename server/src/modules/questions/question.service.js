@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import { Question } from './index.js';
 import { Questionnaire } from '../questionnaires/index.js';
 import { questionnaireService } from '../questionnaires/index.js';

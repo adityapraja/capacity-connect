@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { enrollmentsApi } from './enrollments.api.js';
-import { Card, CardContent, CardHeader, CardTitle, Badge, Button, Table, Pagination, Skeleton, EmptyState, Input } from '../../components/index.js';
+import { Card, CardContent, CardHeader, CardTitle, Badge, Button, Table, Pagination, EmptyState, Input } from '../../components/index.js';
 import { formatDistanceToNow } from 'date-fns';
-import { Search, Filter, Download, User, AlertTriangle, CheckCircle, Loader2, XCircle, Play } from 'lucide-react';
+import { Search, Download, User, CheckCircle, Loader2, XCircle, Play } from 'lucide-react';
 
 const STATUS_CONFIG = {
   enrolled: { label: 'Enrolled', variant: 'info', icon: Play },
@@ -23,7 +23,7 @@ function StatusBadge({ status }) {
   );
 }
 
-export function ParticipantsList({ courseId, isTrainer = false }) {
+export function ParticipantsList({ courseId }) {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');

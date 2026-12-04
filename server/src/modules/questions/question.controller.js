@@ -7,7 +7,7 @@ const runWithTx = withTransactionOrFallback;
 export const questionController = {
   async create(req, res, next) {
     try {
-      const question = await runWithTx((session) =>
+      const question = await runWithTx(() =>
         questionService.create(req.params.id, req.body, req.user.id, req.user.role)
       );
       return ApiResponse.created(res, question, 'Question added');
@@ -36,7 +36,7 @@ export const questionController = {
 
   async reorder(req, res, next) {
     try {
-      await runWithTx((session) =>
+      await runWithTx(() =>
         questionService.reorder(req.params.id, req.body.order, req.user.id, req.user.role)
       );
       return ApiResponse.ok(res, { order: req.body.order }, 'Questions reordered');
@@ -47,7 +47,7 @@ export const questionController = {
 
   async importCsv(req, res, next) {
     try {
-      const count = await runWithTx((session) =>
+      const count = await runWithTx(() =>
         questionService.importCsv(req.params.id, req.body.csv, req.user.id, req.user.role)
       );
       return ApiResponse.ok(res, { imported: count }, `${count} questions imported`);

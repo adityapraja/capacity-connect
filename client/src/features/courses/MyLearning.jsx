@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { enrollmentsApi } from './enrollments.api.js';
-import { Card, CardContent, CardHeader, CardTitle, Badge, Button, EmptyState, Skeleton, Table, Pagination } from '../../components/index.js';
+import { Card, CardContent, Badge, Button, EmptyState, Skeleton, Pagination } from '../../components/index.js';
 import { formatDistanceToNow } from 'date-fns';
 import { Calendar, Play, AlertTriangle, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 
@@ -123,7 +123,6 @@ export function MyLearning() {
         {enrollments.map((enrollment) => {
           const course = enrollment.course;
           const config = STATUS_CONFIG[enrollment.status];
-          const Icon = config?.icon;
           const isOverdue = course?.endDate && new Date(course.endDate) < new Date() && enrollment.status !== 'completed';
 
           return (

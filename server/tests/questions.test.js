@@ -5,7 +5,7 @@ import { Question } from '../src/modules/questions/index.js';
 import { Questionnaire } from '../src/modules/questionnaires/index.js';
 import { Course } from '../src/modules/courses/index.js';
 import { Subject } from '../src/modules/subjects/index.js';
-import { oid, courseFactory, subjectFactory } from './factories.js';
+import { courseFactory, subjectFactory } from './factories.js';
 
 const trainerId = new mongoose.Types.ObjectId('000000000000000000000002');
 const trainer2Id = new mongoose.Types.ObjectId('000000000000000000000006');
@@ -14,7 +14,6 @@ const traineeId = new mongoose.Types.ObjectId('000000000000000000000001');
 
 const TRAINER_HEADERS = { 'x-test-user': JSON.stringify({ id: trainerId.toString(), role: 'trainer', status: 'approved' }) };
 const TRAINER2_HEADERS = { 'x-test-user': JSON.stringify({ id: trainer2Id.toString(), role: 'trainer', status: 'approved' }) };
-const ADMIN_HEADERS = { 'x-test-user': JSON.stringify({ id: adminId.toString(), role: 'admin', status: 'approved' }) };
 const TRAINEE_HEADERS = { 'x-test-user': JSON.stringify({ id: traineeId.toString(), role: 'trainee', status: 'approved' }) };
 
 describe('Questions API', () => {

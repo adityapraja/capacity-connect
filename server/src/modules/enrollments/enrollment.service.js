@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import { Enrollment } from './index.js';
 import { Course } from '../courses/index.js';
 import { ApiError } from '../../utils/ApiError.js';

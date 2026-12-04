@@ -4,7 +4,7 @@ import app from '../src/app.js';
 import { Enrollment } from '../src/modules/enrollments/index.js';
 import { Course } from '../src/modules/courses/index.js';
 import { Subject } from '../src/modules/subjects/index.js';
-import { oid, courseFactory, subjectFactory } from './factories.js';
+import { courseFactory, subjectFactory } from './factories.js';
 
 const traineeId = new mongoose.Types.ObjectId('000000000000000000000001');
 const trainerId = new mongoose.Types.ObjectId('000000000000000000000002');

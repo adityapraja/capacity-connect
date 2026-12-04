@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { enrollmentsApi } from './enrollments.api.js';
-import { Button, Badge, useToast } from '../../components/index.js';
+import { Badge, useToast } from '../../components/index.js';
 import { CheckCircle, Loader2, AlertCircle, BookOpen, Video, FileText } from 'lucide-react';
 
 const RESOURCE_TYPE_ICONS = {

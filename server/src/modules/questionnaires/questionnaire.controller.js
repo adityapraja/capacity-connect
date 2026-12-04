@@ -7,7 +7,7 @@ const runWithTx = withTransactionOrFallback;
 export const questionnaireController = {
   async create(req, res, next) {
     try {
-      const questionnaire = await runWithTx((session) =>
+      const questionnaire = await runWithTx(() =>
         questionnaireService.create(req.body, req.user.id)
       );
       return ApiResponse.created(res, questionnaire, 'Questionnaire created');
@@ -70,7 +70,7 @@ export const questionnaireController = {
 
   async duplicate(req, res, next) {
     try {
-      const questionnaire = await runWithTx((session) =>
+      const questionnaire = await runWithTx(() =>
         questionnaireService.duplicate(req.params.id, req.user.id, req.user.role)
       );
       return ApiResponse.created(res, questionnaire, 'Questionnaire duplicated');
