@@ -52,6 +52,8 @@ services:
       MONGO_URI: mongodb://mongo:27017/capacity_connect?replicaSet=rs0
       REDIS_URL: redis://redis:6379
       CLIENT_URL: http://localhost:5173
+      JWT_ACCESS_SECRET: dev-access-secret-change-in-production-at-least-32-chars
+      JWT_REFRESH_SECRET: dev-refresh-secret-change-in-production-at-least-32-chars
     volumes:
       - ./server:/app
       - /app/node_modules

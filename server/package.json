@@ -12,12 +12,24 @@
     "seed": "node src/seeds/index.js"
   },
   "dependencies": {
+    "bullmq": "^5.15.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
     "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "express-mongo-sanitize": "^2.2.0",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "ioredis": "^5.4.1",
     "mongoose": "^8.8.0",
+    "morgan": "^1.10.0",
+    "winston": "^3.15.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
     "jest": "^29.7.0",
-    "nodemon": "^3.1.7"
+    "mongodb-memory-server": "^10.1.4",
+    "nodemon": "^3.1.7",
+    "supertest": "^7.0.0"
   }
 }
