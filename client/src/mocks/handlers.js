@@ -188,7 +188,23 @@ export const handlers = [
     const user = findUser(params.userId);
     const profile = mockDb.profiles[params.userId];
     if (!user || !profile) return fail(404, 'NOT_FOUND', 'Profile not found');
-    return ok({ ...profile, user: { id: user.id, name: user.name, role: user.role } });
+    const competencies =
+      user.role === 'trainer'
+        ? [
+            {
+              id: 'comp-1',
+              subject: { id: 'subj-1', name: 'Data Analytics', code: 'DA101' },
+              proficiency: 5,
+              yearsOfExperience: 7,
+              verified: true,
+            },
+          ]
+        : undefined;
+    return ok({
+      ...profile,
+      user: { id: user.id, name: user.name, role: user.role, organization: user.organization },
+      ...(competencies ? { competencies } : {}),
+    });
   }),
 
   // Admin Users (§15)

@@ -18,6 +18,7 @@ const authRateLimiter = rateLimit({
   max: process.env.NODE_ENV === 'test' ? 50 : 10,
   standardHeaders: true,
   legacyHeaders: false,
+  skipSuccessfulRequests: true,
   keyGenerator: req => `${req.ip}:${String(req.body?.email || '').toLowerCase()}`,
   handler: (_req, _res, next) =>
     next(ApiError.rateLimited('Too many authentication requests. Please try again later.')),

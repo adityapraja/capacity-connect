@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { ROLES, USER_STATUS } from '../../constants/enums.js';
 import { softDeletePlugin } from '../../plugins/softDelete.plugin.js';
 import { toJSONPlugin } from '../../plugins/toJSON.plugin.js';
+import { isPasswordHashed } from '../auth/auth.utils.js';
 
 const { Schema } = mongoose;
 
@@ -101,6 +102,13 @@ const userSchema = new Schema(
 userSchema.index({ role: 1, status: 1 });
 userSchema.index({ status: 1, createdAt: -1 });
 userSchema.index({ name: 'text', email: 'text' });
+
+userSchema.pre('save', function (next) {
+  if (this.isModified('passwordHash') && !isPasswordHashed(this.passwordHash)) {
+    return next(new Error('passwordHash must be hashed before saving'));
+  }
+  return next();
+});
 
 userSchema.plugin(softDeletePlugin);
 userSchema.plugin(toJSONPlugin);

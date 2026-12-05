@@ -357,7 +357,7 @@ On `completed` enrollment (progress 100% and all mandatory assessments passed) â
 
 | Concern | Design |
 |---|---|
-| Password storage | bcrypt, cost 12; min length 8 with complexity check |
+| Password storage | Native `scrypt` (non-blocking OpenSSL KDF; backward-compatible with `bcrypt` cost 12); min length 8 with complexity check |
 | Tokens | Access JWT 15 min (Authorization header); refresh token 7 days in `httpOnly; Secure; SameSite=Strict` cookie, rotated on use, hashed in DB |
 | Logout | Revoke refresh token; blacklist access token jti in Redis until expiry |
 | Brute force | `express-rate-limit` (e.g. 5 login attempts/15 min per IP+email), temporary lockout |
