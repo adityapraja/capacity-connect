@@ -32,7 +32,7 @@ const COLLECTIONS_TO_CLEAN = [
   'feedback',
   'libraryitems',
   'announcements',
-  'auditlogs',
+  'audit_logs',
   'notifications',
   'refresh_tokens',
   'password_reset_tokens',
