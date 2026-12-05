@@ -4,6 +4,8 @@ import { Question } from '../questions/index.js';
 import { Course } from '../courses/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { Attempt } from '../attempts/index.js';
+import { enrollmentService } from '../enrollments/index.js';
+import { notificationService } from '../notifications/index.js';
 import { withTransactionOrFallback } from '../../utils/withTransaction.js';
 
 const recomputeTotals = async (questionnaireId, session = null) => {
@@ -118,6 +120,21 @@ export const questionnaireService = {
 
     questionnaire.status = status;
     await questionnaire.save();
+    if (status === 'published' && questionnaire.course) {
+      const traineeIds = await enrollmentService.getEnrolledTraineeIds(questionnaire.course);
+      if (traineeIds.length) {
+        await notificationService.notifyMany(traineeIds, {
+          type: 'assessment',
+          title: 'New assessment published',
+          message: `"${questionnaire.title}" is now open for attempts.`,
+          link: '/trainee/assessments',
+          meta: {
+            questionnaireId: String(questionnaire._id),
+            courseId: String(questionnaire.course),
+          },
+        });
+      }
+    }
     return questionnaire;
   },
 
