@@ -22,11 +22,13 @@ import {
 } from '../features/auth/authSlice.js';
 import { PendingApprovalsPage, UserManagementPage } from '../features/admin-users/index.js';
 import { ProfileBuilderPage, PublicProfilePage } from '../features/profile/index.js';
+import { CompetencyMatrixPage, TrainerCompetencyPage } from '../features/competency/index.js';
 import {
   CourseCatalogPage,
   CourseDetailPage,
   CoursesManagerPage,
 } from '../features/courses/index.js';
+import { LibraryPage } from '../features/library/index.js';
 import { SubjectsManagerPage } from '../features/subjects/index.js';
 
 const publicRoutes = [
@@ -43,6 +45,7 @@ const publicRoutes = [
 
 const authProtectedRoutes = [
   { path: '/change-password', element: <ChangePasswordPage /> },
+  { path: '/library', element: <LibraryPage /> },
   { path: '/profile', element: <ProfileBuilderPage /> },
   { path: '/profiles/:userId', element: <PublicProfilePage /> },
 ];
@@ -63,12 +66,13 @@ const traineeRoutes = [
 const trainerRoutes = [
   { path: '/trainer/dashboard', element: <TrainerDashboard /> },
   { path: '/trainer/profile', element: <ProfileBuilderPage /> },
+  { path: '/trainer/competency', element: <TrainerCompetencyPage /> },
   { path: '/trainer/questionnaires', element: <QuestionnaireList /> },
   { path: '/trainer/questionnaires/create', element: <QuestionnaireBuilder /> },
   { path: '/trainer/questionnaires/:id', element: <QuestionnaireDetail /> },
   { path: '/trainer/questionnaires/:id/participation', element: <ParticipationPage /> },
   { path: '/trainer/questionnaires/:id/performance', element: <PerformancePage /> },
-  { path: '/trainer/library', element: <LibraryManager /> },
+  { path: '/trainer/library', element: <LibraryPage /> },
 ];
 
 const adminRoutes = [
@@ -77,7 +81,7 @@ const adminRoutes = [
   { path: '/admin/users/pending', element: <PendingApprovalsPage /> },
   { path: '/admin/subjects', element: <SubjectsManagerPage /> },
   { path: '/admin/courses', element: <CoursesManagerPage /> },
-  { path: '/admin/competency', element: <CompetencyManager /> },
+  { path: '/admin/competency', element: <CompetencyMatrixPage /> },
   { path: '/admin/announcements', element: <AnnouncementsManager /> },
   { path: '/admin/analytics', element: <AnalyticsDashboard /> },
   { path: '/admin/audit-logs', element: <AuditLogViewer /> },
@@ -216,14 +220,8 @@ function ParticipationPage() {
 function PerformancePage() {
   return <div>PerformancePage</div>;
 }
-function LibraryManager() {
-  return <div>LibraryManager</div>;
-}
 function AdminDashboard() {
   return <div>AdminDashboard</div>;
-}
-function CompetencyManager() {
-  return <div>CompetencyManager</div>;
 }
 function AnnouncementsManager() {
   return <div>AnnouncementsManager</div>;

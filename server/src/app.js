@@ -15,13 +15,16 @@ import {
 } from './middlewares/auth.middleware.js';
 import { auditRoutes } from './modules/audit/index.js';
 import { authRoutes, isAccessTokenBlacklisted, isUserTokenRevoked } from './modules/auth/index.js';
+import { competencyRoutes } from './modules/competency/index.js';
 import { courseRoutes } from './modules/courses/index.js';
+import { enrollmentRoutes } from './modules/enrollments/index.js';
+import { libraryRoutes } from './modules/library/index.js';
 import { profileRoutes } from './modules/profiles/index.js';
+import { questionnaireRoutes, questionRoutes } from './modules/questionnaires/index.js';
 import { subjectRoutes } from './modules/subjects/index.js';
+import { uploadRoutes } from './modules/uploads/index.js';
 import { adminUsersRoutes } from './modules/users/index.js';
 import { ApiError } from './utils/ApiError.js';
-import { enrollmentRoutes } from './modules/enrollments/index.js';
-import { questionnaireRoutes, questionRoutes } from './modules/questionnaires/index.js';
 
 setTokenBlacklistChecker(isAccessTokenBlacklisted);
 setUserRevocationChecker(isUserTokenRevoked);
@@ -63,6 +66,9 @@ app.use('/api/v1/profiles', profileRoutes);
 app.use('/api/v1/admin/audit-logs', auditRoutes);
 app.use('/api/v1/subjects', subjectRoutes);
 app.use('/api/v1/courses', courseRoutes);
+app.use('/api/v1/competency', competencyRoutes);
+app.use('/api/v1/library-items', libraryRoutes);
+app.use('/api/v1/uploads', uploadRoutes);
 app.use('/api/v1', enrollmentRoutes);
 app.use('/api/v1/questionnaires', questionnaireRoutes);
 app.use('/api/v1/questionnaires/:id/questions', questionRoutes);

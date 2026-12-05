@@ -268,7 +268,9 @@ describe('M1 Phase 1 Subjects, Courses & Audit Logs API', () => {
     expect(forbidden.status).toBe(403);
 
     const listRes = await request(app)
-      .get('/api/v1/admin/audit-logs?action=course.publish&entityType=course')
+      .get(
+        `/api/v1/admin/audit-logs?action=course.publish&entityType=course&entityId=${trainee.user.id}`
+      )
       .set('Authorization', `Bearer ${admin.token}`);
     expect(listRes.status).toBe(200);
     expect(listRes.body.data).toHaveLength(1);

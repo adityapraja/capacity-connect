@@ -6,11 +6,11 @@ COPY package.json ./
 RUN npm install --omit=dev
 
 FROM base AS dev
-COPY package.json ./
+COPY package.json package-lock.json ./
 RUN npm install
 COPY . .
 EXPOSE 5000
-CMD ["npm", "run", "dev"]
+CMD ["node", "src/server.js"]
 
 FROM base AS prod
 ENV NODE_ENV=production
