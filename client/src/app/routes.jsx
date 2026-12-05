@@ -35,6 +35,7 @@ import { HomePage } from '../features/home/index.js';
 import { LibraryPage } from '../features/library/index.js';
 import { NotificationsPage, notificationsApi } from '../features/notifications/index.js';
 import { SubjectsManagerPage } from '../features/subjects/index.js';
+import { AssessmentList, AttemptScreen, ResultPage } from '../features/attempts/index.js';
 
 const publicRoutes = [
   { path: '/', element: <HomePage /> },
@@ -202,15 +203,7 @@ function TraineeDashboard() {
 function MyLearning() {
   return <div>MyLearning</div>;
 }
-function AssessmentList() {
-  return <div>AssessmentList</div>;
-}
-function AttemptScreen() {
-  return <div>AttemptScreen</div>;
-}
-function ResultPage() {
-  return <div>ResultPage</div>;
-}
+
 function FeedbackPage() {
   return <div>FeedbackPage</div>;
 }

@@ -27,13 +27,18 @@ import { subjectRoutes } from './modules/subjects/index.js';
 import { uploadRoutes } from './modules/uploads/index.js';
 import { adminUsersRoutes } from './modules/users/index.js';
 import { ApiError } from './utils/ApiError.js';
+import { attemptRoutes } from './modules/attempts/index.js';
+import { initSentry, SentryRequestHandler, SentryErrorHandler } from './config/sentry.js';
 
 setTokenBlacklistChecker(isAccessTokenBlacklisted);
 setUserRevocationChecker(isUserTokenRevoked);
 
+initSentry();
+
 const app = express();
 app.set('trust proxy', 1);
 
+app.use(SentryRequestHandler);
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
@@ -77,10 +82,12 @@ app.use('/api/v1/uploads', uploadRoutes);
 app.use('/api/v1', enrollmentRoutes);
 app.use('/api/v1/questionnaires', questionnaireRoutes);
 app.use('/api/v1/questionnaires/:id/questions', questionRoutes);
+app.use('/api/v1', attemptRoutes);
 app.use('/api/v1', authenticate, (req, res, next) => {
   next(ApiError.notFound('Route not found'));
 });
 
+app.use(SentryErrorHandler);
 app.use(errorHandler);
 
 export default app;

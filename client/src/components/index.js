@@ -6,6 +6,8 @@ export { FileUpload } from './FileUpload.jsx';
 export { Input } from './Input.jsx';
 export { Modal } from './Modal.jsx';
 export { Pagination } from './Pagination.jsx';
+export { Progress } from './Progress.jsx';
+export { ProgressBar } from './ProgressBar.jsx';
 export { Select } from './Select.jsx';
 export { Skeleton, SkeletonCard, SkeletonTable, SkeletonText } from './Skeleton.jsx';
 export { Table } from './Table.jsx';
