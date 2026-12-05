@@ -3,6 +3,7 @@ import { buildPaginationMeta, escapeRegex, parseSort } from '../../utils/paginat
 import { auditService } from '../audit/index.js';
 import { Course, courseService } from '../courses/index.js';
 import { enrollmentService } from '../enrollments/index.js';
+import { notificationService } from '../notifications/index.js';
 import { Subject } from '../subjects/index.js';
 import { uploadService } from '../uploads/index.js';
 import LibraryItem from './libraryItem.model.js';
@@ -221,6 +222,19 @@ export async function createItem(dto, actor, context = {}) {
   });
 
   await populateItem(created);
+
+  if (dto.course) {
+    const traineeIds = await enrollmentService.getEnrolledTraineeIds(dto.course);
+    if (traineeIds.length) {
+      await notificationService.notifyMany(traineeIds, {
+        type: 'content',
+        title: 'New learning resource',
+        message: `"${created.title}" was added to your course library.`,
+        link: '/library',
+        meta: { libraryItemId: created.id, courseId: String(dto.course) },
+      });
+    }
+  }
 
   if (actor?.role === 'admin') {
     await auditService.log({

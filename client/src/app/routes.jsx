@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
 import { ToastProvider } from '../components/index.js';
 import { DashboardLayout, PublicLayout } from '../layouts/index.js';
 import {
-  ChangePasswordPage,
+  AccountSettingsPage,
   ForgotPasswordPage,
   LoginPage,
   PendingApprovalPage,
@@ -32,6 +33,7 @@ import {
 } from '../features/courses/index.js';
 import { HomePage } from '../features/home/index.js';
 import { LibraryPage } from '../features/library/index.js';
+import { NotificationsPage, notificationsApi } from '../features/notifications/index.js';
 import { SubjectsManagerPage } from '../features/subjects/index.js';
 
 const publicRoutes = [
@@ -47,7 +49,9 @@ const publicRoutes = [
 ];
 
 const authProtectedRoutes = [
-  { path: '/change-password', element: <ChangePasswordPage /> },
+  { path: '/settings', element: <AccountSettingsPage /> },
+  { path: '/change-password', element: <AccountSettingsPage /> },
+  { path: '/notifications', element: <NotificationsPage /> },
   { path: '/library', element: <LibraryPage /> },
   { path: '/profile', element: <ProfileBuilderPage /> },
   { path: '/profiles/:userId', element: <PublicProfilePage /> },
@@ -116,7 +120,16 @@ function RootLayout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const { isAuthenticated, user } = useSelector(selectAuth);
+
+  const { data: unreadData } = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: () => notificationsApi.list({ unread: true, page: 1, limit: 1 }),
+    enabled: Boolean(isAuthenticated),
+    refetchInterval: 60000,
+  });
+  const unreadNotifications = unreadData?.meta?.unreadCount ?? unreadData?.meta?.total ?? 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -147,6 +160,7 @@ function RootLayout() {
     } catch {
       // Clear client state regardless of server logout errors.
     }
+    queryClient.removeQueries({ queryKey: ['notifications'] });
     dispatch(clearAuth());
     navigate('/login', { replace: true });
   };
@@ -164,6 +178,7 @@ function RootLayout() {
     isAuthenticated && !isPublicPath ? (
       <DashboardLayout
         user={user}
+        unreadNotifications={unreadNotifications}
         currentPath={location.pathname}
         onNavigate={href => navigate(href)}
         onLogout={handleLogout}

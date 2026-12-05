@@ -3,6 +3,8 @@ import { mockDb } from './data.js';
 
 const API_BASE = '*/api/v1';
 
+let mockSessionUser = null;
+
 const delay = (ms = 200) => new Promise(resolve => setTimeout(resolve, ms));
 
 function ok(data, message, status = 200) {
@@ -143,6 +145,7 @@ export const handlers = [
     if (user.status === 'suspended') {
       return fail(403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended.');
     }
+    mockSessionUser = user;
     return ok({
       accessToken: 'mock-access-token',
       expiresIn: 900,
@@ -150,11 +153,21 @@ export const handlers = [
     });
   }),
 
-  http.post(`${API_BASE}/auth/refresh`, () =>
-    ok({ accessToken: 'mock-refreshed-access-token', expiresIn: 900 })
-  ),
+  http.post(`${API_BASE}/auth/refresh`, () => {
+    if (!mockSessionUser) {
+      return fail(401, 'UNAUTHENTICATED', 'No active session');
+    }
+    return ok({
+      accessToken: 'mock-refreshed-access-token',
+      expiresIn: 900,
+      user: mockSessionUser,
+    });
+  }),
 
-  http.post(`${API_BASE}/auth/logout`, () => ok({ loggedOut: true }, 'Logged out successfully')),
+  http.post(`${API_BASE}/auth/logout`, () => {
+    mockSessionUser = null;
+    return ok({ loggedOut: true }, 'Logged out successfully');
+  }),
 
   http.post(`${API_BASE}/auth/forgot-password`, () =>
     ok({ sent: true }, 'If the email exists, a reset link has been sent.')
@@ -742,8 +755,38 @@ export const handlers = [
   http.get(`${API_BASE}/notifications`, ({ request }) => {
     const url = new URL(request.url);
     const unreadOnly = url.searchParams.get('unread') === 'true';
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const unreadCount = mockDb.notifications.filter(n => !n.readAt).length;
     const items = unreadOnly ? mockDb.notifications.filter(n => !n.readAt) : mockDb.notifications;
-    return paginated(items);
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const slice = items.slice((page - 1) * limit, page * limit);
+    return HttpResponse.json({
+      success: true,
+      data: slice,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1,
+        unreadCount,
+      },
+    });
+  }),
+
+  http.patch(`${API_BASE}/notifications/read-all`, () => {
+    const now = new Date().toISOString();
+    let updatedCount = 0;
+    mockDb.notifications.forEach(n => {
+      if (!n.readAt) {
+        n.readAt = now;
+        updatedCount += 1;
+      }
+    });
+    return ok({ updatedCount });
   }),
 
   http.patch(`${API_BASE}/notifications/:id/read`, ({ params }) => {
@@ -751,14 +794,6 @@ export const handlers = [
     if (!item) return fail(404, 'NOT_FOUND', 'Notification not found');
     item.readAt = new Date().toISOString();
     return ok(item);
-  }),
-
-  http.patch(`${API_BASE}/notifications/read-all`, () => {
-    const now = new Date().toISOString();
-    mockDb.notifications.forEach(n => {
-      if (!n.readAt) n.readAt = now;
-    });
-    return ok({ updatedCount: mockDb.notifications.length });
   }),
 
   // Admin Analytics (§28)

@@ -77,6 +77,8 @@ export async function register(dto) {
     phone: dto.phone,
   });
 
+  await emailService.sendWelcomeEmail({ to: user.email, name: user.name });
+
   return { id: user.id, status: user.status };
 }
 

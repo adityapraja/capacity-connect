@@ -1,7 +1,7 @@
 import { ApiError } from '../../utils/ApiError.js';
 import { auditService } from '../audit/index.js';
 import { RefreshToken, setUserRevokedAfter } from '../auth/index.js';
-import { emailService } from '../notifications/index.js';
+import { emailService, notificationService } from '../notifications/index.js';
 import { User } from './user.model.js';
 
 function escapeRegex(value) {
@@ -120,6 +120,12 @@ export async function approveUser(id, dto = {}, actor, context = {}) {
     name: user.name,
     role: user.role,
   });
+  await notificationService.notify(user._id, {
+    type: 'account',
+    title: 'Account approved',
+    message: `Your Capacity Connect account is active with the role "${user.role}".`,
+    link: `/${user.role}/dashboard`,
+  });
   await writeUserAudit(actor, 'user.approve', user._id, before, snapshotUser(user), context);
   return user.toJSON();
 }
@@ -191,6 +197,12 @@ export async function bulkApproveUsers({ ids }, actor, context = {}) {
       to: user.email,
       name: user.name,
       role: user.role,
+    });
+    await notificationService.notify(user._id, {
+      type: 'account',
+      title: 'Account approved',
+      message: `Your Capacity Connect account is active with the role "${user.role}".`,
+      link: `/${user.role}/dashboard`,
     });
     await writeUserAudit(actor, 'user.approve', user._id, before, snapshotUser(user), context);
     approved.push(user.toJSON());

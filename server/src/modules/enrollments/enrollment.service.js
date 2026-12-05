@@ -1,5 +1,6 @@
 import { Enrollment } from './index.js';
 import { Course } from '../courses/index.js';
+import { notificationService } from '../notifications/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 
 export const enrollmentService = {
@@ -22,6 +23,13 @@ export const enrollmentService = {
         existing.enrolledAt = new Date();
         await existing.save({ session });
         await Course.findByIdAndUpdate(courseId, { $inc: { enrolledCount: 1 } }, { session });
+        await notificationService.notify(traineeId, {
+          type: 'enrollment',
+          title: 'Enrollment confirmed',
+          message: `You are enrolled in "${course.title}".`,
+          link: `/trainee/courses/${course._id}`,
+          meta: { courseId: String(course._id) },
+        });
         return existing;
       }
       throw ApiError.conflict('ALREADY_ENROLLED', 'Already enrolled in this course');
@@ -30,6 +38,13 @@ export const enrollmentService = {
     const enrollment = new Enrollment({ course: courseId, trainee: traineeId, status: 'enrolled' });
     await enrollment.save({ session });
     await Course.findByIdAndUpdate(courseId, { $inc: { enrolledCount: 1 } }, { session });
+    await notificationService.notify(traineeId, {
+      type: 'enrollment',
+      title: 'Enrollment confirmed',
+      message: `You are enrolled in "${course.title}".`,
+      link: `/trainee/courses/${course._id}`,
+      meta: { courseId: String(course._id) },
+    });
     return enrollment;
   },
 
@@ -116,6 +131,14 @@ export const enrollmentService = {
       status: { $in: ['enrolled', 'in_progress', 'completed'] },
     }).lean();
     return !!enr;
+  },
+
+  async getEnrolledTraineeIds(courseId) {
+    return Enrollment.distinct('trainee', {
+      course: courseId,
+      isDeleted: false,
+      status: { $in: ['enrolled', 'in_progress', 'completed'] },
+    });
   },
 
   async markResourceComplete(traineeId, itemId) {
