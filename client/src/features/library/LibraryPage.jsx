@@ -2,14 +2,19 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
 import {
+  CheckCircle2,
+  Download,
   ExternalLink,
+  Eye,
   FileText,
   Film,
   FolderOpen,
   Link2,
+  Pencil,
   Plus,
   Presentation,
   Search,
+  Trash2,
 } from 'lucide-react';
 import {
   Badge,
@@ -28,6 +33,7 @@ import {
 import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
 import { selectAuth } from '../auth/authSlice.js';
 import { coursesApi } from '../courses/index.js';
+import { enrollmentsApi } from '../courses/enrollments.api.js';
 import { subjectsApi } from '../subjects/index.js';
 import { uploadFileWithPresign } from '../uploads/index.js';
 import { libraryApi } from './api.js';
@@ -47,17 +53,29 @@ function formatFileSize(bytes) {
   return `${bytes} B`;
 }
 
+function getPreviewUrl(item, downloadUrl) {
+  const url = downloadUrl || item?.file?.url || item?.externalUrl || '';
+  if (!url || url.includes('storage.local.stub')) return '';
+  return url;
+}
+
 export function LibraryPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { user } = useSelector(selectAuth);
   const canManage = user?.role === 'trainer' || user?.role === 'admin';
+  const isTrainee = user?.role === 'trainee';
 
+  const [scope, setScope] = useState('all'); // 'all' | 'mine'
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [viewerItem, setViewerItem] = useState(null);
+  const [viewerDownloadUrl, setViewerDownloadUrl] = useState('');
   const [formError, setFormError] = useState('');
   const [uploadedFileMeta, setUploadedFileMeta] = useState(null);
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -73,8 +91,8 @@ export function LibraryPage() {
   };
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['library', queryParams],
-    queryFn: () => libraryApi.list(queryParams),
+    queryKey: ['library', scope, queryParams],
+    queryFn: () => (scope === 'mine' ? libraryApi.mine(queryParams) : libraryApi.list(queryParams)),
   });
 
   const { data: subjectsData } = useQuery({
@@ -88,8 +106,15 @@ export function LibraryPage() {
     enabled: canManage && modalOpen,
   });
 
+  const { data: enrollmentsData } = useQuery({
+    queryKey: ['enrollments', 'me', 'library'],
+    queryFn: () => enrollmentsApi.getMyEnrollments({ limit: 100 }).then(r => r.data),
+    enabled: isTrainee,
+  });
+
   const items = data?.data || [];
   const meta = data?.meta;
+  const enrollments = enrollmentsData?.data || [];
   const subjectOptions = (subjectsData?.data || []).map(s => ({
     value: s.id,
     label: `${s.name} (${s.code})`,
@@ -98,6 +123,15 @@ export function LibraryPage() {
     value: c.id,
     label: c.title,
   }));
+
+  const completedResourceIds = new Set(
+    enrollments.flatMap(e => (e.completedResources || []).map(String))
+  );
+  const enrolledCourseIds = new Set(
+    enrollments
+      .filter(e => ['enrolled', 'in_progress', 'completed'].includes(e.status))
+      .map(e => String(e.course?.id || e.course?._id || e.course))
+  );
 
   const {
     register,
@@ -118,29 +152,106 @@ export function LibraryPage() {
       sourceMode: 'upload',
       externalUrl: '',
       tagsText: '',
+      isFeatured: false,
     },
   });
 
   const watchedType = watch('type');
   const sourceMode = watchedType === 'link' ? 'external' : watch('sourceMode');
 
-  const createMutation = useMutation({
-    mutationFn: payload => libraryApi.create(payload),
-    onSuccess: () => {
-      toast.success('Library item published');
+  const invalidateLibrary = () => {
+    queryClient.invalidateQueries({ queryKey: ['library'] });
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: ({ id, payload }) =>
+      id ? libraryApi.update(id, payload) : libraryApi.create(payload),
+    onSuccess: (_res, vars) => {
+      toast.success(vars.id ? 'Library item updated' : 'Library item published');
       setModalOpen(false);
+      setEditingItem(null);
       setFormError('');
       setUploadedFileMeta(null);
       setSelectedFiles([]);
       setUploadProgress(null);
-      queryClient.invalidateQueries({ queryKey: ['library'] });
+      invalidateLibrary();
     },
     onError: err => {
       setFormError(applyServerValidationErrors(err, setError));
     },
   });
 
-  const openModal = () => {
+  const deleteMutation = useMutation({
+    mutationFn: id => libraryApi.remove(id),
+    onSuccess: () => {
+      toast.success('Library item deleted');
+      setDeleteTarget(null);
+      if (viewerItem?.id === deleteTarget?.id) {
+        setViewerItem(null);
+      }
+      invalidateLibrary();
+    },
+    onError: err => {
+      toast.error(
+        'Delete failed',
+        err?.response?.data?.error?.message || 'Unable to delete library item.'
+      );
+    },
+  });
+
+  const downloadMutation = useMutation({
+    mutationFn: id => libraryApi.download(id),
+    onSuccess: res => {
+      const payload = res?.data;
+      if (payload?.url) {
+        setViewerDownloadUrl(payload.url);
+        if (viewerItem) {
+          setViewerItem(prev =>
+            prev ? { ...prev, downloads: payload.downloads ?? prev.downloads + 1 } : prev
+          );
+        }
+        window.open(payload.url, '_blank', 'noopener,noreferrer');
+      }
+      invalidateLibrary();
+    },
+    onError: err => {
+      toast.error(
+        'Download failed',
+        err?.response?.data?.error?.message || 'Unable to generate download link.'
+      );
+    },
+  });
+
+  const completeMutation = useMutation({
+    mutationFn: id => libraryApi.complete(id),
+    onSuccess: () => {
+      toast.success('Resource marked as complete');
+      queryClient.invalidateQueries({ queryKey: ['enrollments'] });
+    },
+    onError: err => {
+      toast.error(
+        'Could not update progress',
+        err?.response?.data?.error?.message || 'Unable to mark resource complete.'
+      );
+    },
+  });
+
+  const openViewer = async item => {
+    setViewerItem(item);
+    setViewerDownloadUrl('');
+    try {
+      const res = await libraryApi.getById(item.id);
+      if (res?.data) {
+        setViewerItem(res.data);
+      }
+      invalidateLibrary();
+    } catch {
+      // Keep card snapshot open; user can still inspect or retry
+    }
+  };
+
+  const openCreateModal = () => {
+    setEditingItem(null);
     setFormError('');
     setUploadError(null);
     setUploadProgress(null);
@@ -156,6 +267,30 @@ export function LibraryPage() {
       sourceMode: 'upload',
       externalUrl: '',
       tagsText: '',
+      isFeatured: false,
+    });
+    setModalOpen(true);
+  };
+
+  const openEditModal = item => {
+    setEditingItem(item);
+    setFormError('');
+    setUploadError(null);
+    setUploadProgress(null);
+    setSelectedFiles([]);
+    const hasFile = Boolean(item.file?.key || item.file?.url);
+    setUploadedFileMeta(hasFile ? item.file : null);
+    reset({
+      title: item.title || '',
+      description: item.description || '',
+      type: item.type || 'document',
+      subject: item.subject?.id || item.subject || '',
+      course: item.course?.id || item.course || '',
+      visibility: item.visibility || 'enrolled',
+      sourceMode: item.type === 'link' || !hasFile ? 'external' : 'upload',
+      externalUrl: item.externalUrl || '',
+      tagsText: (item.tags || []).join(', '),
+      isFeatured: Boolean(item.isFeatured),
     });
     setModalOpen(true);
   };
@@ -197,19 +332,36 @@ export function LibraryPage() {
 
     const payload = {
       title: values.title,
-      ...(values.description?.trim() ? { description: values.description.trim() } : {}),
+      ...(values.description?.trim()
+        ? { description: values.description.trim() }
+        : editingItem
+          ? { description: null }
+          : {}),
       type: values.type,
       subject: values.subject,
-      ...(values.course ? { course: values.course } : {}),
+      ...(values.course ? { course: values.course } : editingItem ? { course: null } : {}),
       visibility: values.visibility,
       tags,
+      ...(user?.role === 'admin' ? { isFeatured: Boolean(values.isFeatured) } : {}),
       ...(useExternal ? { externalUrl: values.externalUrl.trim() } : { file: uploadedFileMeta }),
     };
 
-    createMutation.mutate(payload);
+    saveMutation.mutate({ id: editingItem?.id, payload });
   };
 
+  const canModifyItem = item =>
+    user?.role === 'admin' ||
+    (user?.role === 'trainer' &&
+      String(item.uploadedBy?.id || item.uploadedBy?._id || item.uploadedBy) === String(user?.id));
+
   const hasFilters = Boolean(search.trim() || subjectFilter || typeFilter);
+  const viewerCourseId = String(
+    viewerItem?.course?.id || viewerItem?.course?._id || viewerItem?.course || ''
+  );
+  const canMarkViewerComplete =
+    isTrainee && Boolean(viewerCourseId) && enrolledCourseIds.has(viewerCourseId);
+  const isViewerCompleted = Boolean(viewerItem && completedResourceIds.has(String(viewerItem.id)));
+  const viewerPreviewUrl = getPreviewUrl(viewerItem, viewerDownloadUrl);
 
   return (
     <div className="space-y-6">
@@ -220,11 +372,41 @@ export function LibraryPage() {
             Shared reading guides, slide decks, reference videos, and curated course resources.
           </p>
         </div>
-        {canManage && (
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={openModal}>
-            Add resource
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {canManage && (
+            <div className="inline-flex rounded-control border border-surface-border bg-surface p-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setScope('all');
+                  setPage(1);
+                }}
+                className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                  scope === 'all' ? 'bg-primary-600 text-white' : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                All resources
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setScope('mine');
+                  setPage(1);
+                }}
+                className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                  scope === 'mine' ? 'bg-primary-600 text-white' : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                My uploads
+              </button>
+            </div>
+          )}
+          {canManage && (
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={openCreateModal}>
+              Add resource
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -298,7 +480,11 @@ export function LibraryPage() {
       ) : items.length === 0 ? (
         <EmptyState
           icon={<FolderOpen className="h-6 w-6 text-primary-700" aria-hidden="true" />}
-          title="No library resources found"
+          title={
+            scope === 'mine'
+              ? 'You have not uploaded any resources yet'
+              : 'No library resources found'
+          }
           description={
             hasFilters
               ? 'Try clearing your search or changing the subject/type filter.'
@@ -306,7 +492,7 @@ export function LibraryPage() {
           }
           action={
             canManage ? (
-              <Button size="sm" onClick={openModal}>
+              <Button size="sm" onClick={openCreateModal}>
                 Add resource
               </Button>
             ) : null
@@ -317,17 +503,23 @@ export function LibraryPage() {
           {items.map(item => {
             const typeMeta = TYPE_META[item.type] || TYPE_META.document;
             const TypeIcon = typeMeta.Icon;
+            const ownerControls = canModifyItem(item);
+            const itemDone = completedResourceIds.has(String(item.id));
             return (
               <Card key={item.id} className="flex flex-col justify-between">
                 <CardContent className="space-y-3 pt-5">
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-control bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-800">
                       <TypeIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       {typeMeta.label}
                     </span>
-                    <Badge variant={item.visibility === 'all_trainees' ? 'primary' : 'neutral'}>
-                      {item.visibility === 'all_trainees' ? 'All trainees' : 'Enrolled only'}
-                    </Badge>
+                    <div className="flex items-center gap-1.5">
+                      {item.isFeatured && <Badge variant="success">Featured</Badge>}
+                      {itemDone && <Badge variant="success">Completed</Badge>}
+                      <Badge variant={item.visibility === 'all_trainees' ? 'primary' : 'neutral'}>
+                        {item.visibility === 'all_trainees' ? 'All trainees' : 'Enrolled only'}
+                      </Badge>
+                    </div>
                   </div>
 
                   <div>
@@ -343,28 +535,49 @@ export function LibraryPage() {
                     )}
                     {item.course?.title && <span>· {item.course.title}</span>}
                   </div>
+
+                  <div className="flex items-center gap-4 text-xs text-ink-subtle">
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      {item.views ?? 0} views
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      {item.downloads ?? 0} downloads
+                    </span>
+                  </div>
                 </CardContent>
 
-                <div className="flex items-center justify-between border-t border-surface-border bg-surface-subtle px-5 py-3 text-xs text-ink-muted rounded-b-card">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-card border-t border-surface-border bg-surface-subtle px-5 py-3 text-xs text-ink-muted">
                   <span className="truncate">
                     {item.uploadedBy?.name || 'Trainer'}
                     {item.file?.sizeBytes ? ` · ${formatFileSize(item.file.sizeBytes)}` : ''}
                   </span>
-                  {item.externalUrl ? (
-                    <a
-                      href={item.externalUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary-700 hover:underline"
-                    >
-                      Open
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <span className="shrink-0 font-mono text-[11px] text-ink-subtle">
-                      {item.file?.originalName || 'Uploaded file'}
-                    </span>
-                  )}
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button size="sm" variant="ghost" onClick={() => openViewer(item)}>
+                      View
+                    </Button>
+                    {ownerControls && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Edit ${item.title}`}
+                          onClick={() => openEditModal(item)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Delete ${item.title}`}
+                          onClick={() => setDeleteTarget(item)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-danger-600" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </Card>
             );
@@ -382,19 +595,165 @@ export function LibraryPage() {
         />
       )}
 
+      {/* Resource Viewer Modal */}
+      <Modal
+        isOpen={Boolean(viewerItem)}
+        onClose={() => {
+          setViewerItem(null);
+          setViewerDownloadUrl('');
+        }}
+        size="lg"
+        title={viewerItem?.title || 'Resource details'}
+        description={
+          viewerItem
+            ? `${TYPE_META[viewerItem.type]?.label || viewerItem.type} · ${viewerItem.subject?.name || 'Library'}`
+            : ''
+        }
+        footer={
+          viewerItem && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                {canMarkViewerComplete && (
+                  <Button
+                    size="sm"
+                    variant={isViewerCompleted ? 'secondary' : 'primary'}
+                    leftIcon={<CheckCircle2 className="h-4 w-4" />}
+                    disabled={isViewerCompleted}
+                    loading={completeMutation.isPending}
+                    onClick={() => completeMutation.mutate(viewerItem.id)}
+                  >
+                    {isViewerCompleted ? 'Completed' : 'Mark complete'}
+                  </Button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {viewerItem.externalUrl ? (
+                  <a
+                    href={viewerItem.externalUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-control bg-primary-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-primary-700"
+                  >
+                    Open resource
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <Button
+                    leftIcon={<Download className="h-4 w-4" />}
+                    loading={downloadMutation.isPending}
+                    onClick={() => downloadMutation.mutate(viewerItem.id)}
+                  >
+                    Download file
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setViewerItem(null);
+                    setViewerDownloadUrl('');
+                  }}
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          )
+        }
+      >
+        {viewerItem && (
+          <div className="space-y-4">
+            {viewerItem.description && (
+              <p className="text-sm leading-6 text-ink-muted">{viewerItem.description}</p>
+            )}
+
+            {viewerItem.type === 'video' && viewerPreviewUrl ? (
+              <video
+                controls
+                className="aspect-video w-full rounded-control border border-surface-border bg-black"
+                src={viewerPreviewUrl}
+              >
+                Your browser does not support embedded video playback.
+              </video>
+            ) : viewerItem.file?.mimeType === 'application/pdf' && viewerPreviewUrl ? (
+              <iframe
+                title={viewerItem.title}
+                src={viewerPreviewUrl}
+                className="h-80 w-full rounded-control border border-surface-border"
+              />
+            ) : (
+              <div className="rounded-control border border-surface-border bg-surface-subtle p-4 text-sm">
+                {viewerItem.externalUrl ? (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="truncate font-mono text-xs text-ink-muted">
+                      {viewerItem.externalUrl}
+                    </span>
+                    <ExternalLink className="h-4 w-4 shrink-0 text-primary-700" />
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-medium text-ink">
+                        {viewerItem.file?.originalName || 'Uploaded resource'}
+                      </p>
+                      <p className="text-xs text-ink-subtle">
+                        {viewerItem.file?.mimeType || 'Document'}
+                        {viewerItem.file?.sizeBytes
+                          ? ` · ${formatFileSize(viewerItem.file.sizeBytes)}`
+                          : ''}
+                      </p>
+                    </div>
+                    <Badge variant="neutral">Ready to download</Badge>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-subtle">
+              <span>
+                Uploaded by {viewerItem.uploadedBy?.name || 'Trainer'}
+                {viewerItem.course?.title ? ` · Linked to ${viewerItem.course.title}` : ''}
+              </span>
+              <span>
+                {viewerItem.views ?? 0} views · {viewerItem.downloads ?? 0} downloads
+              </span>
+            </div>
+
+            {(viewerItem.tags || []).length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {viewerItem.tags.map(tag => (
+                  <Badge key={tag} variant="neutral">
+                    #{tag}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      {/* Add / Edit Resource Modal */}
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingItem(null);
+        }}
         size="lg"
-        title="Add library resource"
+        title={editingItem ? 'Edit library resource' : 'Add library resource'}
         description="Upload study material via presigned storage or link an approved external reference."
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setModalOpen(false);
+                setEditingItem(null);
+              }}
+            >
               Cancel
             </Button>
-            <Button type="submit" form="library-form" loading={createMutation.isPending}>
-              Publish resource
+            <Button type="submit" form="library-form" loading={saveMutation.isPending}>
+              {editingItem ? 'Save changes' : 'Publish resource'}
             </Button>
           </div>
         }
@@ -473,22 +832,33 @@ export function LibraryPage() {
           )}
 
           {sourceMode === 'upload' && watchedType !== 'link' ? (
-            <FileUpload
-              label="Resource file"
-              maxSizeBytes={watchedType === 'video' ? 1024 * 1024 * 1024 : 50 * 1024 * 1024}
-              helperText={
-                watchedType === 'video' ? 'MP4 video up to 1 GB' : 'PDF, PPT/PPTX, or DOC/DOCX'
-              }
-              files={selectedFiles}
-              progress={uploadProgress}
-              error={uploadError}
-              onFilesSelected={handleFileSelected}
-              onRemove={() => {
-                setSelectedFiles([]);
-                setUploadedFileMeta(null);
-                setUploadProgress(null);
-              }}
-            />
+            <div className="space-y-2">
+              {editingItem && uploadedFileMeta && !selectedFiles.length && (
+                <p className="text-xs text-ink-muted">
+                  Current file:{' '}
+                  <span className="font-mono">
+                    {uploadedFileMeta.originalName || uploadedFileMeta.key}
+                  </span>
+                  . Upload a new file below to replace it.
+                </p>
+              )}
+              <FileUpload
+                label="Resource file"
+                maxSizeBytes={watchedType === 'video' ? 1024 * 1024 * 1024 : 50 * 1024 * 1024}
+                helperText={
+                  watchedType === 'video' ? 'MP4 video up to 1 GB' : 'PDF, PPT/PPTX, or DOC/DOCX'
+                }
+                files={selectedFiles}
+                progress={uploadProgress}
+                error={uploadError}
+                onFilesSelected={handleFileSelected}
+                onRemove={() => {
+                  setSelectedFiles([]);
+                  setUploadedFileMeta(null);
+                  setUploadProgress(null);
+                }}
+              />
+            </div>
           ) : (
             <Input
               label="External URL"
@@ -519,7 +889,44 @@ export function LibraryPage() {
               {...register('description')}
             />
           </div>
+
+          {user?.role === 'admin' && (
+            <label className="inline-flex items-center gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-surface-border text-primary-600 focus:ring-primary-600"
+                {...register('isFeatured')}
+              />
+              Feature on portal highlights
+            </label>
+          )}
         </form>
+      </Modal>
+
+      {/* Delete confirmation modal */}
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete library resource?"
+        description={`Remove "${deleteTarget?.title || ''}" from the Trainer Library?`}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              loading={deleteMutation.isPending}
+              onClick={() => deleteMutation.mutate(deleteTarget.id)}
+            >
+              Delete
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-ink-muted">
+          Trainers and learners will no longer be able to view or download this item.
+        </p>
       </Modal>
     </div>
   );

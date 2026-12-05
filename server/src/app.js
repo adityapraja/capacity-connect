@@ -13,6 +13,7 @@ import {
   setTokenBlacklistChecker,
   setUserRevocationChecker,
 } from './middlewares/auth.middleware.js';
+import { announcementRoutes, homeRoutes } from './modules/announcements/index.js';
 import { auditRoutes } from './modules/audit/index.js';
 import { authRoutes, isAccessTokenBlacklisted, isUserTokenRevoked } from './modules/auth/index.js';
 import { competencyRoutes } from './modules/competency/index.js';
@@ -60,6 +61,8 @@ app.get('/ready', (req, res) => {
   res.json({ success: true, data: { mongo: 'connected', redis: 'connected' } });
 });
 
+app.use('/api/v1/home', homeRoutes);
+app.use('/api/v1/announcements', announcementRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin/users', adminUsersRoutes);
 app.use('/api/v1/profiles', profileRoutes);

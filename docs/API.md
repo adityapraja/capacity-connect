@@ -412,6 +412,7 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 | PATCH | `/library-items/:id` | R(own), D | Update metadata |
 | DELETE | `/library-items/:id` | R(own), D | Delete |
 | GET | `/library-items/:id/download` | A | Signed URL (increments downloads) |
+| POST | `/library-items/:id/complete` | T | Mark course-linked library resource complete |
 | GET | `/library-items/mine` | R | My uploads |
 
 ## 23. Feedback — `/feedback`
