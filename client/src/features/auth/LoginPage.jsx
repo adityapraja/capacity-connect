@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Button,
@@ -11,7 +11,7 @@ import {
   Input,
 } from '../../components/index.js';
 import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { setAuth } from './authSlice.js';
+import { selectAuth, setAuth } from './authSlice.js';
 import { authApi, getDashboardPathForRole } from './api.js';
 import { loginSchema } from './schemas.js';
 
@@ -19,6 +19,7 @@ export function LoginPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const { sessionExpired } = useSelector(selectAuth);
   const [statusError, setStatusError] = useState(null);
 
   const {
@@ -51,6 +52,14 @@ export function LoginPage() {
           <CardDescription>Access your courses, assessments, and training tools.</CardDescription>
         </CardHeader>
         <CardContent>
+          {sessionExpired && !statusError && (
+            <div
+              role="status"
+              className="mb-4 rounded-control border border-warning-100 bg-warning-50 p-3 text-sm text-warning-700"
+            >
+              Your session has expired. Please sign in again.
+            </div>
+          )}
           {statusError && (
             <div
               role="alert"

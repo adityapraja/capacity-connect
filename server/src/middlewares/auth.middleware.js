@@ -7,11 +7,16 @@ const STATUS_ERROR_MAP = {
   suspended: { code: 'ACCOUNT_SUSPENDED', message: 'Your account has been suspended.' },
 };
 
-// Phase 0 no-op blacklist hook; Phase 1 wires Redis jti lookup here.
+// Phase 0 no-op blacklist hook; Phase 1/2 wires Redis jti + user revocation lookup here.
 let tokenBlacklistChecker = async () => false;
+let userRevocationChecker = async () => false;
 
 export function setTokenBlacklistChecker(checker) {
   tokenBlacklistChecker = typeof checker === 'function' ? checker : async () => false;
+}
+
+export function setUserRevocationChecker(checker) {
+  userRevocationChecker = typeof checker === 'function' ? checker : async () => false;
 }
 
 /**
@@ -42,6 +47,12 @@ export async function authenticate(req, _res, next) {
     if (payload.jti && (await tokenBlacklistChecker(payload.jti))) {
       return next(
         ApiError.unauthorized('UNAUTHENTICATED', 'Authentication token has been revoked')
+      );
+    }
+
+    if (payload.sub && (await userRevocationChecker(payload.sub, payload))) {
+      return next(
+        ApiError.unauthorized('UNAUTHENTICATED', 'Session invalidated; please sign in again')
       );
     }
 
@@ -82,4 +93,4 @@ export function authorize(...allowedRoles) {
   };
 }
 
-export default { authenticate, authorize, setTokenBlacklistChecker };
+export default { authenticate, authorize, setTokenBlacklistChecker, setUserRevocationChecker };

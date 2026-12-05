@@ -17,9 +17,21 @@ async function createUser({
   return User.create({ name, email, passwordHash, role, status });
 }
 
-function extractRefreshCookie(res) {
+function extractSessionCookies(res) {
   const cookies = res.headers['set-cookie'] || [];
-  return cookies.find(c => c.startsWith('refreshToken='));
+  const refreshCookie = cookies.find(c => c.startsWith('refreshToken='));
+  const csrfCookie = cookies.find(c => c.startsWith('cc_csrf='));
+  const csrfValue = csrfCookie ? csrfCookie.split(';')[0].split('=')[1] : '';
+  return {
+    refreshCookie,
+    csrfCookie,
+    csrfValue,
+    cookieHeader: [refreshCookie, csrfCookie].filter(Boolean),
+  };
+}
+
+function extractRefreshCookie(res) {
+  return extractSessionCookies(res).refreshCookie;
 }
 
 describe('M3 Phase 1 Auth & Admin Users Integration', () => {
@@ -105,7 +117,7 @@ describe('M3 Phase 1 Auth & Admin Users Integration', () => {
       .post('/api/v1/auth/login')
       .send({ email: 'rot@org.in', password: 'Password1!' });
 
-    const firstCookie = extractRefreshCookie(loginRes);
+    const firstSession = extractSessionCookies(loginRes);
     const firstAccess = loginRes.body.data.accessToken;
 
     const meRes = await request(app)
@@ -114,20 +126,33 @@ describe('M3 Phase 1 Auth & Admin Users Integration', () => {
     expect(meRes.status).toBe(200);
     expect(meRes.body.data.email).toBe('rot@org.in');
 
-    const refreshRes = await request(app).post('/api/v1/auth/refresh').set('Cookie', firstCookie);
+    // Missing CSRF header must be rejected with 403
+    const missingCsrf = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', firstSession.cookieHeader);
+    expect(missingCsrf.status).toBe(403);
+
+    const refreshRes = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', firstSession.cookieHeader)
+      .set('x-csrf-token', firstSession.csrfValue);
     expect(refreshRes.status).toBe(200);
-    const secondCookie = extractRefreshCookie(refreshRes);
-    expect(secondCookie).toBeDefined();
-    expect(secondCookie).not.toBe(firstCookie);
+    const secondSession = extractSessionCookies(refreshRes);
+    expect(secondSession.refreshCookie).toBeDefined();
+    expect(secondSession.refreshCookie).not.toBe(firstSession.refreshCookie);
 
     // Replaying firstCookie must revoke the family
-    const replayRes = await request(app).post('/api/v1/auth/refresh').set('Cookie', firstCookie);
+    const replayRes = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', firstSession.cookieHeader)
+      .set('x-csrf-token', firstSession.csrfValue);
     expect(replayRes.status).toBe(401);
 
     // Now even secondCookie in that family is revoked
     const afterReplayRes = await request(app)
       .post('/api/v1/auth/refresh')
-      .set('Cookie', secondCookie);
+      .set('Cookie', secondSession.cookieHeader)
+      .set('x-csrf-token', secondSession.csrfValue);
     expect(afterReplayRes.status).toBe(401);
 
     // Logout blacklists the access token jti

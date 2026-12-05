@@ -5,10 +5,13 @@ export { default as authRoutes } from './auth.routes.js';
 export {
   blacklistAccessToken,
   isAccessTokenBlacklisted,
+  setUserRevokedAfter,
+  isUserTokenRevoked,
   clearMemoryBlacklist,
   closeRedisBlacklist,
 } from './tokenBlacklist.js';
 export {
+  isPasswordHashed,
   hashPassword,
   verifyPassword,
   hashToken,

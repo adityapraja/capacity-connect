@@ -7,7 +7,7 @@ export const ROLE_NAV_ITEMS = {
     { label: 'Trainer Library', href: '/library', icon: 'folder' },
     { label: 'Certificates', href: '/trainee/certificates', icon: 'award' },
     { label: 'My Profile', href: '/profile', icon: 'user' },
-    { label: 'Change Password', href: '/change-password', icon: 'shield' },
+    { label: 'Account Settings', href: '/settings', icon: 'shield' },
     { label: 'Notifications', href: '/notifications', icon: 'bell' },
   ],
   trainer: [
@@ -17,7 +17,7 @@ export const ROLE_NAV_ITEMS = {
     { label: 'My Competencies', href: '/trainer/competency', icon: 'award' },
     { label: 'Feedback', href: '/trainer/feedback', icon: 'message' },
     { label: 'My Profile', href: '/profile', icon: 'user' },
-    { label: 'Change Password', href: '/change-password', icon: 'shield' },
+    { label: 'Account Settings', href: '/settings', icon: 'shield' },
     { label: 'Notifications', href: '/notifications', icon: 'bell' },
   ],
   admin: [
@@ -29,7 +29,7 @@ export const ROLE_NAV_ITEMS = {
     { label: 'Announcements', href: '/admin/announcements', icon: 'megaphone' },
     { label: 'Audit Logs', href: '/admin/audit-logs', icon: 'shield' },
     { label: 'My Profile', href: '/profile', icon: 'user' },
-    { label: 'Change Password', href: '/change-password', icon: 'shield' },
+    { label: 'Account Settings', href: '/settings', icon: 'shield' },
     { label: 'Notifications', href: '/notifications', icon: 'bell' },
   ],
 };

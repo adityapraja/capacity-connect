@@ -23,6 +23,20 @@ export const authenticate = (req, res, next) => {
   return jwtAuthenticate(req, res, next);
 };
 
+export const optionalAuthenticate = (req, res, next) => {
+  const hasTestUser = process.env.NODE_ENV === 'test' && req.headers[TEST_USER_HEADER];
+  const hasBearer = Boolean(req.headers?.authorization?.startsWith('Bearer '));
+  if (!hasTestUser && !hasBearer) {
+    return next();
+  }
+  return authenticate(req, res, err => {
+    if (err) {
+      req.user = undefined;
+    }
+    return next();
+  });
+};
+
 export const authorize =
   (...allowedRoles) =>
   (req, res, next) => {
@@ -38,4 +52,4 @@ export const authorize =
     return jwtAuthorize(...allowedRoles)(req, res, next);
   };
 
-export default { authenticate, authorize };
+export default { authenticate, optionalAuthenticate, authorize };

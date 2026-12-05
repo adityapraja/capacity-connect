@@ -3,6 +3,8 @@ import { mockDb } from './data.js';
 
 const API_BASE = '*/api/v1';
 
+let mockSessionUser = null;
+
 const delay = (ms = 200) => new Promise(resolve => setTimeout(resolve, ms));
 
 function ok(data, message, status = 200) {
@@ -46,6 +48,41 @@ function fail(status, code, message, details) {
 
 function findUser(id) {
   return mockDb.users.find(u => u.id === id && !u.isDeleted);
+}
+
+function hydrateCompetency(record) {
+  const trainer = findUser(record.trainer);
+  const subject = mockDb.subjects.find(s => s.id === record.subject);
+  return {
+    ...record,
+    trainer: trainer
+      ? {
+          id: trainer.id,
+          name: trainer.name,
+          email: trainer.email,
+          organization: trainer.organization,
+        }
+      : record.trainer,
+    subject: subject
+      ? { id: subject.id, name: subject.name, code: subject.code, isActive: subject.isActive }
+      : record.subject,
+  };
+}
+
+function scoreCompetency(record) {
+  const raw =
+    0.5 * (Math.min(5, record.proficiency || 0) / 5) +
+    0.2 * (Math.min(10, record.yearsOfExperience || 0) / 10) +
+    0.2 * (Math.min(5, record.avgRating || 0) / 5) +
+    0.1 * (record.verified ? 1 : 0);
+  return Number(raw.toFixed(3));
+}
+
+function isAnnouncementActive(item, now = new Date()) {
+  if (!item.isPublished) return false;
+  if (item.publishAt && new Date(item.publishAt) > now) return false;
+  if (item.expiresAt && new Date(item.expiresAt) <= now) return false;
+  return true;
 }
 
 function profileSubresourceHandlers(section) {
@@ -108,6 +145,7 @@ export const handlers = [
     if (user.status === 'suspended') {
       return fail(403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended.');
     }
+    mockSessionUser = user;
     return ok({
       accessToken: 'mock-access-token',
       expiresIn: 900,
@@ -115,11 +153,21 @@ export const handlers = [
     });
   }),
 
-  http.post(`${API_BASE}/auth/refresh`, () =>
-    ok({ accessToken: 'mock-refreshed-access-token', expiresIn: 900 })
-  ),
+  http.post(`${API_BASE}/auth/refresh`, () => {
+    if (!mockSessionUser) {
+      return fail(401, 'UNAUTHENTICATED', 'No active session');
+    }
+    return ok({
+      accessToken: 'mock-refreshed-access-token',
+      expiresIn: 900,
+      user: mockSessionUser,
+    });
+  }),
 
-  http.post(`${API_BASE}/auth/logout`, () => ok({ loggedOut: true }, 'Logged out successfully')),
+  http.post(`${API_BASE}/auth/logout`, () => {
+    mockSessionUser = null;
+    return ok({ loggedOut: true }, 'Logged out successfully');
+  }),
 
   http.post(`${API_BASE}/auth/forgot-password`, () =>
     ok({ sent: true }, 'If the email exists, a reset link has been sent.')
@@ -160,7 +208,23 @@ export const handlers = [
     const user = findUser(params.userId);
     const profile = mockDb.profiles[params.userId];
     if (!user || !profile) return fail(404, 'NOT_FOUND', 'Profile not found');
-    return ok({ ...profile, user: { id: user.id, name: user.name, role: user.role } });
+    const competencies =
+      user.role === 'trainer'
+        ? [
+            {
+              id: 'comp-1',
+              subject: { id: 'subj-1', name: 'Data Analytics', code: 'DA101' },
+              proficiency: 5,
+              yearsOfExperience: 7,
+              verified: true,
+            },
+          ]
+        : undefined;
+    return ok({
+      ...profile,
+      user: { id: user.id, name: user.name, role: user.role, organization: user.organization },
+      ...(competencies ? { competencies } : {}),
+    });
   }),
 
   // Admin Users (§15)
@@ -236,6 +300,24 @@ export const handlers = [
     return ok({ deleted: true }, 'User deleted successfully');
   }),
 
+  // Audit Logs (§28)
+  http.get(`${API_BASE}/admin/audit-logs`, ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const action = url.searchParams.get('action')?.toLowerCase();
+    const entityType = url.searchParams.get('entityType');
+    const from = url.searchParams.get('from');
+    const to = url.searchParams.get('to');
+
+    let items = [...mockDb.auditLogs];
+    if (action) items = items.filter(l => l.action.toLowerCase().includes(action));
+    if (entityType) items = items.filter(l => l.entityType === entityType);
+    if (from) items = items.filter(l => new Date(l.createdAt) >= new Date(from));
+    if (to) items = items.filter(l => new Date(l.createdAt) <= new Date(to));
+    return paginated(items, page, limit);
+  }),
+
   // Subjects (§16)
   http.get(`${API_BASE}/subjects`, ({ request }) => {
     const url = new URL(request.url);
@@ -294,12 +376,417 @@ export const handlers = [
     return ok({ deactivated: true, id: subject.id }, 'Subject deactivated successfully');
   }),
 
+  // Uploads (§29)
+  http.post(`${API_BASE}/uploads/presign`, async ({ request }) => {
+    const body = await request.json();
+    const safeName = String(body.fileName || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const fileKey = `${body.purpose || 'library'}/665f00000000000000000003/${Date.now()}-${safeName}`;
+    return ok({
+      stub: true,
+      uploadUrl: `https://storage.local.stub/upload/${encodeURIComponent(fileKey)}`,
+      fileKey,
+      mimeType: body.mimeType,
+      sizeBytes: body.sizeBytes,
+      expiresIn: 300,
+    });
+  }),
+
+  // Competency (§24)
+  http.get(`${API_BASE}/competency/match`, ({ request }) => {
+    const url = new URL(request.url);
+    const subjectId = url.searchParams.get('subject');
+    const limit = Number(url.searchParams.get('limit') || 10);
+    const matches = mockDb.competencies
+      .filter(c => c.subject === subjectId)
+      .map(c => {
+        const trainer = findUser(c.trainer);
+        if (!trainer || trainer.role !== 'trainer' || trainer.status !== 'approved') return null;
+        return {
+          id: c.id,
+          trainer: {
+            id: trainer.id,
+            name: trainer.name,
+            email: trainer.email,
+            organization: trainer.organization,
+          },
+          score: scoreCompetency(c),
+          proficiency: c.proficiency,
+          yearsOfExperience: c.yearsOfExperience || 0,
+          avgRating: c.avgRating || 0,
+          ratingCount: c.ratingCount || 0,
+          verified: Boolean(c.verified),
+          certifications: c.certifications || [],
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit);
+    return ok(matches);
+  }),
+
+  http.get(`${API_BASE}/competency/matrix`, () => {
+    const subjects = mockDb.subjects.filter(s => s.isActive);
+    const trainers = mockDb.users.filter(
+      u => u.role === 'trainer' && u.status === 'approved' && !u.isDeleted
+    );
+
+    const trainerRows = trainers.map(t => {
+      const competencies = {};
+      let competencyCount = 0;
+      for (const s of subjects) {
+        const cell = mockDb.competencies.find(c => c.trainer === t.id && c.subject === s.id);
+        if (cell) {
+          competencies[s.id] = {
+            id: cell.id,
+            proficiency: cell.proficiency,
+            yearsOfExperience: cell.yearsOfExperience || 0,
+            verified: Boolean(cell.verified),
+            certifications: cell.certifications || [],
+            evidenceUrls: cell.evidenceUrls || [],
+            notes: cell.notes || '',
+          };
+          competencyCount += 1;
+        } else {
+          competencies[s.id] = null;
+        }
+      }
+      return {
+        id: t.id,
+        name: t.name,
+        email: t.email,
+        organization: t.organization,
+        competencyCount,
+        competencies,
+      };
+    });
+
+    const gaps = subjects
+      .map(s => {
+        const matching = mockDb.competencies.filter(c => c.subject === s.id);
+        const verifiedCount = matching.filter(c => c.verified).length;
+        if (matching.length > 0 && verifiedCount > 0) return null;
+        return {
+          subject: { id: s.id, name: s.name, code: s.code, isActive: s.isActive },
+          declaredCount: matching.length,
+          verifiedCount,
+          reason: matching.length === 0 ? 'no_trainers' : 'unverified_only',
+        };
+      })
+      .filter(Boolean);
+
+    return ok({ subjects, trainers: trainerRows, gaps });
+  }),
+
+  http.get(`${API_BASE}/competency`, ({ request }) => {
+    const url = new URL(request.url);
+    const trainerFilter = url.searchParams.get('trainer');
+    const subjectFilter = url.searchParams.get('subject');
+    let list = mockDb.competencies.map(hydrateCompetency);
+    if (trainerFilter) {
+      list = list.filter(c => (c.trainer?.id || c.trainer) === trainerFilter);
+    }
+    if (subjectFilter) {
+      list = list.filter(c => (c.subject?.id || c.subject) === subjectFilter);
+    }
+    return paginated(list);
+  }),
+
+  http.post(`${API_BASE}/competency`, async ({ request }) => {
+    const body = await request.json();
+    const trainerId = body.trainer || '665f00000000000000000003';
+    if (mockDb.competencies.some(c => c.trainer === trainerId && c.subject === body.subject)) {
+      return fail(409, 'CONFLICT', 'Competency for this trainer and subject already exists.');
+    }
+    const created = {
+      id: `665e0000000000000000${Date.now().toString().slice(-4)}`,
+      trainer: trainerId,
+      subject: body.subject,
+      proficiency: body.proficiency,
+      yearsOfExperience: body.yearsOfExperience ?? 0,
+      certifications: body.certifications || [],
+      evidenceUrls: body.evidenceUrls || [],
+      notes: body.notes || '',
+      verified: false,
+      avgRating: 0,
+      ratingCount: 0,
+    };
+    mockDb.competencies.push(created);
+    return ok(hydrateCompetency(created), 'Competency declared successfully', 201);
+  }),
+
+  http.patch(`${API_BASE}/competency/:id/verify`, async ({ params, request }) => {
+    const body = await request.json();
+    const item = mockDb.competencies.find(c => c.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Competency record not found.');
+    item.verified = Boolean(body.verified);
+    if (body.notes !== undefined) item.notes = body.notes;
+    return ok(hydrateCompetency(item), 'Competency verification updated');
+  }),
+
+  http.patch(`${API_BASE}/competency/:id`, async ({ params, request }) => {
+    const body = await request.json();
+    const item = mockDb.competencies.find(c => c.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Competency record not found.');
+    Object.assign(item, body, { verified: false });
+    return ok(hydrateCompetency(item), 'Competency updated successfully');
+  }),
+
+  http.delete(`${API_BASE}/competency/:id`, ({ params }) => {
+    const idx = mockDb.competencies.findIndex(c => c.id === params.id);
+    if (idx === -1) return fail(404, 'NOT_FOUND', 'Competency record not found.');
+    mockDb.competencies.splice(idx, 1);
+    return ok({ deleted: true, id: params.id }, 'Competency deleted successfully');
+  }),
+
+  // Library Items (§22)
+  http.get(`${API_BASE}/library-items/mine`, ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const type = url.searchParams.get('type');
+    const subject = url.searchParams.get('subject');
+    const q = url.searchParams.get('q')?.toLowerCase();
+
+    let items = mockDb.libraryItems.filter(
+      i => (i.uploadedBy?.id || i.uploadedBy) === '665f00000000000000000003'
+    );
+    if (type) items = items.filter(i => i.type === type);
+    if (subject) items = items.filter(i => (i.subject?.id || i.subject) === subject);
+    if (q) {
+      items = items.filter(
+        i =>
+          i.title.toLowerCase().includes(q) ||
+          (i.description || '').toLowerCase().includes(q) ||
+          (i.tags || []).some(t => t.toLowerCase().includes(q))
+      );
+    }
+    return paginated(items, page, limit);
+  }),
+
+  http.get(`${API_BASE}/library-items`, ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const type = url.searchParams.get('type');
+    const subject = url.searchParams.get('subject');
+    const q = url.searchParams.get('q')?.toLowerCase();
+
+    let items = [...mockDb.libraryItems];
+    if (type) items = items.filter(i => i.type === type);
+    if (subject) items = items.filter(i => (i.subject?.id || i.subject) === subject);
+    if (q) {
+      items = items.filter(
+        i =>
+          i.title.toLowerCase().includes(q) ||
+          (i.description || '').toLowerCase().includes(q) ||
+          (i.tags || []).some(t => t.toLowerCase().includes(q))
+      );
+    }
+    return paginated(items, page, limit);
+  }),
+
+  http.get(`${API_BASE}/library-items/:id/download`, ({ params }) => {
+    const item = mockDb.libraryItems.find(i => i.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Library item not found.');
+    item.downloads = (item.downloads || 0) + 1;
+    return ok({
+      stub: Boolean(item.file),
+      external: Boolean(item.externalUrl),
+      url:
+        item.externalUrl ||
+        `https://storage.local.stub/download/${encodeURIComponent(item.file?.key || 'file')}`,
+      downloads: item.downloads,
+      expiresIn: 300,
+    });
+  }),
+
+  http.post(`${API_BASE}/library-items/:id/complete`, ({ params }) => {
+    const item = mockDb.libraryItems.find(i => i.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Library item not found.');
+    const courseId = item.course?.id || item.course;
+    const enrollment = mockDb.enrollments.find(e => (e.course?.id || e.course) === courseId);
+    if (enrollment && !enrollment.completedResources.includes(item.id)) {
+      enrollment.completedResources.push(item.id);
+    }
+    return ok(
+      {
+        completed: true,
+        itemId: item.id,
+        enrollmentId: enrollment?.id || 'enr-1',
+        completedResources: enrollment?.completedResources || [item.id],
+      },
+      'Resource marked as complete'
+    );
+  }),
+
+  http.get(`${API_BASE}/library-items/:id`, ({ params }) => {
+    const item = mockDb.libraryItems.find(i => i.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Library item not found.');
+    item.views = (item.views || 0) + 1;
+    return ok(item);
+  }),
+
+  http.post(`${API_BASE}/library-items`, async ({ request }) => {
+    const body = await request.json();
+    const subject = mockDb.subjects.find(s => s.id === body.subject) || mockDb.subjects[0];
+    const course = body.course ? mockDb.courses.find(c => c.id === body.course) || null : null;
+    const uploader = findUser('665f00000000000000000003');
+    const created = {
+      id: `665d0000000000000000${Date.now().toString().slice(-4)}`,
+      ...body,
+      subject,
+      course,
+      uploadedBy: {
+        id: uploader.id,
+        name: uploader.name,
+        email: uploader.email,
+        role: uploader.role,
+      },
+      views: 0,
+      downloads: 0,
+      isFeatured: Boolean(body.isFeatured),
+    };
+    mockDb.libraryItems.unshift(created);
+    return ok(created, 'Library item created successfully', 201);
+  }),
+
+  http.patch(`${API_BASE}/library-items/:id`, async ({ params, request }) => {
+    const body = await request.json();
+    const item = mockDb.libraryItems.find(i => i.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Library item not found.');
+    const subject = body.subject
+      ? mockDb.subjects.find(s => s.id === body.subject) || item.subject
+      : item.subject;
+    const course =
+      body.course === null
+        ? null
+        : body.course
+          ? mockDb.courses.find(c => c.id === body.course) || item.course
+          : item.course;
+    Object.assign(item, body, { subject, course });
+    return ok(item, 'Library item updated successfully');
+  }),
+
+  http.delete(`${API_BASE}/library-items/:id`, ({ params }) => {
+    const idx = mockDb.libraryItems.findIndex(i => i.id === params.id);
+    if (idx === -1) return fail(404, 'NOT_FOUND', 'Library item not found.');
+    mockDb.libraryItems.splice(idx, 1);
+    return ok({ deleted: true, id: params.id }, 'Library item deleted successfully');
+  }),
+
+  // Announcements & Home (§25)
+  http.get(`${API_BASE}/home`, () => {
+    const now = new Date();
+    const active = mockDb.announcements.filter(a => isAnnouncementActive(a, now));
+    return ok({
+      pinnedAnnouncements: active.filter(a => a.pinned),
+      announcements: active,
+      achievements: active.filter(a => a.type === 'achievement'),
+      newContent: active.filter(a => a.type === 'new_content'),
+      featuredCourses: mockDb.courses.filter(c => !c.isDeleted && c.status === 'published'),
+      stats: {
+        courses: mockDb.courses.filter(c => !c.isDeleted && c.status === 'published').length,
+        subjects: mockDb.subjects.filter(s => s.isActive).length,
+        trainers: mockDb.users.filter(u => u.role === 'trainer' && u.status === 'approved').length,
+        learners: 820,
+        enrollments: 3120,
+        certificates: 540,
+        resources: mockDb.libraryItems.length,
+      },
+    });
+  }),
+
+  http.get(`${API_BASE}/announcements`, ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const includeScheduled = url.searchParams.get('includeScheduled') === 'true';
+    const type = url.searchParams.get('type');
+    const q = url.searchParams.get('q')?.toLowerCase();
+    const now = new Date();
+
+    let items = [...mockDb.announcements];
+    if (!includeScheduled) items = items.filter(a => isAnnouncementActive(a, now));
+    if (type) items = items.filter(a => a.type === type);
+    if (q) {
+      items = items.filter(
+        a => a.title.toLowerCase().includes(q) || (a.body || '').toLowerCase().includes(q)
+      );
+    }
+    return paginated(items, page, limit);
+  }),
+
+  http.get(`${API_BASE}/announcements/:id`, ({ params }) => {
+    const item = mockDb.announcements.find(a => a.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Announcement not found.');
+    return ok(item);
+  }),
+
+  http.post(`${API_BASE}/announcements`, async ({ request }) => {
+    const body = await request.json();
+    const created = {
+      id: `665b0000000000000000${Date.now().toString().slice(-4)}`,
+      ...body,
+      publishAt: body.publishAt || new Date().toISOString(),
+      expiresAt: body.expiresAt || null,
+      isPublished: body.isPublished !== false,
+      publishedBy: mockDb.users[0],
+    };
+    mockDb.announcements.unshift(created);
+    return ok(created, 'Announcement created successfully', 201);
+  }),
+
+  http.patch(`${API_BASE}/announcements/:id`, async ({ params, request }) => {
+    const body = await request.json();
+    const item = mockDb.announcements.find(a => a.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Announcement not found.');
+    Object.assign(item, body);
+    return ok(item, 'Announcement updated successfully');
+  }),
+
+  http.delete(`${API_BASE}/announcements/:id`, ({ params }) => {
+    const idx = mockDb.announcements.findIndex(a => a.id === params.id);
+    if (idx === -1) return fail(404, 'NOT_FOUND', 'Announcement not found.');
+    mockDb.announcements.splice(idx, 1);
+    return ok({ deleted: true, id: params.id }, 'Announcement deleted successfully');
+  }),
+
   // Notifications (§26)
   http.get(`${API_BASE}/notifications`, ({ request }) => {
     const url = new URL(request.url);
     const unreadOnly = url.searchParams.get('unread') === 'true';
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const unreadCount = mockDb.notifications.filter(n => !n.readAt).length;
     const items = unreadOnly ? mockDb.notifications.filter(n => !n.readAt) : mockDb.notifications;
-    return paginated(items);
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const slice = items.slice((page - 1) * limit, page * limit);
+    return HttpResponse.json({
+      success: true,
+      data: slice,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1,
+        unreadCount,
+      },
+    });
+  }),
+
+  http.patch(`${API_BASE}/notifications/read-all`, () => {
+    const now = new Date().toISOString();
+    let updatedCount = 0;
+    mockDb.notifications.forEach(n => {
+      if (!n.readAt) {
+        n.readAt = now;
+        updatedCount += 1;
+      }
+    });
+    return ok({ updatedCount });
   }),
 
   http.patch(`${API_BASE}/notifications/:id/read`, ({ params }) => {
@@ -307,14 +794,6 @@ export const handlers = [
     if (!item) return fail(404, 'NOT_FOUND', 'Notification not found');
     item.readAt = new Date().toISOString();
     return ok(item);
-  }),
-
-  http.patch(`${API_BASE}/notifications/read-all`, () => {
-    const now = new Date().toISOString();
-    mockDb.notifications.forEach(n => {
-      if (!n.readAt) n.readAt = now;
-    });
-    return ok({ updatedCount: mockDb.notifications.length });
   }),
 
   // Admin Analytics (§28)
@@ -455,14 +934,23 @@ export const handlers = [
 
   http.get(`${API_BASE}/enrollments/me`, async () => {
     await delay(50);
-    return ok([
-      {
-        id: 'enr-1',
-        course: { id: 'course-1', title: 'Course 1' },
-        status: 'enrolled',
-        progressPercent: 30,
-      },
-    ]);
+    return ok(mockDb.enrollments);
+  }),
+
+  http.patch(`${API_BASE}/enrollments/:id/progress`, async ({ params, request }) => {
+    const body = await request.json();
+    const enrollment = mockDb.enrollments.find(e => e.id === params.id);
+    if (!enrollment) return fail(404, 'NOT_FOUND', 'Enrollment not found');
+    if (body.progressPercent !== undefined) {
+      enrollment.progressPercent = body.progressPercent;
+    }
+    if (
+      body.completedResourceId &&
+      !enrollment.completedResources.includes(body.completedResourceId)
+    ) {
+      enrollment.completedResources.push(body.completedResourceId);
+    }
+    return ok(enrollment);
   }),
 
   http.post(`${API_BASE}/courses/:courseId/enrollments`, async () => {

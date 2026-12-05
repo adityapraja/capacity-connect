@@ -8,7 +8,12 @@ import './index.css';
 
 async function prepareApp() {
   if (import.meta.env.DEV) {
-    await worker.start({ onUnhandledRequest: 'bypass' });
+    try {
+      await worker.start({ onUnhandledRequest: 'bypass' });
+    } catch (err) {
+      // Do not block app rendering if MSW service worker cannot register in this browser context.
+      console.warn('MSW startup skipped:', err);
+    }
   }
 }
 

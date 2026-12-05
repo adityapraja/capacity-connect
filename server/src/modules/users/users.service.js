@@ -1,7 +1,7 @@
 import { ApiError } from '../../utils/ApiError.js';
 import { auditService } from '../audit/index.js';
-import { RefreshToken } from '../auth/index.js';
-import { emailService } from '../notifications/index.js';
+import { RefreshToken, setUserRevokedAfter } from '../auth/index.js';
+import { emailService, notificationService } from '../notifications/index.js';
 import { User } from './user.model.js';
 
 function escapeRegex(value) {
@@ -22,11 +22,11 @@ function parseSort(sortStr = '-createdAt') {
   return Object.keys(sort).length ? sort : { createdAt: -1 };
 }
 
-function revokeUserRefreshTokens(userId) {
-  return RefreshToken.updateMany(
-    { user: userId, revokedAt: null },
-    { $set: { revokedAt: new Date() } }
-  );
+function revokeUserSessions(userId) {
+  return Promise.all([
+    RefreshToken.updateMany({ user: userId, revokedAt: null }, { $set: { revokedAt: new Date() } }),
+    setUserRevokedAfter(userId),
+  ]);
 }
 
 function snapshotUser(user) {
@@ -120,6 +120,12 @@ export async function approveUser(id, dto = {}, actor, context = {}) {
     name: user.name,
     role: user.role,
   });
+  await notificationService.notify(user._id, {
+    type: 'account',
+    title: 'Account approved',
+    message: `Your Capacity Connect account is active with the role "${user.role}".`,
+    link: `/${user.role}/dashboard`,
+  });
   await writeUserAudit(actor, 'user.approve', user._id, before, snapshotUser(user), context);
   return user.toJSON();
 }
@@ -132,7 +138,7 @@ export async function rejectUser(id, dto = {}, actor, context = {}) {
   user.rejectionReason = dto.reason || undefined;
   await user.save();
 
-  await revokeUserRefreshTokens(user._id);
+  await revokeUserSessions(user._id);
   await emailService.sendAccountRejectedEmail({
     to: user.email,
     name: user.name,
@@ -152,7 +158,7 @@ export async function changeUserRole(id, { role }, actor, context = {}) {
   user.role = role;
   await user.save();
 
-  await revokeUserRefreshTokens(user._id);
+  await revokeUserSessions(user._id);
   await writeUserAudit(actor, 'user.role_change', user._id, before, snapshotUser(user), context);
   return user.toJSON();
 }
@@ -168,7 +174,7 @@ export async function changeUserStatus(id, { status }, actor, context = {}) {
   await user.save();
 
   if (status !== 'approved') {
-    await revokeUserRefreshTokens(user._id);
+    await revokeUserSessions(user._id);
   }
   await writeUserAudit(actor, 'user.status_change', user._id, before, snapshotUser(user), context);
   return user.toJSON();
@@ -192,6 +198,12 @@ export async function bulkApproveUsers({ ids }, actor, context = {}) {
       name: user.name,
       role: user.role,
     });
+    await notificationService.notify(user._id, {
+      type: 'account',
+      title: 'Account approved',
+      message: `Your Capacity Connect account is active with the role "${user.role}".`,
+      link: `/${user.role}/dashboard`,
+    });
     await writeUserAudit(actor, 'user.approve', user._id, before, snapshotUser(user), context);
     approved.push(user.toJSON());
   }
@@ -210,7 +222,7 @@ export async function softDeleteUser(id, actor, context = {}) {
   user.deletedAt = new Date();
   await user.save();
 
-  await revokeUserRefreshTokens(user._id);
+  await revokeUserSessions(user._id);
   await writeUserAudit(actor, 'user.delete', user._id, before, snapshotUser(user), context);
   return { deleted: true, id: user.id };
 }

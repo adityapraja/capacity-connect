@@ -6,6 +6,7 @@ const initialState = {
   expiresIn: 0,
   isAuthenticated: false,
   isBootstrapping: false,
+  sessionExpired: false,
 };
 
 const authSlice = createSlice({
@@ -25,17 +26,23 @@ const authSlice = createSlice({
       state.expiresIn = expiresIn;
       state.isAuthenticated = true;
       state.isBootstrapping = false;
+      state.sessionExpired = false;
     },
-    clearAuth(state) {
+    clearAuth(state, action) {
       state.accessToken = null;
       state.user = null;
       state.expiresIn = 0;
       state.isAuthenticated = false;
       state.isBootstrapping = false;
+      state.sessionExpired = Boolean(action?.payload?.expired);
+    },
+    clearSessionExpired(state) {
+      state.sessionExpired = false;
     },
   },
 });
 
-export const { startBootstrap, finishBootstrap, setAuth, clearAuth } = authSlice.actions;
+export const { startBootstrap, finishBootstrap, setAuth, clearAuth, clearSessionExpired } =
+  authSlice.actions;
 export const selectAuth = state => state.auth;
 export default authSlice.reducer;

@@ -1,5 +1,9 @@
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+import { Bell, ShieldCheck, User } from 'lucide-react';
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -10,11 +14,13 @@ import {
   useToast,
 } from '../../components/index.js';
 import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
+import { selectAuth } from './authSlice.js';
 import { authApi } from './api.js';
 import { changePasswordSchema } from './schemas.js';
 
-export function ChangePasswordPage() {
+export function AccountSettingsPage() {
   const toast = useToast();
+  const { user, expiresIn } = useSelector(selectAuth);
   const [formError, setFormError] = useState(null);
 
   const {
@@ -36,11 +42,81 @@ export function ChangePasswordPage() {
     }
   };
 
+  const sessionMinutes = expiresIn > 0 ? Math.max(1, Math.round(expiresIn / 60)) : 15;
+
   return (
-    <div className="mx-auto max-w-lg">
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-ink">Account settings</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Manage your profile link, active session details, and password security.
+        </p>
+      </div>
+
       <Card>
         <CardHeader>
-          <CardTitle as="h1">Change password</CardTitle>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle>Profile &amp; session</CardTitle>
+              <CardDescription>Signed-in identity and active session window.</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              {user?.role && (
+                <Badge variant="primary" className="capitalize">
+                  {user.role}
+                </Badge>
+              )}
+              {user?.status && (
+                <Badge variant={user.status === 'approved' ? 'success' : 'warning'}>
+                  {user.status}
+                </Badge>
+              )}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-ink-muted">Name</dt>
+              <dd className="font-medium text-ink">{user?.name || 'Signed-in user'}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Email</dt>
+              <dd className="font-medium text-ink">{user?.email || 'Not available'}</dd>
+            </div>
+            {user?.organization && (
+              <div>
+                <dt className="text-ink-muted">Organization</dt>
+                <dd className="font-medium text-ink">{user.organization}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-ink-muted">Access session</dt>
+              <dd className="inline-flex items-center gap-1.5 font-medium text-ink">
+                <ShieldCheck className="h-4 w-4 text-success-600" aria-hidden="true" />
+                Active ({sessionMinutes} min token window)
+              </dd>
+            </div>
+          </dl>
+
+          <div className="flex flex-wrap gap-2 border-t border-surface-border pt-4">
+            <Link to="/profile">
+              <Button variant="outline" size="sm" leftIcon={<User className="h-4 w-4" />}>
+                Edit Profile
+              </Button>
+            </Link>
+            <Link to="/notifications">
+              <Button variant="ghost" size="sm" leftIcon={<Bell className="h-4 w-4" />}>
+                Notifications
+              </Button>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Change password</CardTitle>
           <CardDescription>Updating your password signs out other active sessions.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -84,4 +160,5 @@ export function ChangePasswordPage() {
   );
 }
 
-export default ChangePasswordPage;
+export const ChangePasswordPage = AccountSettingsPage;
+export default AccountSettingsPage;

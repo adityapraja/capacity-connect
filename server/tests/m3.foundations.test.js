@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { jest } from '@jest/globals';
 import jwt from 'jsonwebtoken';
 import { User } from '../src/modules/users/index.js';
 import { Profile, computeProfileCompleteness } from '../src/modules/profiles/index.js';
@@ -219,22 +220,45 @@ describe('M3 Phase 0 Auth Utilities, Middleware & Notification Stub', () => {
     expect(allowedErr).toBeUndefined();
   });
 
-  test('notificationService.notify and notifyMany stubs return structured payloads', async () => {
-    const single = await notificationService.notify('user-1', {
-      type: 'enrollment',
-      title: 'Enrolled',
-      message: 'Welcome to Data Analytics 101',
-    });
-    expect(single.stub).toBe(true);
-    expect(single.userId).toBe('user-1');
-    expect(single.type).toBe('enrollment');
+  test('notificationService.notify and notifyMany persist normalized payloads via Notification', async () => {
+    const u1 = oid();
+    const u2 = oid();
+    const createSpy = jest
+      .spyOn(Notification, 'create')
+      .mockImplementation(async doc => ({ toJSON: () => ({ id: oid().toString(), ...doc }) }));
+    const insertManySpy = jest
+      .spyOn(Notification, 'insertMany')
+      .mockImplementation(async docs =>
+        docs.map(doc => ({ toJSON: () => ({ id: oid().toString(), ...doc }) }))
+      );
 
-    const batch = await notificationService.notifyMany(['u1', 'u2'], {
-      type: 'system',
-      title: 'Maintenance',
-      message: 'Scheduled update',
-    });
-    expect(batch).toHaveLength(2);
-    expect(batch[1].userId).toBe('u2');
+    try {
+      const single = await notificationService.notify(u1, {
+        type: 'enrollment',
+        title: 'Enrolled',
+        message: 'Welcome to Data Analytics 101',
+      });
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          user: u1,
+          type: 'enrollment',
+          title: 'Enrolled',
+          message: 'Welcome to Data Analytics 101',
+        })
+      );
+      expect(single.type).toBe('enrollment');
+
+      const batch = await notificationService.notifyMany([u1, u1.toString(), u2], {
+        type: 'system',
+        title: 'Maintenance',
+        message: 'Scheduled update',
+      });
+      expect(insertManySpy).toHaveBeenCalledTimes(1);
+      expect(batch).toHaveLength(2);
+      expect(batch[1].user).toBe(u2.toString());
+    } finally {
+      createSpy.mockRestore();
+      insertManySpy.mockRestore();
+    }
   });
 });

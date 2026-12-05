@@ -114,7 +114,7 @@ Legend: **R** = required · **U** = unique · **I** = indexed · **—** = optio
 |---|---|---|---|
 | name | String | R | 2–100 chars |
 | email | String | R, U | lowercase, validated |
-| passwordHash | String | R | bcrypt cost 12, `select: false` |
+| passwordHash | String | R | scrypt (or bcrypt cost 12), `select: false` |
 | role | String enum | R | default `trainee` |
 | requestedRole | String enum | — | role asked at signup (`trainee`/`trainer`) |
 | status | String enum | R | default `pending` |

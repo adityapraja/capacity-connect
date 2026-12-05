@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
 import { ToastProvider } from '../components/index.js';
 import { DashboardLayout, PublicLayout } from '../layouts/index.js';
 import {
-  ChangePasswordPage,
+  AccountSettingsPage,
   ForgotPasswordPage,
   LoginPage,
   PendingApprovalPage,
@@ -21,11 +22,18 @@ import {
   startBootstrap,
 } from '../features/auth/authSlice.js';
 import { PendingApprovalsPage, UserManagementPage } from '../features/admin-users/index.js';
+import { AnnouncementsManagerPage } from '../features/announcements/index.js';
+import { AuditLogViewerPage } from '../features/audit/index.js';
+import { ProfileBuilderPage, PublicProfilePage } from '../features/profile/index.js';
+import { CompetencyMatrixPage, TrainerCompetencyPage } from '../features/competency/index.js';
 import {
   CourseCatalogPage,
   CourseDetailPage,
   CoursesManagerPage,
 } from '../features/courses/index.js';
+import { HomePage } from '../features/home/index.js';
+import { LibraryPage } from '../features/library/index.js';
+import { NotificationsPage, notificationsApi } from '../features/notifications/index.js';
 import { SubjectsManagerPage } from '../features/subjects/index.js';
 import { AssessmentList, AttemptScreen, ResultPage } from '../features/attempts/index.js';
 
@@ -41,11 +49,18 @@ const publicRoutes = [
   { path: '/certificates/verify/:code', element: <VerifyCertificatePage /> },
 ];
 
-const authProtectedRoutes = [{ path: '/change-password', element: <ChangePasswordPage /> }];
+const authProtectedRoutes = [
+  { path: '/settings', element: <AccountSettingsPage /> },
+  { path: '/change-password', element: <AccountSettingsPage /> },
+  { path: '/notifications', element: <NotificationsPage /> },
+  { path: '/library', element: <LibraryPage /> },
+  { path: '/profile', element: <ProfileBuilderPage /> },
+  { path: '/profiles/:userId', element: <PublicProfilePage /> },
+];
 
 const traineeRoutes = [
   { path: '/trainee/dashboard', element: <TraineeDashboard /> },
-  { path: '/trainee/profile', element: <ProfileBuilder /> },
+  { path: '/trainee/profile', element: <ProfileBuilderPage /> },
   { path: '/trainee/courses', element: <CourseCatalogPage /> },
   { path: '/trainee/courses/:id', element: <CourseDetailPage /> },
   { path: '/trainee/learning', element: <MyLearning /> },
@@ -58,13 +73,14 @@ const traineeRoutes = [
 
 const trainerRoutes = [
   { path: '/trainer/dashboard', element: <TrainerDashboard /> },
-  { path: '/trainer/profile', element: <TrainerProfile /> },
+  { path: '/trainer/profile', element: <ProfileBuilderPage /> },
+  { path: '/trainer/competency', element: <TrainerCompetencyPage /> },
   { path: '/trainer/questionnaires', element: <QuestionnaireList /> },
   { path: '/trainer/questionnaires/create', element: <QuestionnaireBuilder /> },
   { path: '/trainer/questionnaires/:id', element: <QuestionnaireDetail /> },
   { path: '/trainer/questionnaires/:id/participation', element: <ParticipationPage /> },
   { path: '/trainer/questionnaires/:id/performance', element: <PerformancePage /> },
-  { path: '/trainer/library', element: <LibraryManager /> },
+  { path: '/trainer/library', element: <LibraryPage /> },
 ];
 
 const adminRoutes = [
@@ -73,10 +89,10 @@ const adminRoutes = [
   { path: '/admin/users/pending', element: <PendingApprovalsPage /> },
   { path: '/admin/subjects', element: <SubjectsManagerPage /> },
   { path: '/admin/courses', element: <CoursesManagerPage /> },
-  { path: '/admin/competency', element: <CompetencyManager /> },
-  { path: '/admin/announcements', element: <AnnouncementsManager /> },
+  { path: '/admin/competency', element: <CompetencyMatrixPage /> },
+  { path: '/admin/announcements', element: <AnnouncementsManagerPage /> },
   { path: '/admin/analytics', element: <AnalyticsDashboard /> },
-  { path: '/admin/audit-logs', element: <AuditLogViewer /> },
+  { path: '/admin/audit-logs', element: <AuditLogViewerPage /> },
 ];
 
 function roleRoutes(routes, roles) {
@@ -105,7 +121,16 @@ function RootLayout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const { isAuthenticated, user } = useSelector(selectAuth);
+
+  const { data: unreadData } = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: () => notificationsApi.list({ unread: true, page: 1, limit: 1 }),
+    enabled: Boolean(isAuthenticated),
+    refetchInterval: 60000,
+  });
+  const unreadNotifications = unreadData?.meta?.unreadCount ?? unreadData?.meta?.total ?? 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -136,6 +161,7 @@ function RootLayout() {
     } catch {
       // Clear client state regardless of server logout errors.
     }
+    queryClient.removeQueries({ queryKey: ['notifications'] });
     dispatch(clearAuth());
     navigate('/login', { replace: true });
   };
@@ -153,6 +179,7 @@ function RootLayout() {
     isAuthenticated && !isPublicPath ? (
       <DashboardLayout
         user={user}
+        unreadNotifications={unreadNotifications}
         currentPath={location.pathname}
         onNavigate={href => navigate(href)}
         onLogout={handleLogout}
@@ -167,17 +194,11 @@ function RootLayout() {
 
   return <ToastProvider>{layout}</ToastProvider>;
 }
-function HomePage() {
-  return <div>HomePage</div>;
-}
 function VerifyCertificatePage() {
   return <div>VerifyCertificatePage</div>;
 }
 function TraineeDashboard() {
   return <div>TraineeDashboard</div>;
-}
-function ProfileBuilder() {
-  return <div>ProfileBuilder</div>;
 }
 function MyLearning() {
   return <div>MyLearning</div>;
@@ -191,9 +212,6 @@ function MyCertificates() {
 }
 function TrainerDashboard() {
   return <div>TrainerDashboard</div>;
-}
-function TrainerProfile() {
-  return <div>TrainerProfile</div>;
 }
 function QuestionnaireList() {
   return <div>QuestionnaireList</div>;
@@ -210,21 +228,9 @@ function ParticipationPage() {
 function PerformancePage() {
   return <div>PerformancePage</div>;
 }
-function LibraryManager() {
-  return <div>LibraryManager</div>;
-}
 function AdminDashboard() {
   return <div>AdminDashboard</div>;
 }
-function CompetencyManager() {
-  return <div>CompetencyManager</div>;
-}
-function AnnouncementsManager() {
-  return <div>AnnouncementsManager</div>;
-}
 function AnalyticsDashboard() {
   return <div>AnalyticsDashboard</div>;
-}
-function AuditLogViewer() {
-  return <div>AuditLogViewer</div>;
 }

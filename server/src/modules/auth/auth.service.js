@@ -11,7 +11,7 @@ import {
   signAccessToken,
   verifyPassword,
 } from './auth.utils.js';
-import { blacklistAccessToken } from './tokenBlacklist.js';
+import { blacklistAccessToken, setUserRevokedAfter } from './tokenBlacklist.js';
 
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
@@ -77,6 +77,8 @@ export async function register(dto) {
     phone: dto.phone,
   });
 
+  await emailService.sendWelcomeEmail({ to: user.email, name: user.name });
+
   return { id: user.id, status: user.status };
 }
 
@@ -93,12 +95,17 @@ export async function login({ email, password }, meta = {}) {
 
   const valid = await verifyPassword(password, user.passwordHash);
   if (!valid) {
-    const nextCount = (user.failedLoginCount || 0) + 1;
-    user.failedLoginCount = nextCount;
-    if (nextCount >= MAX_FAILED_LOGINS) {
-      user.lockUntil = new Date(Date.now() + LOCKOUT_MS);
+    const updated = await User.findOneAndUpdate(
+      { _id: user._id },
+      { $inc: { failedLoginCount: 1 } },
+      { new: true }
+    );
+    if (updated && updated.failedLoginCount >= MAX_FAILED_LOGINS) {
+      await User.updateOne(
+        { _id: user._id },
+        { $set: { lockUntil: new Date(Date.now() + LOCKOUT_MS) } }
+      );
     }
-    await user.save();
     throw ApiError.unauthorized('INVALID_CREDENTIALS', 'Invalid email or password.');
   }
 
@@ -225,6 +232,7 @@ export async function resetPassword({ token, password }) {
   await resetDoc.save();
 
   await RefreshToken.updateMany({ user: user._id, revokedAt: null }, { $set: { revokedAt: now } });
+  await setUserRevokedAfter(user._id);
   return { reset: true };
 }
 
@@ -239,6 +247,12 @@ export async function changePassword(userId, { currentPassword, newPassword }) {
     throw ApiError.unauthorized('INVALID_CREDENTIALS', 'Current password is incorrect.');
   }
 
+  if (currentPassword === newPassword) {
+    throw ApiError.validationError('New password must differ from current password.', [
+      { field: 'newPassword', message: 'New password must differ from current password.' },
+    ]);
+  }
+
   user.passwordHash = await hashPassword(newPassword);
   await user.save();
 
@@ -246,6 +260,7 @@ export async function changePassword(userId, { currentPassword, newPassword }) {
     { user: user._id, revokedAt: null },
     { $set: { revokedAt: new Date() } }
   );
+  await setUserRevokedAfter(user._id);
   return { changed: true };
 }
 
