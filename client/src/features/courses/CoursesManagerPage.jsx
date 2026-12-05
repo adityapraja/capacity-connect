@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   Badge,
@@ -14,6 +14,7 @@ import {
 } from '../../components/index.js';
 import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
 import { adminUsersApi } from '../admin-users/api.js';
+import { competencyApi } from '../competency/index.js';
 import { subjectsApi } from '../subjects/api.js';
 import { coursesApi } from './api.js';
 import { courseSchema } from './schemas.js';
@@ -112,6 +113,14 @@ export function CoursesManagerPage() {
   });
 
   const selectedTrainers = watch('trainers') || [];
+  const selectedSubject = watch('subject');
+
+  const { data: suggestedData, isLoading: suggestionsLoading } = useQuery({
+    queryKey: ['competency', 'match', selectedSubject],
+    queryFn: () => competencyApi.match({ subject: selectedSubject, limit: 5 }),
+    enabled: Boolean(modalMode && selectedSubject),
+  });
+  const suggestedTrainers = suggestedData?.data || [];
 
   const invalidateCourses = () => {
     queryClient.invalidateQueries({ queryKey: ['courses'] });
@@ -588,6 +597,66 @@ export function CoursesManagerPage() {
               </p>
             )}
           </div>
+
+          {selectedSubject && (
+            <div className="rounded-control border border-primary-200 bg-primary-50/40 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary-800">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Suggested Trainers for Subject</span>
+                </div>
+                <Link
+                  to="/admin/competency"
+                  className="text-xs font-medium text-primary-700 hover:underline"
+                >
+                  Full matrix
+                </Link>
+              </div>
+              {suggestionsLoading ? (
+                <p className="mt-2 text-xs text-ink-muted">Matching competent trainers…</p>
+              ) : suggestedTrainers.length === 0 ? (
+                <p className="mt-2 text-xs text-ink-muted">
+                  No competency declarations found for this subject yet.
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-1.5">
+                  {suggestedTrainers.map(item => {
+                    const isAssigned = selectedTrainers.includes(item.trainer.id);
+                    return (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-2 rounded-control border border-surface-border bg-surface px-2.5 py-1.5 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-semibold text-ink">{item.trainer.name}</span>
+                          <span className="ml-2 tabular-nums text-ink-muted">
+                            Score {Number(item.score).toFixed(2)} · Lv {item.proficiency}/5 ·{' '}
+                            {item.yearsOfExperience}y
+                          </span>
+                          {item.verified && (
+                            <span className="ml-2 font-medium text-success-700">Verified</span>
+                          )}
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={isAssigned ? 'secondary' : 'outline'}
+                          onClick={() => toggleTrainer(item.trainer.id)}
+                          aria-label={
+                            isAssigned
+                              ? `Unassign ${item.trainer.name}`
+                              : `Assign ${item.trainer.name}`
+                          }
+                        >
+                          {isAssigned ? 'Assigned' : 'Assign'}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
 
           <fieldset className="rounded-control border border-surface-border p-3">
             <legend className="px-1 text-sm font-medium text-ink">
