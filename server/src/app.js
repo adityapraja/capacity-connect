@@ -9,10 +9,14 @@ import { env } from './config/env.js';
 import logger, { morganFormat } from './utils/logger.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { authenticate } from './middlewares/auth.js';
-import { setTokenBlacklistChecker } from './middlewares/auth.middleware.js';
+import {
+  setTokenBlacklistChecker,
+  setUserRevocationChecker,
+} from './middlewares/auth.middleware.js';
 import { auditRoutes } from './modules/audit/index.js';
-import { authRoutes, isAccessTokenBlacklisted } from './modules/auth/index.js';
+import { authRoutes, isAccessTokenBlacklisted, isUserTokenRevoked } from './modules/auth/index.js';
 import { courseRoutes } from './modules/courses/index.js';
+import { profileRoutes } from './modules/profiles/index.js';
 import { subjectRoutes } from './modules/subjects/index.js';
 import { adminUsersRoutes } from './modules/users/index.js';
 import { ApiError } from './utils/ApiError.js';
@@ -20,8 +24,10 @@ import { enrollmentRoutes } from './modules/enrollments/index.js';
 import { questionnaireRoutes, questionRoutes } from './modules/questionnaires/index.js';
 
 setTokenBlacklistChecker(isAccessTokenBlacklisted);
+setUserRevocationChecker(isUserTokenRevoked);
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
@@ -53,6 +59,7 @@ app.get('/ready', (req, res) => {
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin/users', adminUsersRoutes);
+app.use('/api/v1/profiles', profileRoutes);
 app.use('/api/v1/admin/audit-logs', auditRoutes);
 app.use('/api/v1/subjects', subjectRoutes);
 app.use('/api/v1/courses', courseRoutes);

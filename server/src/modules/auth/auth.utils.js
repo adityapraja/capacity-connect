@@ -2,8 +2,11 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-const BCRYPT_ROUNDS = 12;
 const DEV_FALLBACK_ACCESS_SECRET = 'dev-only-access-secret-change-in-production';
+const SCRYPT_N = 16384;
+const SCRYPT_R = 8;
+const SCRYPT_P = 1;
+const SCRYPT_KEYLEN = 64;
 
 function resolveAccessSecret(explicitSecret) {
   if (explicitSecret) return explicitSecret;
@@ -14,16 +17,59 @@ function resolveAccessSecret(explicitSecret) {
   return DEV_FALLBACK_ACCESS_SECRET;
 }
 
-export async function hashPassword(plainPassword, rounds = BCRYPT_ROUNDS) {
+function scryptAsync(password, salt, N, r, p) {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(
+      password,
+      salt,
+      SCRYPT_KEYLEN,
+      { N, r, p, maxmem: 64 * 1024 * 1024 },
+      (err, dk) => {
+        if (err) reject(err);
+        else resolve(dk);
+      }
+    );
+  });
+}
+
+export function isPasswordHashed(value) {
+  if (!value || typeof value !== 'string') return false;
+  return /^\$2[aby]\$\d{2}\$/.test(value) || /^\$scrypt\$\d+\$\d+\$\d+\$/.test(value);
+}
+
+/**
+ * Hashes password via Node's native OpenSSL scrypt (libuv threadpool, non-blocking).
+ */
+export async function hashPassword(plainPassword) {
   if (!plainPassword || typeof plainPassword !== 'string') {
     throw new Error('Password must be a non-empty string');
   }
-  return bcrypt.hash(plainPassword, rounds);
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = await scryptAsync(plainPassword, salt, SCRYPT_N, SCRYPT_R, SCRYPT_P);
+  return `$scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt}$${derived.toString('hex')}`;
 }
 
-export async function verifyPassword(plainPassword, passwordHash) {
-  if (!plainPassword || !passwordHash) return false;
-  return bcrypt.compare(plainPassword, passwordHash);
+/**
+ * Verifies scrypt ($scrypt$) and legacy bcrypt ($2a$/$2b$/$2y$) hashes.
+ */
+export async function verifyPassword(plainPassword, storedHash) {
+  if (!plainPassword || !storedHash) return false;
+  if (storedHash.startsWith('$scrypt$')) {
+    const parts = storedHash.split('$');
+    if (parts.length !== 7) return false;
+    const [, , nStr, rStr, pStr, salt, expectedHex] = parts;
+    const derived = await scryptAsync(
+      plainPassword,
+      salt,
+      Number(nStr),
+      Number(rStr),
+      Number(pStr)
+    );
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  }
+  return bcrypt.compare(plainPassword, storedHash);
 }
 
 export function hashToken(rawToken) {
@@ -47,6 +93,7 @@ export function signAccessToken(
     role: user.role,
     status: user.status,
     jti,
+    iatMs: Date.now(),
   };
   const token = jwt.sign(payload, resolveAccessSecret(secret), {
     expiresIn,

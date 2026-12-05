@@ -1,29 +1,63 @@
+import crypto from 'node:crypto';
+import { ApiError } from '../../utils/ApiError.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { authService } from './auth.service.js';
+import { generateOpaqueToken } from './auth.utils.js';
 
 const REFRESH_COOKIE_NAME = 'refreshToken';
+const CSRF_COOKIE_NAME = 'cc_csrf';
 const REFRESH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-function getCookieOptions() {
+function getCookieBaseOptions() {
   const isProd = process.env.NODE_ENV === 'production';
   return {
-    httpOnly: true,
     secure: isProd,
-    sameSite: 'strict',
-    path: '/api/v1/auth',
+    sameSite: 'lax',
     ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
   };
 }
 
-function setRefreshCookie(res, token) {
-  res.cookie(REFRESH_COOKIE_NAME, token, {
-    ...getCookieOptions(),
+function getRefreshCookieOptions() {
+  return {
+    ...getCookieBaseOptions(),
+    httpOnly: true,
+    path: '/api/v1/auth',
+  };
+}
+
+function getCsrfCookieOptions() {
+  return {
+    ...getCookieBaseOptions(),
+    httpOnly: false,
+    path: '/',
+  };
+}
+
+function setSessionCookies(res, refreshToken) {
+  const csrfToken = generateOpaqueToken(16);
+  res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
+    ...getRefreshCookieOptions(),
+    maxAge: REFRESH_MAX_AGE_MS,
+  });
+  res.cookie(CSRF_COOKIE_NAME, csrfToken, {
+    ...getCsrfCookieOptions(),
     maxAge: REFRESH_MAX_AGE_MS,
   });
 }
 
-function clearRefreshCookie(res) {
-  res.clearCookie(REFRESH_COOKIE_NAME, getCookieOptions());
+function clearSessionCookies(res) {
+  res.clearCookie(REFRESH_COOKIE_NAME, getRefreshCookieOptions());
+  res.clearCookie(CSRF_COOKIE_NAME, getCsrfCookieOptions());
+}
+
+function verifyCsrfToken(req) {
+  const cookieToken = req.cookies?.[CSRF_COOKIE_NAME];
+  const headerToken = req.get('x-csrf-token');
+  if (!cookieToken || !headerToken) return false;
+  const a = Buffer.from(String(cookieToken));
+  const b = Buffer.from(String(headerToken));
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 export async function register(req, res) {
@@ -36,7 +70,7 @@ export async function login(req, res) {
     userAgent: req.get('user-agent'),
     ip: req.ip,
   });
-  setRefreshCookie(res, result.refreshToken);
+  setSessionCookies(res, result.refreshToken);
   return ApiResponse.ok(res, {
     accessToken: result.accessToken,
     expiresIn: result.expiresIn,
@@ -45,19 +79,24 @@ export async function login(req, res) {
 }
 
 export async function refresh(req, res) {
+  if (!verifyCsrfToken(req)) {
+    clearSessionCookies(res);
+    throw ApiError.forbidden('FORBIDDEN', 'Invalid or missing CSRF token.');
+  }
+
   try {
     const result = await authService.refresh(req.cookies?.[REFRESH_COOKIE_NAME], {
       userAgent: req.get('user-agent'),
       ip: req.ip,
     });
-    setRefreshCookie(res, result.refreshToken);
+    setSessionCookies(res, result.refreshToken);
     return ApiResponse.ok(res, {
       accessToken: result.accessToken,
       expiresIn: result.expiresIn,
       user: result.user,
     });
   } catch (err) {
-    clearRefreshCookie(res);
+    clearSessionCookies(res);
     throw err;
   }
 }
@@ -67,7 +106,7 @@ export async function logout(req, res) {
     rawRefreshToken: req.cookies?.[REFRESH_COOKIE_NAME],
     jti: req.user?.jti,
   });
-  clearRefreshCookie(res);
+  clearSessionCookies(res);
   return ApiResponse.ok(res, data, 'Logged out successfully.');
 }
 
@@ -78,13 +117,13 @@ export async function forgotPassword(req, res) {
 
 export async function resetPassword(req, res) {
   const data = await authService.resetPassword(req.body);
-  clearRefreshCookie(res);
+  clearSessionCookies(res);
   return ApiResponse.ok(res, data, 'Password has been reset successfully.');
 }
 
 export async function changePassword(req, res) {
   const data = await authService.changePassword(req.user.id, req.body);
-  clearRefreshCookie(res);
+  clearSessionCookies(res);
   return ApiResponse.ok(res, data, 'Password changed successfully.');
 }
 

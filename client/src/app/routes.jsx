@@ -21,6 +21,7 @@ import {
   startBootstrap,
 } from '../features/auth/authSlice.js';
 import { PendingApprovalsPage, UserManagementPage } from '../features/admin-users/index.js';
+import { ProfileBuilderPage, PublicProfilePage } from '../features/profile/index.js';
 import {
   CourseCatalogPage,
   CourseDetailPage,
@@ -40,11 +41,15 @@ const publicRoutes = [
   { path: '/certificates/verify/:code', element: <VerifyCertificatePage /> },
 ];
 
-const authProtectedRoutes = [{ path: '/change-password', element: <ChangePasswordPage /> }];
+const authProtectedRoutes = [
+  { path: '/change-password', element: <ChangePasswordPage /> },
+  { path: '/profile', element: <ProfileBuilderPage /> },
+  { path: '/profiles/:userId', element: <PublicProfilePage /> },
+];
 
 const traineeRoutes = [
   { path: '/trainee/dashboard', element: <TraineeDashboard /> },
-  { path: '/trainee/profile', element: <ProfileBuilder /> },
+  { path: '/trainee/profile', element: <ProfileBuilderPage /> },
   { path: '/trainee/courses', element: <CourseCatalogPage /> },
   { path: '/trainee/courses/:id', element: <CourseDetailPage /> },
   { path: '/trainee/learning', element: <MyLearning /> },
@@ -57,7 +62,7 @@ const traineeRoutes = [
 
 const trainerRoutes = [
   { path: '/trainer/dashboard', element: <TrainerDashboard /> },
-  { path: '/trainer/profile', element: <TrainerProfile /> },
+  { path: '/trainer/profile', element: <ProfileBuilderPage /> },
   { path: '/trainer/questionnaires', element: <QuestionnaireList /> },
   { path: '/trainer/questionnaires/create', element: <QuestionnaireBuilder /> },
   { path: '/trainer/questionnaires/:id', element: <QuestionnaireDetail /> },
@@ -175,9 +180,6 @@ function VerifyCertificatePage() {
 function TraineeDashboard() {
   return <div>TraineeDashboard</div>;
 }
-function ProfileBuilder() {
-  return <div>ProfileBuilder</div>;
-}
 function MyLearning() {
   return <div>MyLearning</div>;
 }
@@ -198,9 +200,6 @@ function MyCertificates() {
 }
 function TrainerDashboard() {
   return <div>TrainerDashboard</div>;
-}
-function TrainerProfile() {
-  return <div>TrainerProfile</div>;
 }
 function QuestionnaireList() {
   return <div>QuestionnaireList</div>;
