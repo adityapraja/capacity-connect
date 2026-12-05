@@ -23,6 +23,7 @@ export const libraryItemSchema = z
     sourceMode: z.enum(['upload', 'external']).default('upload'),
     externalUrl: z.string().trim().optional().default(''),
     tagsText: z.string().trim().max(400).optional().default(''),
+    isFeatured: z.boolean().optional().default(false),
   })
   .superRefine((data, ctx) => {
     if (data.sourceMode === 'external' || data.type === 'link') {

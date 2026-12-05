@@ -1,3 +1,4 @@
+import { announcementService } from '../modules/announcements/index.js';
 import { createWorker } from './queue.js';
 
 export const notificationJobs = {
@@ -6,8 +7,7 @@ export const notificationJobs = {
     return { stub: true };
   },
   publishAnnouncements: async _job => {
-    // Phase 3: publish scheduled announcements, expire old
-    return { stub: true };
+    return announcementService.publishDueAnnouncements();
   },
 };
 

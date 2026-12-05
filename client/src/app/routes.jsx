@@ -21,6 +21,8 @@ import {
   startBootstrap,
 } from '../features/auth/authSlice.js';
 import { PendingApprovalsPage, UserManagementPage } from '../features/admin-users/index.js';
+import { AnnouncementsManagerPage } from '../features/announcements/index.js';
+import { AuditLogViewerPage } from '../features/audit/index.js';
 import { ProfileBuilderPage, PublicProfilePage } from '../features/profile/index.js';
 import { CompetencyMatrixPage, TrainerCompetencyPage } from '../features/competency/index.js';
 import {
@@ -28,6 +30,7 @@ import {
   CourseDetailPage,
   CoursesManagerPage,
 } from '../features/courses/index.js';
+import { HomePage } from '../features/home/index.js';
 import { LibraryPage } from '../features/library/index.js';
 import { SubjectsManagerPage } from '../features/subjects/index.js';
 
@@ -82,9 +85,9 @@ const adminRoutes = [
   { path: '/admin/subjects', element: <SubjectsManagerPage /> },
   { path: '/admin/courses', element: <CoursesManagerPage /> },
   { path: '/admin/competency', element: <CompetencyMatrixPage /> },
-  { path: '/admin/announcements', element: <AnnouncementsManager /> },
+  { path: '/admin/announcements', element: <AnnouncementsManagerPage /> },
   { path: '/admin/analytics', element: <AnalyticsDashboard /> },
-  { path: '/admin/audit-logs', element: <AuditLogViewer /> },
+  { path: '/admin/audit-logs', element: <AuditLogViewerPage /> },
 ];
 
 function roleRoutes(routes, roles) {
@@ -175,9 +178,6 @@ function RootLayout() {
 
   return <ToastProvider>{layout}</ToastProvider>;
 }
-function HomePage() {
-  return <div>HomePage</div>;
-}
 function VerifyCertificatePage() {
   return <div>VerifyCertificatePage</div>;
 }
@@ -223,12 +223,6 @@ function PerformancePage() {
 function AdminDashboard() {
   return <div>AdminDashboard</div>;
 }
-function AnnouncementsManager() {
-  return <div>AnnouncementsManager</div>;
-}
 function AnalyticsDashboard() {
   return <div>AnalyticsDashboard</div>;
-}
-function AuditLogViewer() {
-  return <div>AuditLogViewer</div>;
 }

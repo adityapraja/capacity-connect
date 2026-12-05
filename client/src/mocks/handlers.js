@@ -76,6 +76,13 @@ function scoreCompetency(record) {
   return Number(raw.toFixed(3));
 }
 
+function isAnnouncementActive(item, now = new Date()) {
+  if (!item.isPublished) return false;
+  if (item.publishAt && new Date(item.publishAt) > now) return false;
+  if (item.expiresAt && new Date(item.expiresAt) <= now) return false;
+  return true;
+}
+
 function profileSubresourceHandlers(section) {
   const base = `${API_BASE}/profiles/me/${section}`;
   return [
@@ -278,6 +285,24 @@ export const handlers = [
     if (!user) return fail(404, 'NOT_FOUND', 'User not found');
     user.isDeleted = true;
     return ok({ deleted: true }, 'User deleted successfully');
+  }),
+
+  // Audit Logs (§28)
+  http.get(`${API_BASE}/admin/audit-logs`, ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const action = url.searchParams.get('action')?.toLowerCase();
+    const entityType = url.searchParams.get('entityType');
+    const from = url.searchParams.get('from');
+    const to = url.searchParams.get('to');
+
+    let items = [...mockDb.auditLogs];
+    if (action) items = items.filter(l => l.action.toLowerCase().includes(action));
+    if (entityType) items = items.filter(l => l.entityType === entityType);
+    if (from) items = items.filter(l => new Date(l.createdAt) >= new Date(from));
+    if (to) items = items.filter(l => new Date(l.createdAt) <= new Date(to));
+    return paginated(items, page, limit);
   }),
 
   // Subjects (§16)
@@ -501,6 +526,30 @@ export const handlers = [
   }),
 
   // Library Items (§22)
+  http.get(`${API_BASE}/library-items/mine`, ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const type = url.searchParams.get('type');
+    const subject = url.searchParams.get('subject');
+    const q = url.searchParams.get('q')?.toLowerCase();
+
+    let items = mockDb.libraryItems.filter(
+      i => (i.uploadedBy?.id || i.uploadedBy) === '665f00000000000000000003'
+    );
+    if (type) items = items.filter(i => i.type === type);
+    if (subject) items = items.filter(i => (i.subject?.id || i.subject) === subject);
+    if (q) {
+      items = items.filter(
+        i =>
+          i.title.toLowerCase().includes(q) ||
+          (i.description || '').toLowerCase().includes(q) ||
+          (i.tags || []).some(t => t.toLowerCase().includes(q))
+      );
+    }
+    return paginated(items, page, limit);
+  }),
+
   http.get(`${API_BASE}/library-items`, ({ request }) => {
     const url = new URL(request.url);
     const page = Number(url.searchParams.get('page') || 1);
@@ -523,6 +572,47 @@ export const handlers = [
     return paginated(items, page, limit);
   }),
 
+  http.get(`${API_BASE}/library-items/:id/download`, ({ params }) => {
+    const item = mockDb.libraryItems.find(i => i.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Library item not found.');
+    item.downloads = (item.downloads || 0) + 1;
+    return ok({
+      stub: Boolean(item.file),
+      external: Boolean(item.externalUrl),
+      url:
+        item.externalUrl ||
+        `https://storage.local.stub/download/${encodeURIComponent(item.file?.key || 'file')}`,
+      downloads: item.downloads,
+      expiresIn: 300,
+    });
+  }),
+
+  http.post(`${API_BASE}/library-items/:id/complete`, ({ params }) => {
+    const item = mockDb.libraryItems.find(i => i.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Library item not found.');
+    const courseId = item.course?.id || item.course;
+    const enrollment = mockDb.enrollments.find(e => (e.course?.id || e.course) === courseId);
+    if (enrollment && !enrollment.completedResources.includes(item.id)) {
+      enrollment.completedResources.push(item.id);
+    }
+    return ok(
+      {
+        completed: true,
+        itemId: item.id,
+        enrollmentId: enrollment?.id || 'enr-1',
+        completedResources: enrollment?.completedResources || [item.id],
+      },
+      'Resource marked as complete'
+    );
+  }),
+
+  http.get(`${API_BASE}/library-items/:id`, ({ params }) => {
+    const item = mockDb.libraryItems.find(i => i.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Library item not found.');
+    item.views = (item.views || 0) + 1;
+    return ok(item);
+  }),
+
   http.post(`${API_BASE}/library-items`, async ({ request }) => {
     const body = await request.json();
     const subject = mockDb.subjects.find(s => s.id === body.subject) || mockDb.subjects[0];
@@ -541,9 +631,111 @@ export const handlers = [
       },
       views: 0,
       downloads: 0,
+      isFeatured: Boolean(body.isFeatured),
     };
     mockDb.libraryItems.unshift(created);
     return ok(created, 'Library item created successfully', 201);
+  }),
+
+  http.patch(`${API_BASE}/library-items/:id`, async ({ params, request }) => {
+    const body = await request.json();
+    const item = mockDb.libraryItems.find(i => i.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Library item not found.');
+    const subject = body.subject
+      ? mockDb.subjects.find(s => s.id === body.subject) || item.subject
+      : item.subject;
+    const course =
+      body.course === null
+        ? null
+        : body.course
+          ? mockDb.courses.find(c => c.id === body.course) || item.course
+          : item.course;
+    Object.assign(item, body, { subject, course });
+    return ok(item, 'Library item updated successfully');
+  }),
+
+  http.delete(`${API_BASE}/library-items/:id`, ({ params }) => {
+    const idx = mockDb.libraryItems.findIndex(i => i.id === params.id);
+    if (idx === -1) return fail(404, 'NOT_FOUND', 'Library item not found.');
+    mockDb.libraryItems.splice(idx, 1);
+    return ok({ deleted: true, id: params.id }, 'Library item deleted successfully');
+  }),
+
+  // Announcements & Home (§25)
+  http.get(`${API_BASE}/home`, () => {
+    const now = new Date();
+    const active = mockDb.announcements.filter(a => isAnnouncementActive(a, now));
+    return ok({
+      pinnedAnnouncements: active.filter(a => a.pinned),
+      announcements: active,
+      achievements: active.filter(a => a.type === 'achievement'),
+      newContent: active.filter(a => a.type === 'new_content'),
+      featuredCourses: mockDb.courses.filter(c => !c.isDeleted && c.status === 'published'),
+      stats: {
+        courses: mockDb.courses.filter(c => !c.isDeleted && c.status === 'published').length,
+        subjects: mockDb.subjects.filter(s => s.isActive).length,
+        trainers: mockDb.users.filter(u => u.role === 'trainer' && u.status === 'approved').length,
+        learners: 820,
+        enrollments: 3120,
+        certificates: 540,
+        resources: mockDb.libraryItems.length,
+      },
+    });
+  }),
+
+  http.get(`${API_BASE}/announcements`, ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const includeScheduled = url.searchParams.get('includeScheduled') === 'true';
+    const type = url.searchParams.get('type');
+    const q = url.searchParams.get('q')?.toLowerCase();
+    const now = new Date();
+
+    let items = [...mockDb.announcements];
+    if (!includeScheduled) items = items.filter(a => isAnnouncementActive(a, now));
+    if (type) items = items.filter(a => a.type === type);
+    if (q) {
+      items = items.filter(
+        a => a.title.toLowerCase().includes(q) || (a.body || '').toLowerCase().includes(q)
+      );
+    }
+    return paginated(items, page, limit);
+  }),
+
+  http.get(`${API_BASE}/announcements/:id`, ({ params }) => {
+    const item = mockDb.announcements.find(a => a.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Announcement not found.');
+    return ok(item);
+  }),
+
+  http.post(`${API_BASE}/announcements`, async ({ request }) => {
+    const body = await request.json();
+    const created = {
+      id: `665b0000000000000000${Date.now().toString().slice(-4)}`,
+      ...body,
+      publishAt: body.publishAt || new Date().toISOString(),
+      expiresAt: body.expiresAt || null,
+      isPublished: body.isPublished !== false,
+      publishedBy: mockDb.users[0],
+    };
+    mockDb.announcements.unshift(created);
+    return ok(created, 'Announcement created successfully', 201);
+  }),
+
+  http.patch(`${API_BASE}/announcements/:id`, async ({ params, request }) => {
+    const body = await request.json();
+    const item = mockDb.announcements.find(a => a.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Announcement not found.');
+    Object.assign(item, body);
+    return ok(item, 'Announcement updated successfully');
+  }),
+
+  http.delete(`${API_BASE}/announcements/:id`, ({ params }) => {
+    const idx = mockDb.announcements.findIndex(a => a.id === params.id);
+    if (idx === -1) return fail(404, 'NOT_FOUND', 'Announcement not found.');
+    mockDb.announcements.splice(idx, 1);
+    return ok({ deleted: true, id: params.id }, 'Announcement deleted successfully');
   }),
 
   // Notifications (§26)
@@ -707,14 +899,23 @@ export const handlers = [
 
   http.get(`${API_BASE}/enrollments/me`, async () => {
     await delay(50);
-    return ok([
-      {
-        id: 'enr-1',
-        course: { id: 'course-1', title: 'Course 1' },
-        status: 'enrolled',
-        progressPercent: 30,
-      },
-    ]);
+    return ok(mockDb.enrollments);
+  }),
+
+  http.patch(`${API_BASE}/enrollments/:id/progress`, async ({ params, request }) => {
+    const body = await request.json();
+    const enrollment = mockDb.enrollments.find(e => e.id === params.id);
+    if (!enrollment) return fail(404, 'NOT_FOUND', 'Enrollment not found');
+    if (body.progressPercent !== undefined) {
+      enrollment.progressPercent = body.progressPercent;
+    }
+    if (
+      body.completedResourceId &&
+      !enrollment.completedResources.includes(body.completedResourceId)
+    ) {
+      enrollment.completedResources.push(body.completedResourceId);
+    }
+    return ok(enrollment);
   }),
 
   http.post(`${API_BASE}/courses/:courseId/enrollments`, async () => {
