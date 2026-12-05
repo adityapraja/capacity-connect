@@ -18,11 +18,16 @@ import { adminUsersRoutes } from './modules/users/index.js';
 import { ApiError } from './utils/ApiError.js';
 import { enrollmentRoutes } from './modules/enrollments/index.js';
 import { questionnaireRoutes, questionRoutes } from './modules/questionnaires/index.js';
+import { attemptRoutes } from './modules/attempts/index.js';
+import { initSentry, SentryRequestHandler, SentryErrorHandler } from './config/sentry.js';
 
 setTokenBlacklistChecker(isAccessTokenBlacklisted);
 
+initSentry();
+
 const app = express();
 
+app.use(SentryRequestHandler);
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
@@ -59,10 +64,12 @@ app.use('/api/v1/courses', courseRoutes);
 app.use('/api/v1', enrollmentRoutes);
 app.use('/api/v1/questionnaires', questionnaireRoutes);
 app.use('/api/v1/questionnaires/:id/questions', questionRoutes);
+app.use('/api/v1', attemptRoutes);
 app.use('/api/v1', authenticate, (req, res, next) => {
   next(ApiError.notFound('Route not found'));
 });
 
+app.use(SentryErrorHandler);
 app.use(errorHandler);
 
 export default app;

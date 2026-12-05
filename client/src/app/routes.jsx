@@ -27,6 +27,7 @@ import {
   CoursesManagerPage,
 } from '../features/courses/index.js';
 import { SubjectsManagerPage } from '../features/subjects/index.js';
+import { AssessmentList, AttemptScreen, ResultPage } from '../features/attempts/index.js';
 
 const publicRoutes = [
   { path: '/', element: <HomePage /> },
@@ -181,15 +182,7 @@ function ProfileBuilder() {
 function MyLearning() {
   return <div>MyLearning</div>;
 }
-function AssessmentList() {
-  return <div>AssessmentList</div>;
-}
-function AttemptScreen() {
-  return <div>AttemptScreen</div>;
-}
-function ResultPage() {
-  return <div>ResultPage</div>;
-}
+
 function FeedbackPage() {
   return <div>FeedbackPage</div>;
 }
