@@ -181,6 +181,24 @@ export const handlers = [
     ok({ changed: true }, 'Password changed successfully.')
   ),
 
+  http.post(`${API_BASE}/auth/verify-email`, async ({ request }) => {
+    const body = await request.json();
+    if (!body?.token || body.token === 'invalid-token') {
+      return fail(400, 'BAD_REQUEST', 'Invalid or expired email verification token.');
+    }
+    if (mockSessionUser) {
+      mockSessionUser = { ...mockSessionUser, emailVerified: true };
+    }
+    return ok({ emailVerified: true }, 'Email address verified successfully.');
+  }),
+
+  http.post(`${API_BASE}/auth/resend-verification`, () => {
+    if (mockSessionUser?.emailVerified) {
+      return ok({ alreadyVerified: true, sent: false }, 'Email is already verified.');
+    }
+    return ok({ sent: true }, 'Verification link sent.');
+  }),
+
   http.get(`${API_BASE}/auth/me`, () => ok(mockDb.users[1])),
 
   // Profiles (§14)

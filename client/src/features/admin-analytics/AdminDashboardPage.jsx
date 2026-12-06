@@ -237,7 +237,7 @@ export function AdminDashboardPage() {
           <SkeletonCard />
         </div>
       ) : overviewQuery.isError ? (
-        <Card>
+        <Card role="alert">
           <CardContent className="flex items-center justify-between p-4 text-sm text-danger-700">
             <span>Failed to load analytics overview.</span>
             <Button size="sm" variant="outline" onClick={() => overviewQuery.refetch()}>

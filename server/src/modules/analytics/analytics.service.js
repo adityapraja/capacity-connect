@@ -155,10 +155,19 @@ export function getAssessmentStats(query = {}) {
       const pipeline = [
         { $match: match },
         {
+          $group: {
+            _id: '$course',
+            attempts: { $sum: 1 },
+            avgScore: { $avg: { $ifNull: ['$percentage', 0] } },
+            passedCount: { $sum: { $cond: [{ $eq: ['$passed', true] }, 1, 0] } },
+          },
+        },
+        {
           $lookup: {
             from: 'courses',
-            localField: 'course',
+            localField: '_id',
             foreignField: '_id',
+            pipeline: [{ $project: { title: 1, subject: 1 } }],
             as: 'courseDoc',
           },
         },
@@ -177,28 +186,17 @@ export function getAssessmentStats(query = {}) {
             from: 'subjects',
             localField: 'courseDoc.subject',
             foreignField: '_id',
+            pipeline: [{ $project: { name: 1 } }],
             as: 'subjectDoc',
           },
         },
         { $unwind: { path: '$subjectDoc', preserveNullAndEmptyArrays: true } },
-        {
-          $group: {
-            _id: {
-              courseId: '$course',
-              subjectName: { $ifNull: ['$subjectDoc.name', 'Unassigned'] },
-              courseTitle: { $ifNull: ['$courseDoc.title', 'Unknown Course'] },
-            },
-            attempts: { $sum: 1 },
-            avgScore: { $avg: { $ifNull: ['$percentage', 0] } },
-            passedCount: { $sum: { $cond: [{ $eq: ['$passed', true] }, 1, 0] } },
-          },
-        },
         { $sort: { attempts: -1 } },
         {
           $project: {
             _id: 0,
-            subject: '$_id.subjectName',
-            course: '$_id.courseTitle',
+            subject: { $ifNull: ['$subjectDoc.name', 'Unassigned'] },
+            course: { $ifNull: ['$courseDoc.title', 'Unknown Course'] },
             attempts: 1,
             avgScore: { $round: ['$avgScore', 1] },
             passRate: {

@@ -1,5 +1,6 @@
 export { RefreshToken } from './refreshToken.model.js';
 export { PasswordResetToken } from './passwordResetToken.model.js';
+export { EmailVerificationToken } from './emailVerificationToken.model.js';
 export { authService } from './auth.service.js';
 export { default as authRoutes } from './auth.routes.js';
 export {

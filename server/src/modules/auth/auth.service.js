@@ -4,6 +4,7 @@ import { User } from '../users/index.js';
 import { emailService } from '../notifications/index.js';
 import { RefreshToken } from './refreshToken.model.js';
 import { PasswordResetToken } from './passwordResetToken.model.js';
+import { EmailVerificationToken } from './emailVerificationToken.model.js';
 import {
   generateOpaqueToken,
   hashPassword,
@@ -17,6 +18,7 @@ const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RESET_TTL_MS = 30 * 60 * 1000;
+const VERIFY_EMAIL_TTL_MS = 24 * 60 * 60 * 1000;
 const ACCESS_EXPIRES_IN_SEC = 900;
 
 const STATUS_ERROR_MAP = {
@@ -78,6 +80,17 @@ export async function register(dto) {
   });
 
   await emailService.sendWelcomeEmail({ to: user.email, name: user.name });
+  const rawVerificationToken = generateOpaqueToken(32);
+  await EmailVerificationToken.create({
+    user: user._id,
+    tokenHash: hashToken(rawVerificationToken),
+    expiresAt: new Date(Date.now() + VERIFY_EMAIL_TTL_MS),
+  });
+  await emailService.sendEmailVerificationEmail({
+    to: user.email,
+    name: user.name,
+    verificationToken: rawVerificationToken,
+  });
 
   return { id: user.id, status: user.status };
 }
@@ -291,6 +304,62 @@ export async function getMe(userId) {
   return user.toJSON();
 }
 
+export async function verifyEmail({ token }) {
+  const now = new Date();
+  const verificationDoc = await EmailVerificationToken.findOne({
+    tokenHash: hashToken(token),
+    usedAt: null,
+    expiresAt: { $gt: now },
+  });
+
+  if (!verificationDoc) {
+    throw ApiError.badRequest('Invalid or expired email verification token.');
+  }
+
+  const user = await User.findById(verificationDoc.user);
+  if (!user) {
+    throw ApiError.notFound('User not found.');
+  }
+
+  user.emailVerified = true;
+  await user.save();
+
+  verificationDoc.usedAt = now;
+  await verificationDoc.save();
+
+  return { emailVerified: true };
+}
+
+export async function resendVerification(userId) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw ApiError.notFound('User not found.');
+  }
+  if (user.emailVerified) {
+    return { alreadyVerified: true, sent: false };
+  }
+
+  const now = new Date();
+  await EmailVerificationToken.updateMany(
+    { user: user._id, usedAt: null },
+    { $set: { usedAt: now } }
+  );
+
+  const rawToken = generateOpaqueToken(32);
+  await EmailVerificationToken.create({
+    user: user._id,
+    tokenHash: hashToken(rawToken),
+    expiresAt: new Date(Date.now() + VERIFY_EMAIL_TTL_MS),
+  });
+  await emailService.sendEmailVerificationEmail({
+    to: user.email,
+    name: user.name,
+    verificationToken: rawToken,
+  });
+
+  return { sent: true };
+}
+
 export const authService = {
   register,
   login,
@@ -299,6 +368,8 @@ export const authService = {
   forgotPassword,
   resetPassword,
   changePassword,
+  verifyEmail,
+  resendVerification,
   getMe,
 };
 

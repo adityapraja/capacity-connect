@@ -23,6 +23,7 @@ export function AccountSettingsPage() {
   const toast = useToast();
   const { user, expiresIn } = useSelector(selectAuth);
   const [formError, setFormError] = useState(null);
+  const [resendingVerification, setResendingVerification] = useState(false);
 
   const {
     register,
@@ -42,6 +43,18 @@ export function AccountSettingsPage() {
       toast.success('Password updated', 'Your password has been changed.');
     } catch (err) {
       setFormError(applyServerValidationErrors(err, setError));
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setResendingVerification(true);
+    try {
+      const res = await authApi.resendVerification();
+      toast.info(res?.data?.alreadyVerified ? 'Already verified' : 'Verification link sent');
+    } catch (err) {
+      toast.error(err?.response?.data?.error?.message || 'Could not resend verification link.');
+    } finally {
+      setResendingVerification(false);
     }
   };
 
@@ -74,6 +87,9 @@ export function AccountSettingsPage() {
                   {user.status}
                 </Badge>
               )}
+              <Badge variant={user?.emailVerified ? 'success' : 'warning'}>
+                {user?.emailVerified ? 'Email verified' : 'Email unverified'}
+              </Badge>
             </div>
           </div>
         </CardHeader>
@@ -113,6 +129,16 @@ export function AccountSettingsPage() {
                 Notifications
               </Button>
             </Link>
+            {!user?.emailVerified && (
+              <Button
+                variant="outline"
+                size="sm"
+                loading={resendingVerification}
+                onClick={handleResendVerification}
+              >
+                Resend verification email
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

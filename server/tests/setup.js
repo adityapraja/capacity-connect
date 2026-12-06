@@ -37,6 +37,7 @@ const COLLECTIONS_TO_CLEAN = [
   'notifications',
   'refresh_tokens',
   'password_reset_tokens',
+  'email_verification_tokens',
   'profiles',
   'users',
 ];

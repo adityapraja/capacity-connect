@@ -12,6 +12,7 @@ import {
   PendingApprovalPage,
   ResetPasswordPage,
   SignupPage,
+  VerifyEmailPage,
   authApi,
 } from '../features/auth/index.js';
 import {
@@ -48,6 +49,7 @@ const publicRoutes = [
   { path: '/pending-approval', element: <PendingApprovalPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
+  { path: '/verify-email', element: <VerifyEmailPage /> },
   { path: '/certificates/verify/:code', element: <VerifyCertificatePage /> },
 ];
 
@@ -177,6 +179,7 @@ function RootLayout() {
     location.pathname === '/pending-approval' ||
     location.pathname === '/forgot-password' ||
     location.pathname === '/reset-password' ||
+    location.pathname === '/verify-email' ||
     location.pathname.startsWith('/certificates/verify');
 
   const layout =

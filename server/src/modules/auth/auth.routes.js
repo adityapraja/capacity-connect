@@ -11,6 +11,7 @@ import {
   loginSchema,
   registerSchema,
   resetPasswordSchema,
+  verifyEmailSchema,
 } from './auth.validation.js';
 
 const authRateLimiter = rateLimit({
@@ -52,6 +53,18 @@ router.patch(
   authenticate,
   validate(changePasswordSchema),
   asyncHandler(authController.changePassword)
+);
+router.post(
+  '/verify-email',
+  authRateLimiter,
+  validate(verifyEmailSchema),
+  asyncHandler(authController.verifyEmail)
+);
+router.post(
+  '/resend-verification',
+  authenticate,
+  authRateLimiter,
+  asyncHandler(authController.resendVerification)
 );
 router.get('/me', authenticate, asyncHandler(authController.me));
 

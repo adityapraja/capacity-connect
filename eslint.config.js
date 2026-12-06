@@ -11,6 +11,8 @@ export default [
       '**/dist/**',
       '**/build/**',
       '**/coverage/**',
+      'playwright-report/**',
+      'test-results/**',
       '.agents/**',
       'skills/**',
       'docs/**',
@@ -33,7 +35,13 @@ export default [
     },
   },
   {
-    files: ['server/**/*.js', 'commitlint.config.js', 'eslint.config.js'],
+    files: [
+      'server/**/*.js',
+      'commitlint.config.js',
+      'eslint.config.js',
+      'playwright.config.js',
+      'e2e/**/*.js',
+    ],
     languageOptions: {
       globals: {
         ...globals.node,
