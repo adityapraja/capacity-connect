@@ -21,6 +21,7 @@ import {
   setAuth,
   startBootstrap,
 } from '../features/auth/authSlice.js';
+import { AdminDashboardPage } from '../features/admin-analytics/index.js';
 import { PendingApprovalsPage, UserManagementPage } from '../features/admin-users/index.js';
 import { AnnouncementsManagerPage } from '../features/announcements/index.js';
 import { AuditLogViewerPage } from '../features/audit/index.js';
@@ -84,14 +85,14 @@ const trainerRoutes = [
 ];
 
 const adminRoutes = [
-  { path: '/admin/dashboard', element: <AdminDashboard /> },
+  { path: '/admin/dashboard', element: <AdminDashboardPage /> },
   { path: '/admin/users', element: <UserManagementPage /> },
   { path: '/admin/users/pending', element: <PendingApprovalsPage /> },
   { path: '/admin/subjects', element: <SubjectsManagerPage /> },
   { path: '/admin/courses', element: <CoursesManagerPage /> },
   { path: '/admin/competency', element: <CompetencyMatrixPage /> },
   { path: '/admin/announcements', element: <AnnouncementsManagerPage /> },
-  { path: '/admin/analytics', element: <AnalyticsDashboard /> },
+  { path: '/admin/analytics', element: <AdminDashboardPage /> },
   { path: '/admin/audit-logs', element: <AuditLogViewerPage /> },
 ];
 
@@ -227,10 +228,4 @@ function ParticipationPage() {
 }
 function PerformancePage() {
   return <div>PerformancePage</div>;
-}
-function AdminDashboard() {
-  return <div>AdminDashboard</div>;
-}
-function AnalyticsDashboard() {
-  return <div>AnalyticsDashboard</div>;
 }

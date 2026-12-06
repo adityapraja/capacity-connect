@@ -90,16 +90,35 @@ export async function login({ email, password }, meta = {}) {
 
   const now = new Date();
   if (user.lockUntil && user.lockUntil > now) {
-    throw ApiError.rateLimited('Too many failed login attempts. Please try again later.');
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((user.lockUntil.getTime() - now.getTime()) / 1000)
+    );
+    throw new ApiError(
+      429,
+      'RATE_LIMITED',
+      'Too many failed login attempts. Please try again later.',
+      {
+        lockUntil: user.lockUntil.toISOString(),
+        retryAfterSeconds,
+      }
+    );
   }
 
   const valid = await verifyPassword(password, user.passwordHash);
   if (!valid) {
-    const updated = await User.findOneAndUpdate(
-      { _id: user._id },
-      { $inc: { failedLoginCount: 1 } },
-      { new: true }
-    );
+    const lockoutExpired = Boolean(user.lockUntil && user.lockUntil <= now);
+    const updated = lockoutExpired
+      ? await User.findOneAndUpdate(
+          { _id: user._id },
+          { $set: { failedLoginCount: 1, lockUntil: null } },
+          { new: true }
+        )
+      : await User.findOneAndUpdate(
+          { _id: user._id },
+          { $inc: { failedLoginCount: 1 } },
+          { new: true }
+        );
     if (updated && updated.failedLoginCount >= MAX_FAILED_LOGINS) {
       await User.updateOne(
         { _id: user._id },

@@ -14,6 +14,7 @@ import {
   setUserRevocationChecker,
 } from './middlewares/auth.middleware.js';
 import { announcementRoutes, homeRoutes } from './modules/announcements/index.js';
+import { analyticsRoutes, reportsRoutes } from './modules/analytics/index.js';
 import { auditRoutes } from './modules/audit/index.js';
 import { authRoutes, isAccessTokenBlacklisted, isUserTokenRevoked } from './modules/auth/index.js';
 import { competencyRoutes } from './modules/competency/index.js';
@@ -73,6 +74,8 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin/users', adminUsersRoutes);
 app.use('/api/v1/profiles', profileRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/admin/analytics', analyticsRoutes);
+app.use('/api/v1/admin/reports', reportsRoutes);
 app.use('/api/v1/admin/audit-logs', auditRoutes);
 app.use('/api/v1/subjects', subjectRoutes);
 app.use('/api/v1/courses', courseRoutes);

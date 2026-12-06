@@ -39,7 +39,17 @@ export function LoginPage() {
       navigate(from || getDashboardPathForRole(user?.role), { replace: true });
     } catch (err) {
       const code = err?.response?.data?.error?.code;
-      const message = applyServerValidationErrors(err, setError);
+      const details = err?.response?.data?.error?.details;
+      let message = applyServerValidationErrors(err, setError);
+      if (code === 'RATE_LIMITED') {
+        const retrySec = Number(details?.retryAfterSeconds || 0);
+        if (retrySec > 0) {
+          const mins = Math.max(1, Math.ceil(retrySec / 60));
+          message = `${message} Retry in about ${mins} minute${mins === 1 ? '' : 's'}, or reset your password below.`;
+        } else {
+          message = `${message} Wait a few minutes or reset your password below.`;
+        }
+      }
       setStatusError({ code, message });
     }
   };
