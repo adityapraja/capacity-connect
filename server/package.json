@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
+    "worker": "node src/workers.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "seed": "node src/seeds/index.js"
   },
