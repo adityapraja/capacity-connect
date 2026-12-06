@@ -11,7 +11,10 @@ process.env.CLIENT_URL = 'http://localhost:5173';
 let mongod;
 
 beforeAll(async () => {
-  mongod = await MongoMemoryServer.create({ instance: { dbName: 'capacity_connect_test' } });
+  mongod = await MongoMemoryServer.create({
+    instance: { dbName: 'capacity_connect_test' },
+    replSet: { count: 1, name: 'rs0' },
+  });
   const uri = mongod.getUri();
   process.env.MONGO_URI = uri;
   await mongoose.connect(uri);
@@ -24,9 +27,9 @@ afterAll(async () => {
 
 // Only clean test-generated collections, preserve reference data (courses, subjects, users)
 const COLLECTIONS_TO_CLEAN = [
-  'enrollments',
+  // 'enrollments', // Preserved for test isolation - tests create their own enrollments
+  // 'questions', // Preserved for test isolation - tests create their own questions in beforeAll
   'attempts',
-  'questions',
   'certificates',
   'counters',
   'feedback',

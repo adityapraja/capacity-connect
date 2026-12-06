@@ -30,6 +30,7 @@ import { uploadRoutes } from './modules/uploads/index.js';
 import { adminUsersRoutes } from './modules/users/index.js';
 import { ApiError } from './utils/ApiError.js';
 import { attemptRoutes } from './modules/attempts/index.js';
+import { trainerMonitoringRoutes } from './modules/trainer-monitoring/index.js';
 import { initSentry, SentryRequestHandler, SentryErrorHandler } from './config/sentry.js';
 
 setTokenBlacklistChecker(isAccessTokenBlacklisted);
@@ -104,6 +105,7 @@ app.use('/api/v1', enrollmentRoutes);
 app.use('/api/v1/questionnaires', questionnaireRoutes);
 app.use('/api/v1/questionnaires/:id/questions', questionRoutes);
 app.use('/api/v1', attemptRoutes);
+app.use('/api/v1', trainerMonitoringRoutes);
 app.use('/api/v1', authenticate, (req, res, next) => {
   next(ApiError.notFound('Route not found'));
 });

@@ -11,6 +11,10 @@ export class ApiError extends Error {
     return new ApiError(400, 'BAD_REQUEST', message, details);
   }
 
+  static badRequestWithCode(code, message = 'Bad request', details = null) {
+    return new ApiError(400, code, message, details);
+  }
+
   static validationError(message = 'Request validation failed', details = null) {
     return new ApiError(422, 'VALIDATION_ERROR', message, details);
   }
