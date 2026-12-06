@@ -57,6 +57,7 @@ function snapshotCourse(course) {
     subject: course.subject?._id ? String(course.subject._id) : String(course.subject),
     trainers: (course.trainers || []).map(t => (t?._id ? String(t._id) : String(t))),
     capacity: course.capacity,
+    isFeatured: Boolean(course.isFeatured),
     isDeleted: course.isDeleted,
   };
 }
@@ -142,6 +143,7 @@ export async function listCourses(query = {}, actor = null) {
   if (query.subject) andFilters.push({ subject: query.subject });
   if (query.level) andFilters.push({ level: query.level });
   if (query.trainer) andFilters.push({ trainers: query.trainer });
+  if (typeof query.isFeatured === 'boolean') andFilters.push({ isFeatured: query.isFeatured });
   if (query.q) {
     const regex = new RegExp(escapeRegex(query.q), 'i');
     andFilters.push({ $or: [{ title: regex }, { description: regex }, { tags: regex }] });

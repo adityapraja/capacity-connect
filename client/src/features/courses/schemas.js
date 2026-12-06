@@ -48,6 +48,7 @@ export const courseSchema = z
       .default(60),
     tagsText: z.string().optional(),
     status: z.enum(['draft', 'published', 'archived']).default('draft'),
+    isFeatured: z.boolean().default(false),
     trainers: z.array(z.string()).default([]),
   })
   .refine(

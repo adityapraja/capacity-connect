@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, Sparkles } from 'lucide-react';
+import { Plus, Search, Sparkles, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   Badge,
@@ -108,6 +108,7 @@ export function CoursesManagerPage() {
       passPercentage: 60,
       tagsText: '',
       status: 'draft',
+      isFeatured: false,
       trainers: [],
     },
   });
@@ -124,6 +125,7 @@ export function CoursesManagerPage() {
 
   const invalidateCourses = () => {
     queryClient.invalidateQueries({ queryKey: ['courses'] });
+    queryClient.invalidateQueries({ queryKey: ['home'] });
   };
 
   const saveMutation = useMutation({
@@ -149,6 +151,17 @@ export function CoursesManagerPage() {
     },
     onError: err => {
       toast.error('Status update failed', err?.response?.data?.error?.message || 'Try again.');
+    },
+  });
+
+  const featureMutation = useMutation({
+    mutationFn: ({ id, isFeatured }) => coursesApi.update(id, { isFeatured }),
+    onSuccess: (_res, vars) => {
+      toast.success(vars.isFeatured ? 'Course featured on homepage' : 'Removed from featured');
+      invalidateCourses();
+    },
+    onError: err => {
+      toast.error('Update failed', err?.response?.data?.error?.message || 'Try again.');
     },
   });
 
@@ -179,6 +192,7 @@ export function CoursesManagerPage() {
       passPercentage: 60,
       tagsText: '',
       status: 'draft',
+      isFeatured: false,
       trainers: [],
     });
     setModalMode('create');
@@ -199,6 +213,7 @@ export function CoursesManagerPage() {
       passPercentage: course.passPercentage ?? 60,
       tagsText: Array.isArray(course.tags) ? course.tags.join(', ') : '',
       status: course.status || 'draft',
+      isFeatured: Boolean(course.isFeatured),
       trainers: (course.trainers || []).map(t => t.id || t),
     });
     setModalMode('edit');
@@ -232,6 +247,7 @@ export function CoursesManagerPage() {
         : null,
       endDate: values.endDate ? new Date(`${values.endDate}T00:00:00.000Z`).toISOString() : null,
       tags,
+      isFeatured: Boolean(values.isFeatured),
       ...(modalMode === 'create' ? { status: values.status } : {}),
     };
 
@@ -245,8 +261,16 @@ export function CoursesManagerPage() {
       key: 'title',
       header: 'Course',
       render: row => (
-        <div className="max-w-[180px]">
-          <p className="truncate font-medium text-ink">{row.title}</p>
+        <div className="max-w-[160px]">
+          <div className="flex items-center gap-1.5">
+            <p className="truncate font-medium text-ink">{row.title}</p>
+            {row.isFeatured && (
+              <Star
+                className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500"
+                aria-label="Featured course"
+              />
+            )}
+          </div>
           <p className="truncate font-mono text-xs text-ink-subtle">{row.slug}</p>
         </div>
       ),
@@ -302,7 +326,19 @@ export function CoursesManagerPage() {
       header: 'Actions',
       align: 'right',
       render: row => (
-        <div className="flex justify-end gap-1.5">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="px-2"
+            aria-label={row.isFeatured ? `Unfeature ${row.title}` : `Feature ${row.title}`}
+            title={row.isFeatured ? 'Remove from featured' : 'Feature on homepage'}
+            onClick={() => featureMutation.mutate({ id: row.id, isFeatured: !row.isFeatured })}
+          >
+            <Star
+              className={`h-4 w-4 ${row.isFeatured ? 'fill-amber-400 text-amber-500' : 'text-ink-subtle'}`}
+            />
+          </Button>
           <Button size="sm" variant="outline" onClick={() => openEditModal(row)}>
             Edit
           </Button>
@@ -572,6 +608,15 @@ export function CoursesManagerPage() {
             />
           </div>
 
+          <label className="inline-flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-surface-border text-primary-600 focus:ring-primary-600"
+              {...register('isFeatured')}
+            />
+            Feature on public homepage
+          </label>
+
           <div>
             <label
               htmlFor="course-description"
@@ -631,7 +676,10 @@ export function CoursesManagerPage() {
                           <span className="font-semibold text-ink">{item.trainer.name}</span>
                           <span className="ml-2 tabular-nums text-ink-muted">
                             Score {Number(item.score).toFixed(2)} · Lv {item.proficiency}/5 ·{' '}
-                            {item.yearsOfExperience}y
+                            {item.yearsOfExperience}y ·{' '}
+                            {item.ratingCount
+                              ? `★ ${Number(item.avgRating || 0).toFixed(1)} (${item.ratingCount})`
+                              : 'No ratings'}
                           </span>
                           {item.verified && (
                             <span className="ml-2 font-medium text-success-700">Verified</span>

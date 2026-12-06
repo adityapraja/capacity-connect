@@ -571,7 +571,15 @@ export const handlers = [
     const subject = url.searchParams.get('subject');
     const q = url.searchParams.get('q')?.toLowerCase();
 
+    const includeHidden = url.searchParams.get('includeHidden') === 'true';
+    const isHiddenParam = url.searchParams.get('isHidden');
+
     let items = [...mockDb.libraryItems];
+    if (isHiddenParam === 'true') {
+      items = items.filter(i => Boolean(i.isHidden));
+    } else if (isHiddenParam === 'false' || !includeHidden) {
+      items = items.filter(i => !i.isHidden);
+    }
     if (type) items = items.filter(i => i.type === type);
     if (subject) items = items.filter(i => (i.subject?.id || i.subject) === subject);
     if (q) {
@@ -645,8 +653,23 @@ export const handlers = [
       views: 0,
       downloads: 0,
       isFeatured: Boolean(body.isFeatured),
+      isHidden: false,
     };
     mockDb.libraryItems.unshift(created);
+    mockDb.announcements.unshift({
+      id: `665b0000000000000000${Date.now().toString().slice(-4)}`,
+      type: 'new_content',
+      title: `New ${created.type}: ${created.title}`,
+      body: created.description || `Added by ${uploader.name}`,
+      link: '/library',
+      refModel: 'LibraryItem',
+      refId: created.id,
+      pinned: false,
+      publishAt: new Date().toISOString(),
+      expiresAt: null,
+      isPublished: false,
+      publishedBy: created.uploadedBy,
+    });
     return ok(created, 'Library item created successfully', 201);
   }),
 
@@ -683,7 +706,11 @@ export const handlers = [
       announcements: active,
       achievements: active.filter(a => a.type === 'achievement'),
       newContent: active.filter(a => a.type === 'new_content'),
-      featuredCourses: mockDb.courses.filter(c => !c.isDeleted && c.status === 'published'),
+      featuredCourses: (() => {
+        const published = mockDb.courses.filter(c => !c.isDeleted && c.status === 'published');
+        const featured = published.filter(c => c.isFeatured);
+        return featured.length ? featured : published;
+      })(),
       stats: {
         courses: mockDb.courses.filter(c => !c.isDeleted && c.status === 'published').length,
         subjects: mockDb.subjects.filter(s => s.isActive).length,
@@ -844,6 +871,128 @@ export const handlers = [
   http.get(`${API_BASE}/health`, async () => {
     await delay(50);
     return ok({ status: 'ok', service: 'capacity-connect-api', uptime: 123 });
+  }),
+
+  // Feedback (§23)
+  http.get(`${API_BASE}/feedback/summary`, ({ request }) => {
+    const url = new URL(request.url);
+    const targetType = url.searchParams.get('targetType');
+    const targetId = url.searchParams.get('targetId');
+    const course = url.searchParams.get('course');
+
+    let list = mockDb.feedback.filter(f => !f.isHidden);
+    if (targetType) list = list.filter(f => f.targetType === targetType);
+    if (targetId) list = list.filter(f => f.targetId === targetId);
+    if (course) list = list.filter(f => (f.course?.id || f.course) === course);
+
+    const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    let sum = 0;
+    for (const item of list) {
+      const r = Number(item.rating);
+      if (r >= 1 && r <= 5) {
+        distribution[r] += 1;
+        sum += r;
+      }
+    }
+    const total = list.length;
+    return ok({
+      total,
+      avgRating: total ? Number((sum / total).toFixed(2)) : 0,
+      distribution,
+    });
+  }),
+
+  http.get(`${API_BASE}/feedback`, ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const targetType = url.searchParams.get('targetType');
+    const targetId = url.searchParams.get('targetId');
+    const course = url.searchParams.get('course');
+    const rating = url.searchParams.get('rating');
+    const includeHidden = url.searchParams.get('includeHidden') === 'true';
+    const isHiddenParam = url.searchParams.get('isHidden');
+
+    let list = [...mockDb.feedback];
+    if (isHiddenParam === 'true') {
+      list = list.filter(f => Boolean(f.isHidden));
+    } else if (isHiddenParam === 'false' || !includeHidden) {
+      list = list.filter(f => !f.isHidden);
+    }
+    if (mockSessionUser?.role === 'trainee') {
+      list = list.filter(f => (f.trainee?.id || f.trainee) === mockSessionUser.id);
+    }
+    if (targetType) list = list.filter(f => f.targetType === targetType);
+    if (targetId) list = list.filter(f => f.targetId === targetId);
+    if (course) list = list.filter(f => (f.course?.id || f.course) === course);
+    if (rating) list = list.filter(f => Number(f.rating) === Number(rating));
+
+    const sanitized = list.map(item =>
+      item.isAnonymous && mockSessionUser?.role !== 'trainee' ? { ...item, trainee: null } : item
+    );
+    return paginated(sanitized, page, limit);
+  }),
+
+  http.post(`${API_BASE}/feedback`, async ({ request }) => {
+    const body = await request.json();
+    const actor = mockSessionUser || findUser('665f00000000000000000002');
+    const dup = mockDb.feedback.find(
+      f =>
+        (f.trainee?.id || f.trainee) === actor.id &&
+        f.targetType === body.targetType &&
+        f.targetId === body.targetId
+    );
+    if (dup) {
+      return fail(409, 'DUPLICATE_FEEDBACK', 'You have already submitted feedback for this item.');
+    }
+
+    let target = null;
+    let courseObj = mockDb.courses[0];
+    if (body.targetType === 'course') {
+      const c = mockDb.courses.find(x => x.id === body.targetId) || mockDb.courses[0];
+      target = { id: c.id, title: c.title, slug: c.slug };
+      courseObj = { id: c.id, title: c.title, slug: c.slug };
+    } else if (body.targetType === 'trainer') {
+      const t = findUser(body.targetId) || mockDb.users[2];
+      target = { id: t.id, name: t.name, organization: t.organization };
+    } else {
+      const l = mockDb.libraryItems.find(x => x.id === body.targetId) || mockDb.libraryItems[0];
+      target = { id: l.id, title: l.title, type: l.type };
+    }
+
+    const created = {
+      id: `66570000000000000000${Date.now().toString().slice(-4)}`,
+      trainee: { id: actor.id, name: actor.name, email: actor.email },
+      course: { id: courseObj.id, title: courseObj.title, slug: courseObj.slug },
+      targetType: body.targetType,
+      targetId: body.targetId,
+      target,
+      rating: Number(body.rating),
+      comment: body.comment || '',
+      isAnonymous: Boolean(body.isAnonymous),
+      isHidden: false,
+      createdAt: new Date().toISOString(),
+    };
+    mockDb.feedback.unshift(created);
+    return ok(created, 'Feedback submitted successfully', 201);
+  }),
+
+  http.patch(`${API_BASE}/feedback/:id`, async ({ params, request }) => {
+    const body = await request.json();
+    const item = mockDb.feedback.find(f => f.id === params.id);
+    if (!item) return fail(404, 'NOT_FOUND', 'Feedback not found.');
+    Object.assign(item, body);
+    return ok(
+      item.isAnonymous && mockSessionUser?.role !== 'trainee' ? { ...item, trainee: null } : item,
+      'Feedback updated successfully'
+    );
+  }),
+
+  http.delete(`${API_BASE}/feedback/:id`, ({ params }) => {
+    const idx = mockDb.feedback.findIndex(f => f.id === params.id);
+    if (idx === -1) return fail(404, 'NOT_FOUND', 'Feedback not found.');
+    mockDb.feedback.splice(idx, 1);
+    return ok({ deleted: true, id: params.id }, 'Feedback deleted successfully');
   }),
 
   // Courses (§17)

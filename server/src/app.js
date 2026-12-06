@@ -20,6 +20,7 @@ import { authRoutes, isAccessTokenBlacklisted, isUserTokenRevoked } from './modu
 import { competencyRoutes } from './modules/competency/index.js';
 import { courseRoutes } from './modules/courses/index.js';
 import { enrollmentRoutes } from './modules/enrollments/index.js';
+import { feedbackRoutes } from './modules/feedback/index.js';
 import { libraryRoutes } from './modules/library/index.js';
 import { notificationRoutes } from './modules/notifications/index.js';
 import { profileRoutes } from './modules/profiles/index.js';
@@ -40,7 +41,23 @@ const app = express();
 app.set('trust proxy', 1);
 
 app.use(SentryRequestHandler);
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'none'"],
+        objectSrc: ["'none'"],
+      },
+    },
+    hsts: {
+      maxAge: 31536000,
+      includeSubDomains: true,
+    },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  })
+);
 app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -81,6 +98,7 @@ app.use('/api/v1/subjects', subjectRoutes);
 app.use('/api/v1/courses', courseRoutes);
 app.use('/api/v1/competency', competencyRoutes);
 app.use('/api/v1/library-items', libraryRoutes);
+app.use('/api/v1/feedback', feedbackRoutes);
 app.use('/api/v1/uploads', uploadRoutes);
 app.use('/api/v1', enrollmentRoutes);
 app.use('/api/v1/questionnaires', questionnaireRoutes);

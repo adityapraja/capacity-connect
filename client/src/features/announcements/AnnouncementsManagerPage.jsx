@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react';
+import { CheckCircle2, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -36,6 +36,9 @@ function getAnnouncementStatus(item) {
     return { label: 'Expired', variant: 'neutral' };
   }
   if (!item.isPublished) {
+    if (item.refModel === 'LibraryItem' && item.type === 'new_content') {
+      return { label: 'Suggested', variant: 'info' };
+    }
     if (item.publishAt && new Date(item.publishAt) > now) {
       return { label: 'Scheduled', variant: 'info' };
     }
@@ -130,6 +133,21 @@ export function AnnouncementsManagerPage() {
     },
     onError: err => {
       toast.error('Update failed', err?.response?.data?.error?.message || 'Unable to update pin.');
+    },
+  });
+
+  const publishMutation = useMutation({
+    mutationFn: id =>
+      announcementsApi.update(id, { isPublished: true, publishAt: new Date().toISOString() }),
+    onSuccess: () => {
+      toast.success('Suggestion approved and published');
+      invalidate();
+    },
+    onError: err => {
+      toast.error(
+        'Publish failed',
+        err?.response?.data?.error?.message || 'Unable to publish suggestion.'
+      );
     },
   });
 
@@ -252,6 +270,16 @@ export function AnnouncementsManagerPage() {
       align: 'right',
       render: row => (
         <div className="inline-flex items-center justify-end gap-1">
+          {!row.isPublished && row.refModel === 'LibraryItem' && row.type === 'new_content' && (
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<CheckCircle2 className="h-3.5 w-3.5 text-success-600" />}
+              onClick={() => publishMutation.mutate(row.id)}
+            >
+              Approve
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"

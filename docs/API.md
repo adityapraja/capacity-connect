@@ -289,7 +289,7 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/courses` | A | Catalog (filters: `subject`, `level`, `trainer`, `status`, `q`); trainees see only `published` |
+| GET | `/courses` | A | Catalog (filters: `subject`, `level`, `trainer`, `status`, `isFeatured`, `q`); trainees see only `published` |
 | GET | `/courses/:id` | A | Detail |
 | POST | `/courses` | D | Create |
 | PATCH | `/courses/:id` | D | Update |
@@ -406,10 +406,10 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/library-items` | A | Browse (filters: `type`, `subject`, `course`, `uploadedBy`, `tag`, `q`); visibility rules applied |
-| POST | `/library-items` | R, D | Create (with `fileKey` or `externalUrl`) |
+| GET | `/library-items` | A | Browse (filters: `type`, `subject`, `course`, `uploadedBy`, `tag`, `isFeatured`, `isHidden`, `q`); visibility & moderation rules applied |
+| POST | `/library-items` | R, D | Create (with `fileKey` or `externalUrl`); creates draft `new_content` announcement suggestion |
 | GET | `/library-items/:id` | A | Detail (increments views) |
-| PATCH | `/library-items/:id` | R(own), D | Update metadata |
+| PATCH | `/library-items/:id` | R(own), D | Update metadata; admin may toggle `isFeatured` and `isHidden` |
 | DELETE | `/library-items/:id` | R(own), D | Delete |
 | GET | `/library-items/:id/download` | A | Signed URL (increments downloads) |
 | POST | `/library-items/:id/complete` | T | Mark course-linked library resource complete |
@@ -420,10 +420,10 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | POST | `/feedback` | T | `{ "targetType": "course", "targetId": "...", "rating": 4, "comment": "...", "isAnonymous": true }` |
-| GET | `/feedback` | R(own targets), D | List with filters; identity hidden if anonymous |
-| GET | `/feedback/summary` | R(own), D | Avg rating, distribution, count |
-| PATCH | `/feedback/:id` | T(own) | Edit within 7 days |
-| DELETE | `/feedback/:id` | D | Moderate |
+| GET | `/feedback` | T(own), R(own targets), D | List with filters (`targetType`, `targetId`, `course`, `rating`, `isHidden`); identity hidden if anonymous |
+| GET | `/feedback/summary` | R(own), D | Avg rating, 1–5 distribution, count |
+| PATCH | `/feedback/:id` | T(own), D | Trainee edit within 7 days, or admin moderation (`isHidden`) |
+| DELETE | `/feedback/:id` | D | Moderate / remove |
 
 ## 24. Competency Mapping — `/competency`
 

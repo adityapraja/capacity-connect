@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { COURSE_LEVEL, COURSE_STATUS, ENROLL_STATUS } from '../../constants/enums.js';
 
 const objectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid identifier');
+const booleanQuerySchema = z.preprocess(val => {
+  if (val === 'true' || val === true) return true;
+  if (val === 'false' || val === false) return false;
+  return undefined;
+}, z.boolean().optional());
+
 const ALLOWED_SORT_FIELDS = new Set([
   'createdAt',
   'updatedAt',
@@ -39,6 +45,7 @@ export const listCoursesQuerySchema = {
     level: z.enum(COURSE_LEVEL).optional(),
     trainer: objectIdSchema.optional(),
     status: z.enum(COURSE_STATUS).optional(),
+    isFeatured: booleanQuerySchema,
     q: z.string().trim().max(100).optional(),
     fields: z.string().trim().max(200).optional(),
   }),
