@@ -16,6 +16,7 @@ import {
 import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
 import { selectAuth } from './authSlice.js';
 import { authApi } from './api.js';
+import { PasswordStrengthMeter } from './PasswordStrengthMeter.jsx';
 import { changePasswordSchema } from './schemas.js';
 
 export function AccountSettingsPage() {
@@ -28,8 +29,10 @@ export function AccountSettingsPage() {
     handleSubmit,
     reset,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useZodForm(changePasswordSchema);
+  const newPasswordValue = watch('newPassword');
 
   const onSubmit = async ({ currentPassword, newPassword }) => {
     setFormError(null);
@@ -143,6 +146,7 @@ export function AccountSettingsPage() {
               error={errors.newPassword?.message}
               {...register('newPassword')}
             />
+            <PasswordStrengthMeter password={newPasswordValue} />
             <Input
               label="Confirm new password"
               type="password"

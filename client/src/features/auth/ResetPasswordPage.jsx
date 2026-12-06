@@ -11,6 +11,7 @@ import {
 } from '../../components/index.js';
 import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
 import { authApi } from './api.js';
+import { PasswordStrengthMeter } from './PasswordStrengthMeter.jsx';
 import { resetPasswordSchema } from './schemas.js';
 
 export function ResetPasswordPage() {
@@ -22,10 +23,12 @@ export function ResetPasswordPage() {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useZodForm(resetPasswordSchema, {
     defaultValues: { token: searchParams.get('token') || '' },
   });
+  const passwordValue = watch('password');
 
   const onSubmit = async values => {
     setFormError(null);
@@ -70,6 +73,7 @@ export function ResetPasswordPage() {
               error={errors.password?.message}
               {...register('password')}
             />
+            <PasswordStrengthMeter password={passwordValue} />
             <Button type="submit" className="w-full" loading={isSubmitting}>
               Reset password
             </Button>

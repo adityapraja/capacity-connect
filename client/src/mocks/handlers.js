@@ -826,6 +826,21 @@ export const handlers = [
     ])
   ),
 
+  http.get(`${API_BASE}/admin/reports/:type/export`, ({ params, request }) => {
+    const url = new URL(request.url);
+    const format = url.searchParams.get('format') || 'csv';
+    if (format === 'pdf') {
+      return new HttpResponse('%PDF-1.4\n%%EOF', {
+        status: 200,
+        headers: { 'Content-Type': 'application/pdf' },
+      });
+    }
+    return new HttpResponse(`type,status\r\n${params.type},ok`, {
+      status: 200,
+      headers: { 'Content-Type': 'text/csv' },
+    });
+  }),
+
   http.get(`${API_BASE}/health`, async () => {
     await delay(50);
     return ok({ status: 'ok', service: 'capacity-connect-api', uptime: 123 });

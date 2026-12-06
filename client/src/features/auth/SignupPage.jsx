@@ -12,6 +12,7 @@ import {
 } from '../../components/index.js';
 import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
 import { authApi } from './api.js';
+import { PasswordStrengthMeter } from './PasswordStrengthMeter.jsx';
 import { signupSchema } from './schemas.js';
 
 const ROLE_OPTIONS = [
@@ -27,10 +28,12 @@ export function SignupPage() {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useZodForm(signupSchema, {
     defaultValues: { requestedRole: 'trainee' },
   });
+  const passwordValue = watch('password');
 
   const onSubmit = async values => {
     setFormError(null);
@@ -93,6 +96,7 @@ export function SignupPage() {
               error={errors.password?.message}
               {...register('password')}
             />
+            <PasswordStrengthMeter password={passwordValue} />
 
             <Button type="submit" className="w-full" loading={isSubmitting}>
               Submit registration
