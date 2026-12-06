@@ -4,6 +4,12 @@ import { LIBRARY_TYPE, LIBRARY_VISIBILITY } from '../../constants/enums.js';
 const objectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid id');
 const ALLOWED_SORT_FIELDS = new Set(['createdAt', 'title', 'views', 'downloads']);
 
+const booleanQuerySchema = z.preprocess(val => {
+  if (val === 'true' || val === true) return true;
+  if (val === 'false' || val === false) return false;
+  return undefined;
+}, z.boolean().optional());
+
 const safeUrlSchema = z
   .string()
   .trim()
@@ -47,6 +53,9 @@ export const listLibraryItemsQuerySchema = {
     uploadedBy: objectIdSchema.optional(),
     tag: z.string().trim().max(60).optional(),
     q: z.string().trim().max(100).optional(),
+    isFeatured: booleanQuerySchema,
+    isHidden: booleanQuerySchema,
+    includeHidden: booleanQuerySchema,
   }),
 };
 
@@ -102,6 +111,7 @@ export const updateLibraryItemSchema = {
       tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
       visibility: z.enum(LIBRARY_VISIBILITY).optional(),
       isFeatured: z.boolean().optional(),
+      isHidden: z.boolean().optional(),
     })
     .strict()
     .refine(data => Object.keys(data).length > 0, 'At least one field must be provided for update')

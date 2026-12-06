@@ -32,6 +32,7 @@ import {
   CourseDetailPage,
   CoursesManagerPage,
 } from '../features/courses/index.js';
+import { FeedbackPage, ModerationPage, TrainerFeedbackPage } from '../features/feedback/index.js';
 import { HomePage } from '../features/home/index.js';
 import { LibraryPage } from '../features/library/index.js';
 import { NotificationsPage, notificationsApi } from '../features/notifications/index.js';
@@ -82,6 +83,7 @@ const trainerRoutes = [
   { path: '/trainer/questionnaires/:id/participation', element: <ParticipationPage /> },
   { path: '/trainer/questionnaires/:id/performance', element: <PerformancePage /> },
   { path: '/trainer/library', element: <LibraryPage /> },
+  { path: '/trainer/feedback', element: <TrainerFeedbackPage /> },
 ];
 
 const adminRoutes = [
@@ -92,6 +94,7 @@ const adminRoutes = [
   { path: '/admin/courses', element: <CoursesManagerPage /> },
   { path: '/admin/competency', element: <CompetencyMatrixPage /> },
   { path: '/admin/announcements', element: <AnnouncementsManagerPage /> },
+  { path: '/admin/moderation', element: <ModerationPage /> },
   { path: '/admin/analytics', element: <AdminDashboardPage /> },
   { path: '/admin/audit-logs', element: <AuditLogViewerPage /> },
 ];
@@ -203,10 +206,6 @@ function TraineeDashboard() {
 }
 function MyLearning() {
   return <div>MyLearning</div>;
-}
-
-function FeedbackPage() {
-  return <div>FeedbackPage</div>;
 }
 function MyCertificates() {
   return <div>MyCertificates</div>;

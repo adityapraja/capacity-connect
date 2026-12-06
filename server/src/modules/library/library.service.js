@@ -1,5 +1,6 @@
 import { ApiError } from '../../utils/ApiError.js';
 import { buildPaginationMeta, escapeRegex, parseSort } from '../../utils/pagination.js';
+import { Announcement } from '../announcements/index.js';
 import { auditService } from '../audit/index.js';
 import { Course, courseService } from '../courses/index.js';
 import { enrollmentService } from '../enrollments/index.js';
@@ -31,6 +32,7 @@ function snapshotLibraryItem(doc) {
     course: doc.course?._id ? String(doc.course._id) : doc.course ? String(doc.course) : null,
     visibility: doc.visibility,
     isFeatured: Boolean(doc.isFeatured),
+    isHidden: Boolean(doc.isHidden),
     isDeleted: Boolean(doc.isDeleted),
   };
 }
@@ -80,6 +82,10 @@ function validateFileKeyOwnership(file, actor) {
 async function assertCanAccessItem(item, actor) {
   if (actor?.role === 'admin') return;
 
+  if (item.isHidden) {
+    throw ApiError.notFound('Library item not found.');
+  }
+
   if (actor?.role === 'trainer') {
     if (item.visibility === 'all_trainees') return;
     if (String(item.uploadedBy) === String(actor.id)) return;
@@ -117,12 +123,21 @@ export async function listItems(query = {}, actor) {
   if (query.subject) andFilters.push({ subject: query.subject });
   if (query.course) andFilters.push({ course: query.course });
   if (query.uploadedBy) andFilters.push({ uploadedBy: query.uploadedBy });
+  if (typeof query.isFeatured === 'boolean') andFilters.push({ isFeatured: query.isFeatured });
   if (query.tag) {
     andFilters.push({ tags: new RegExp(`^${escapeRegex(query.tag)}$`, 'i') });
   }
   if (query.q) {
     const regex = new RegExp(escapeRegex(query.q), 'i');
     andFilters.push({ $or: [{ title: regex }, { description: regex }, { tags: regex }] });
+  }
+
+  if (actor?.role !== 'admin') {
+    andFilters.push({ isHidden: { $ne: true } });
+  } else if (typeof query.isHidden === 'boolean') {
+    andFilters.push({ isHidden: query.isHidden });
+  } else if (query.includeHidden === false) {
+    andFilters.push({ isHidden: { $ne: true } });
   }
 
   if (actor?.role === 'trainee') {
@@ -223,6 +238,20 @@ export async function createItem(dto, actor, context = {}) {
 
   await populateItem(created);
 
+  // ADM-6: Suggest a "New content" announcement (draft until reviewed/published by admin)
+  await Announcement.create({
+    type: 'new_content',
+    title: `New ${created.type}: ${created.title}`.slice(0, 200),
+    body:
+      created.description ||
+      `${created.uploadedBy?.name || 'Trainer'} added a new ${created.type} resource in ${created.subject?.name || 'Library'}.`,
+    link: '/library',
+    refModel: 'LibraryItem',
+    refId: created._id,
+    isPublished: false,
+    publishedBy: actor.id,
+  });
+
   if (dto.course) {
     const traineeIds = await enrollmentService.getEnrolledTraineeIds(dto.course);
     if (traineeIds.length) {
@@ -258,6 +287,9 @@ export async function updateItem(id, dto, actor, context = {}) {
 
   if (dto.isFeatured !== undefined && actor?.role !== 'admin') {
     throw ApiError.forbidden('FORBIDDEN', 'Only admins can feature library resources.');
+  }
+  if (dto.isHidden !== undefined && actor?.role !== 'admin') {
+    throw ApiError.forbidden('FORBIDDEN', 'Only admins can moderate library visibility.');
   }
 
   const before = snapshotLibraryItem(item);
@@ -307,6 +339,7 @@ export async function updateItem(id, dto, actor, context = {}) {
   if (dto.tags !== undefined) item.tags = dto.tags;
   if (dto.visibility !== undefined) item.visibility = dto.visibility;
   if (dto.isFeatured !== undefined) item.isFeatured = dto.isFeatured;
+  if (dto.isHidden !== undefined) item.isHidden = dto.isHidden;
 
   if (item.type === 'link' && !item.externalUrl) {
     throw ApiError.validationError('Request validation failed', [
@@ -318,9 +351,15 @@ export async function updateItem(id, dto, actor, context = {}) {
   await populateItem(item);
 
   if (actor?.role === 'admin') {
+    const action =
+      dto.isHidden !== undefined
+        ? dto.isHidden
+          ? 'library.hide'
+          : 'library.unhide'
+        : 'library.update';
     await auditService.log({
       actor: actor.id,
-      action: 'library.update',
+      action,
       entityType: 'library_item',
       entityId: item._id,
       before,

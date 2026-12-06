@@ -1,5 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Award, Calendar, Clock, Users } from 'lucide-react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSelector } from 'react-redux';
+import { ArrowLeft, Award, Calendar, Clock, Star, Users } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   Badge,
@@ -8,8 +10,12 @@ import {
   CardContent,
   EmptyState,
   SkeletonCard,
+  useToast,
 } from '../../components/index.js';
+import { selectAuth } from '../auth/authSlice.js';
+import { StarDisplay, StarPicker, feedbackApi } from '../feedback/index.js';
 import { coursesApi } from './api.js';
+import { enrollmentsApi } from './enrollments.api.js';
 
 function formatDate(iso) {
   if (!iso) return 'Not scheduled';
@@ -23,7 +29,15 @@ function formatDate(iso) {
 export function CourseDetailPage() {
   const { id } = useParams();
   const location = useLocation();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const { isAuthenticated, user } = useSelector(selectAuth);
+  const isTrainee = isAuthenticated && user?.role === 'trainee';
   const catalogPath = location.pathname.startsWith('/trainee/') ? '/trainee/courses' : '/courses';
+
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
+  const [isAnonymous, setIsAnonymous] = useState(false);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['courses', 'detail', id],
@@ -32,7 +46,42 @@ export function CourseDetailPage() {
     retry: false,
   });
 
+  const { data: enrollmentsData } = useQuery({
+    queryKey: ['enrollments', 'me', 'course-detail'],
+    queryFn: () => enrollmentsApi.getMyEnrollments({ limit: 100 }).then(r => r.data),
+    enabled: isTrainee,
+  });
+
+  const { data: myFeedbackData } = useQuery({
+    queryKey: ['feedback', 'mine', 'course', id],
+    queryFn: () => feedbackApi.list({ targetType: 'course', targetId: id, limit: 1 }),
+    enabled: isTrainee && Boolean(id),
+  });
+
+  const submitFeedbackMutation = useMutation({
+    mutationFn: payload => feedbackApi.create(payload),
+    onSuccess: () => {
+      toast.success('Feedback submitted');
+      setComment('');
+      queryClient.invalidateQueries({ queryKey: ['feedback'] });
+      queryClient.invalidateQueries({ queryKey: ['courses', 'detail', id] });
+    },
+    onError: err => {
+      toast.error(
+        'Could not submit feedback',
+        err?.response?.data?.error?.message || 'Unable to save rating.'
+      );
+    },
+  });
+
   const course = data?.data;
+  const enrollments = enrollmentsData?.data || [];
+  const isEnrolled = enrollments.some(
+    e =>
+      ['enrolled', 'in_progress', 'completed'].includes(e.status) &&
+      String(e.course?.id || e.course?._id || e.course) === String(id)
+  );
+  const existingFeedback = myFeedbackData?.data?.[0] || null;
 
   if (isLoading) {
     return (
@@ -92,6 +141,17 @@ export function CourseDetailPage() {
 
   if (!course) return null;
 
+  const handleFeedbackSubmit = e => {
+    e.preventDefault();
+    submitFeedbackMutation.mutate({
+      targetType: 'course',
+      targetId: course.id,
+      rating,
+      ...(comment.trim() ? { comment: comment.trim() } : {}),
+      isAnonymous,
+    });
+  };
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <Link
@@ -121,6 +181,15 @@ export function CourseDetailPage() {
             >
               {course.status}
             </Badge>
+            {course.isFeatured && <Badge variant="info">Featured</Badge>}
+            <span className="inline-flex items-center gap-1 rounded-badge border border-surface-border bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-ink">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
+              <span className="tabular-nums">
+                {course.ratingCount
+                  ? `${Number(course.avgRating || 0).toFixed(1)} (${course.ratingCount})`
+                  : 'No ratings yet'}
+              </span>
+            </span>
           </div>
 
           <div>
@@ -220,6 +289,63 @@ export function CourseDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      {isTrainee && (
+        <Card>
+          <CardContent className="space-y-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-ink">Course Rating &amp; Feedback</h2>
+              <Link
+                to="/trainee/feedback"
+                className="text-xs font-semibold text-primary-700 hover:underline"
+              >
+                View all my feedback
+              </Link>
+            </div>
+
+            {existingFeedback ? (
+              <div className="space-y-2 rounded-control border border-surface-border bg-surface-subtle p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StarDisplay rating={existingFeedback.rating} showValue />
+                  {existingFeedback.isAnonymous && <Badge variant="neutral">Anonymous</Badge>}
+                </div>
+                {existingFeedback.comment && (
+                  <p className="text-sm text-ink">{existingFeedback.comment}</p>
+                )}
+              </div>
+            ) : !isEnrolled ? (
+              <p className="text-sm text-ink-muted">
+                Enroll in this course to submit ratings and review comments.
+              </p>
+            ) : (
+              <form onSubmit={handleFeedbackSubmit} className="space-y-3">
+                <StarPicker value={rating} onChange={setRating} />
+                <textarea
+                  rows={2}
+                  value={comment}
+                  onChange={e => setComment(e.target.value)}
+                  placeholder="Share optional feedback about course structure and delivery..."
+                  className="block w-full rounded-control border border-surface-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 text-sm text-ink">
+                    <input
+                      type="checkbox"
+                      checked={isAnonymous}
+                      onChange={e => setIsAnonymous(e.target.checked)}
+                      className="h-4 w-4 rounded border-surface-border text-primary-700 focus:ring-primary-600"
+                    />
+                    Submit anonymously
+                  </label>
+                  <Button type="submit" size="sm" loading={submitFeedbackMutation.isPending}>
+                    Submit rating
+                  </Button>
+                </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
