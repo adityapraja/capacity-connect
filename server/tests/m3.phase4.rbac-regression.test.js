@@ -59,6 +59,7 @@ describe('M3 Phase 4B Cross-Module RBAC Regression Suite', () => {
     ],
     ['get', '/api/v1/competency/matrix', null],
     ['get', '/api/v1/enrollments', null],
+    ['delete', `/api/v1/feedback/${FAKE_ID()}`, null],
   ];
 
   test.each(adminOnlyEndpoints)(
@@ -81,6 +82,7 @@ describe('M3 Phase 4B Cross-Module RBAC Regression Suite', () => {
     ['post', '/api/v1/questionnaires', { title: 'Q1' }],
     ['get', `/api/v1/courses/${FAKE_ID()}/participants`, null],
     ['get', `/api/v1/questionnaires/${FAKE_ID()}/attempts`, null],
+    ['get', `/api/v1/feedback/summary?targetType=course&targetId=${FAKE_ID()}`, null],
   ];
 
   test.each(trainerOrAdminEndpoints)(
@@ -101,6 +103,7 @@ describe('M3 Phase 4B Cross-Module RBAC Regression Suite', () => {
     ['get', '/api/v1/enrollments/me', null],
     ['get', '/api/v1/attempts/me', null],
     ['post', `/api/v1/questionnaires/${FAKE_ID()}/attempts`, {}],
+    ['post', '/api/v1/feedback', { targetType: 'course', targetId: FAKE_ID(), rating: 5 }],
   ];
 
   test.each(traineeOnlyEndpoints)(
@@ -120,8 +123,10 @@ describe('M3 Phase 4B Cross-Module RBAC Regression Suite', () => {
 
   const authenticatedSharedEndpoints = [
     ['get', '/api/v1/auth/me', null],
+    ['post', '/api/v1/auth/resend-verification', {}],
     ['get', '/api/v1/profiles/me', null],
     ['get', '/api/v1/notifications', null],
+    ['get', '/api/v1/feedback', null],
     ['get', '/api/v1/library-items', null],
     ['get', '/api/v1/questionnaires', null],
     [

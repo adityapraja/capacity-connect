@@ -40,3 +40,7 @@ export const changePasswordSchema = z
     path: ['confirmPassword'],
     message: 'Passwords do not match',
   });
+
+export const verifyEmailSchema = z.object({
+  token: z.string().trim().min(1, 'Verification token is required'),
+});

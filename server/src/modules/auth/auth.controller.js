@@ -132,6 +132,20 @@ export async function me(req, res) {
   return ApiResponse.ok(res, user);
 }
 
+export async function verifyEmail(req, res) {
+  const data = await authService.verifyEmail(req.body);
+  return ApiResponse.ok(res, data, 'Email address verified successfully.');
+}
+
+export async function resendVerification(req, res) {
+  const data = await authService.resendVerification(req.user.id);
+  return ApiResponse.ok(
+    res,
+    data,
+    data.alreadyVerified ? 'Email is already verified.' : 'Verification link sent.'
+  );
+}
+
 export const authController = {
   register,
   login,
@@ -140,6 +154,8 @@ export const authController = {
   forgotPassword,
   resetPassword,
   changePassword,
+  verifyEmail,
+  resendVerification,
   me,
 };
 

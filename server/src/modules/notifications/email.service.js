@@ -78,6 +78,13 @@ export function renderEmailTemplate(template, data = {}) {
         subject: `Deadline reminder: ${data.questionnaireTitle || 'Assessment'}`,
         text: `Hello ${name},\n\nReminder: "${data.questionnaireTitle || 'Assessment'}" closes${data.hoursRemaining ? ` in ${data.hoursRemaining}h` : ''}${data.deadline ? ` (${new Date(data.deadline).toUTCString()})` : ''}. Visit ${baseUrl}/trainee/assessments.\n`,
       };
+    case 'verify': {
+      const verifyUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(data.verificationToken || '')}`;
+      return {
+        subject: 'Verify your Capacity Connect email address',
+        text: `Hello ${name},\n\nConfirm your email address by visiting:\n${verifyUrl}\n\nThis verification link expires in 24 hours.\n`,
+      };
+    }
     default:
       return {
         subject: data.subject || 'Capacity Connect Notification',
@@ -116,6 +123,10 @@ export function sendAccountRejectedEmail({ to, name, reason }) {
 
 export function sendPasswordResetEmail({ to, name, resetToken }) {
   return dispatchTemplateEmail('reset', { to, name, resetToken });
+}
+
+export function sendEmailVerificationEmail({ to, name, verificationToken }) {
+  return dispatchTemplateEmail('verify', { to, name, verificationToken });
 }
 
 export function sendAssessmentPublishedEmail({
@@ -159,6 +170,7 @@ export const emailService = {
   sendAccountApprovedEmail,
   sendAccountRejectedEmail,
   sendPasswordResetEmail,
+  sendEmailVerificationEmail,
   sendAssessmentPublishedEmail,
   sendDeadlineReminderEmail,
 };

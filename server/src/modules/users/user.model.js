@@ -100,6 +100,7 @@ const userSchema = new Schema(
 );
 
 userSchema.index({ role: 1, status: 1 });
+userSchema.index({ isDeleted: 1, status: 1, role: 1 });
 userSchema.index({ status: 1, createdAt: -1 });
 userSchema.index({ name: 'text', email: 'text' });
 

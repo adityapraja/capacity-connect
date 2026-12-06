@@ -205,6 +205,8 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 | POST | `/auth/forgot-password` | P | Email reset link |
 | POST | `/auth/reset-password` | P | Reset with token |
 | PATCH | `/auth/change-password` | A | Change own password |
+| POST | `/auth/verify-email` | P | Verify email address with token (`AUTH-8`) |
+| POST | `/auth/resend-verification` | A | Resend email verification link (`AUTH-8`) |
 | GET | `/auth/me` | A | Current user |
 
 **POST `/auth/register`**
