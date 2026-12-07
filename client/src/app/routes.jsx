@@ -1,20 +1,11 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { createBrowserRouter, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
 import { ToastProvider } from '../components/index.js';
 import { DashboardLayout, PublicLayout } from '../layouts/index.js';
-import {
-  AccountSettingsPage,
-  ForgotPasswordPage,
-  LoginPage,
-  PendingApprovalPage,
-  ResetPasswordPage,
-  SignupPage,
-  VerifyEmailPage,
-  authApi,
-} from '../features/auth/index.js';
+import { authApi } from '../features/auth/index.js';
 import {
   clearAuth,
   finishBootstrap,
@@ -22,33 +13,162 @@ import {
   setAuth,
   startBootstrap,
 } from '../features/auth/authSlice.js';
-import { AdminDashboardPage } from '../features/admin-analytics/index.js';
-import { PendingApprovalsPage, UserManagementPage } from '../features/admin-users/index.js';
-import { AnnouncementsManagerPage } from '../features/announcements/index.js';
-import { AuditLogViewerPage } from '../features/audit/index.js';
-import { ProfileBuilderPage, PublicProfilePage } from '../features/profile/index.js';
-import { CompetencyMatrixPage, TrainerCompetencyPage } from '../features/competency/index.js';
-import {
-  CourseCatalogPage,
-  CourseDetailPage,
-  CoursesManagerPage,
-  MyLearning,
-} from '../features/courses/index.js';
-import { QuestionnaireList, QuestionnaireBuilder } from '../features/questionnaires/index.js';
-import { FeedbackPage, ModerationPage, TrainerFeedbackPage } from '../features/feedback/index.js';
-import { HomePage } from '../features/home/index.js';
-import { LibraryPage } from '../features/library/index.js';
-import { NotificationsPage, notificationsApi } from '../features/notifications/index.js';
-import { SubjectsManagerPage } from '../features/subjects/index.js';
-import { AssessmentList, AttemptScreen, ResultPage } from '../features/attempts/index.js';
-import {
-  TrainerDashboard,
-  ParticipationPage,
-  PerformancePage,
-  MyResultsPage,
-} from '../features/trainer-monitoring/index.js';
-import { MyCertificatesPage, CertificateVerificationPage } from '../features/certificates/index.js';
+import { notificationsApi } from '../features/notifications/index.js';
 import { NotFoundPage, ServerErrorPage } from '../features/errors/index.js';
+
+function lazyNamed(loader, exportName) {
+  return lazy(() => loader().then(mod => ({ default: mod[exportName] || mod.default })));
+}
+
+const HomePage = lazyNamed(() => import('../features/home/HomePage.jsx'), 'HomePage');
+const CourseCatalogPage = lazyNamed(
+  () => import('../features/courses/CourseCatalogPage.jsx'),
+  'CourseCatalogPage'
+);
+const CourseDetailPage = lazyNamed(
+  () => import('../features/courses/CourseDetailPage.jsx'),
+  'CourseDetailPage'
+);
+const CoursesManagerPage = lazyNamed(
+  () => import('../features/courses/CoursesManagerPage.jsx'),
+  'CoursesManagerPage'
+);
+const SubjectsManagerPage = lazyNamed(
+  () => import('../features/subjects/SubjectsManagerPage.jsx'),
+  'SubjectsManagerPage'
+);
+const CompetencyMatrixPage = lazyNamed(
+  () => import('../features/competency/CompetencyMatrixPage.jsx'),
+  'CompetencyMatrixPage'
+);
+const TrainerCompetencyPage = lazyNamed(
+  () => import('../features/competency/TrainerCompetencyPage.jsx'),
+  'TrainerCompetencyPage'
+);
+const LibraryPage = lazyNamed(() => import('../features/library/LibraryPage.jsx'), 'LibraryPage');
+const AnnouncementsManagerPage = lazyNamed(
+  () => import('../features/announcements/AnnouncementsManagerPage.jsx'),
+  'AnnouncementsManagerPage'
+);
+const AuditLogViewerPage = lazyNamed(
+  () => import('../features/audit/AuditLogViewerPage.jsx'),
+  'AuditLogViewerPage'
+);
+const FeedbackPage = lazyNamed(
+  () => import('../features/feedback/FeedbackPage.jsx'),
+  'FeedbackPage'
+);
+const TrainerFeedbackPage = lazyNamed(
+  () => import('../features/feedback/TrainerFeedbackPage.jsx'),
+  'TrainerFeedbackPage'
+);
+const ModerationPage = lazyNamed(
+  () => import('../features/feedback/ModerationPage.jsx'),
+  'ModerationPage'
+);
+
+const LoginPage = lazyNamed(() => import('../features/auth/LoginPage.jsx'), 'LoginPage');
+const SignupPage = lazyNamed(() => import('../features/auth/SignupPage.jsx'), 'SignupPage');
+const PendingApprovalPage = lazyNamed(
+  () => import('../features/auth/PendingApprovalPage.jsx'),
+  'PendingApprovalPage'
+);
+const ForgotPasswordPage = lazyNamed(
+  () => import('../features/auth/ForgotPasswordPage.jsx'),
+  'ForgotPasswordPage'
+);
+const ResetPasswordPage = lazyNamed(
+  () => import('../features/auth/ResetPasswordPage.jsx'),
+  'ResetPasswordPage'
+);
+const VerifyEmailPage = lazyNamed(
+  () => import('../features/auth/VerifyEmailPage.jsx'),
+  'VerifyEmailPage'
+);
+const AccountSettingsPage = lazyNamed(
+  () => import('../features/auth/ChangePasswordPage.jsx'),
+  'AccountSettingsPage'
+);
+
+const AdminDashboardPage = lazyNamed(
+  () => import('../features/admin-analytics/AdminDashboardPage.jsx'),
+  'AdminDashboardPage'
+);
+const PendingApprovalsPage = lazyNamed(
+  () => import('../features/admin-users/PendingApprovalsPage.jsx'),
+  'PendingApprovalsPage'
+);
+const UserManagementPage = lazyNamed(
+  () => import('../features/admin-users/UserManagementPage.jsx'),
+  'UserManagementPage'
+);
+const ProfileBuilderPage = lazyNamed(
+  () => import('../features/profile/ProfileBuilderPage.jsx'),
+  'ProfileBuilderPage'
+);
+const PublicProfilePage = lazyNamed(
+  () => import('../features/profile/PublicProfilePage.jsx'),
+  'PublicProfilePage'
+);
+const NotificationsPage = lazyNamed(
+  () => import('../features/notifications/NotificationsPage.jsx'),
+  'NotificationsPage'
+);
+
+const AssessmentList = lazyNamed(
+  () => import('../features/attempts/AssessmentList.jsx'),
+  'AssessmentList'
+);
+const AttemptScreen = lazyNamed(
+  () => import('../features/attempts/AttemptScreen.jsx'),
+  'AttemptScreen'
+);
+const ResultPage = lazyNamed(() => import('../features/attempts/ResultPage.jsx'), 'ResultPage');
+const TrainerDashboard = lazyNamed(
+  () => import('../features/trainer-monitoring/TrainerDashboard.jsx'),
+  'TrainerDashboard'
+);
+const ParticipationPage = lazyNamed(
+  () => import('../features/trainer-monitoring/ParticipationPage.jsx'),
+  'ParticipationPage'
+);
+const PerformancePage = lazyNamed(
+  () => import('../features/trainer-monitoring/PerformancePage.jsx'),
+  'PerformancePage'
+);
+const MyResultsPage = lazyNamed(
+  () => import('../features/trainer-monitoring/MyResultsPage.jsx'),
+  'MyResultsPage'
+);
+const MyCertificatesPage = lazyNamed(
+  () => import('../features/certificates/MyCertificatesPage.jsx'),
+  'MyCertificatesPage'
+);
+const CertificateVerificationPage = lazyNamed(
+  () => import('../features/certificates/CertificateVerificationPage.jsx'),
+  'CertificateVerificationPage'
+);
+const MyLearning = lazyNamed(() => import('../features/courses/MyLearning.jsx'), 'MyLearning');
+const QuestionnaireList = lazyNamed(
+  () => import('../features/questionnaires/QuestionnaireList.jsx'),
+  'QuestionnaireList'
+);
+const QuestionnaireBuilder = lazyNamed(
+  () => import('../features/questionnaires/QuestionnaireBuilder.jsx'),
+  'QuestionnaireBuilder'
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[240px] items-center justify-center text-sm text-ink-muted"
+    >
+      Loading view…
+    </div>
+  );
+}
 
 const publicRoutes = [
   { path: '/', element: <HomePage /> },
@@ -196,6 +316,12 @@ function RootLayout() {
     location.pathname === '/verify-email' ||
     location.pathname.startsWith('/certificates/verify');
 
+  const content = (
+    <Suspense fallback={<RouteLoadingFallback />}>
+      <Outlet />
+    </Suspense>
+  );
+
   const layout =
     isAuthenticated && !isPublicPath ? (
       <DashboardLayout
@@ -205,16 +331,17 @@ function RootLayout() {
         onNavigate={href => navigate(href)}
         onLogout={handleLogout}
       >
-        <Outlet />
+        {content}
       </DashboardLayout>
     ) : (
       <PublicLayout currentPath={location.pathname} onNavigate={href => navigate(href)}>
-        <Outlet />
+        {content}
       </PublicLayout>
     );
 
   return <ToastProvider>{layout}</ToastProvider>;
 }
+
 function TraineeDashboard() {
   return (
     <div className="space-y-6">

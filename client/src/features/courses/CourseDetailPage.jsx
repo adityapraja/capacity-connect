@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Award, Calendar, Clock, Star, Users } from 'lucide-react';
@@ -24,6 +24,12 @@ function formatDate(iso) {
     day: 'numeric',
     year: 'numeric',
   });
+}
+
+function getSafeImageUrl(url) {
+  if (!url) return null;
+  if (url.startsWith('/') || /^https?:\/\//i.test(url)) return url;
+  return null;
 }
 
 export function CourseDetailPage() {
@@ -83,6 +89,12 @@ export function CourseDetailPage() {
   );
   const existingFeedback = myFeedbackData?.data?.[0] || null;
 
+  useEffect(() => {
+    if (course?.title) {
+      document.title = `${course.title} — Capacity Connect`;
+    }
+  }, [course?.title]);
+
   if (isLoading) {
     return (
       <div className="mx-auto max-w-4xl space-y-4">
@@ -141,6 +153,8 @@ export function CourseDetailPage() {
 
   if (!course) return null;
 
+  const safeThumbnail = getSafeImageUrl(course.thumbnailUrl);
+
   const handleFeedbackSubmit = e => {
     e.preventDefault();
     submitFeedbackMutation.mutate({
@@ -156,13 +170,22 @@ export function CourseDetailPage() {
     <div className="mx-auto max-w-4xl space-y-6">
       <Link
         to={catalogPath}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink"
+        className="inline-flex items-center gap-1.5 rounded-control text-sm font-medium text-ink-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary-600"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>Back to course catalog</span>
       </Link>
 
-      <Card>
+      <Card className="overflow-hidden">
+        {safeThumbnail && (
+          <img
+            src={safeThumbnail}
+            alt={`${course.title} banner`}
+            loading="lazy"
+            decoding="async"
+            className="h-52 w-full border-b border-surface-border object-cover"
+          />
+        )}
         <CardContent className="space-y-5 p-6">
           <div className="flex flex-wrap items-center gap-2">
             {course.subject && (
@@ -297,7 +320,7 @@ export function CourseDetailPage() {
               <h2 className="text-base font-semibold text-ink">Course Rating &amp; Feedback</h2>
               <Link
                 to="/trainee/feedback"
-                className="text-xs font-semibold text-primary-700 hover:underline"
+                className="text-xs font-semibold text-primary-700 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600"
               >
                 View all my feedback
               </Link>
@@ -320,13 +343,22 @@ export function CourseDetailPage() {
             ) : (
               <form onSubmit={handleFeedbackSubmit} className="space-y-3">
                 <StarPicker value={rating} onChange={setRating} />
-                <textarea
-                  rows={2}
-                  value={comment}
-                  onChange={e => setComment(e.target.value)}
-                  placeholder="Share optional feedback about course structure and delivery..."
-                  className="block w-full rounded-control border border-surface-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                />
+                <div>
+                  <label
+                    htmlFor="course-inline-feedback-comment"
+                    className="mb-1 block text-xs font-medium text-ink"
+                  >
+                    Review comment (optional)
+                  </label>
+                  <textarea
+                    id="course-inline-feedback-comment"
+                    rows={2}
+                    value={comment}
+                    onChange={e => setComment(e.target.value)}
+                    placeholder="Share optional feedback about course structure and delivery..."
+                    className="block w-full rounded-control border border-surface-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100"
+                  />
+                </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="inline-flex items-center gap-2 text-sm text-ink">
                     <input

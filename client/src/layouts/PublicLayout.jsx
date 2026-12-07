@@ -35,11 +35,11 @@ export function PublicLayout({
       <SkipLink />
 
       <header className="sticky top-0 z-30 border-b border-surface-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
           <LinkComponent
             href="/"
             onNavigate={onNavigate}
-            className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-control text-base font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary-600 sm:gap-2.5 sm:text-lg"
+            className="order-1 flex shrink-0 items-center gap-2 whitespace-nowrap rounded-control text-base font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary-600 sm:gap-2.5 sm:text-lg"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-primary-600 text-white sm:h-9 sm:w-9">
               <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
@@ -47,7 +47,10 @@ export function PublicLayout({
             <span>Capacity Connect</span>
           </LinkComponent>
 
-          <nav aria-label="Public navigation" className="hidden items-center gap-6 md:flex">
+          <nav
+            aria-label="Public navigation"
+            className="order-3 flex w-full items-center gap-3 overflow-x-auto border-t border-surface-border pt-2 md:order-2 md:w-auto md:gap-6 md:border-t-0 md:pt-0"
+          >
             {navLinks.map(item => {
               const active = currentPath === item.href;
               return (
@@ -56,7 +59,7 @@ export function PublicLayout({
                   href={item.href}
                   onNavigate={onNavigate}
                   aria-current={active ? 'page' : undefined}
-                  className={`rounded-control px-2 py-1 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 ${
+                  className={`whitespace-nowrap rounded-control px-2.5 py-1.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 ${
                     active ? 'bg-primary-50 text-primary-700' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
@@ -67,7 +70,7 @@ export function PublicLayout({
           </nav>
 
           {showAuthActions && (
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="order-2 flex shrink-0 items-center gap-2 md:order-3">
               <LinkComponent
                 href="/login"
                 onNavigate={onNavigate}

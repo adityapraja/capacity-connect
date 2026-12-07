@@ -214,13 +214,22 @@ export function ModerationPage() {
         className="flex border-b border-surface-border"
         role="tablist"
         aria-label="Moderation sections"
+        onKeyDown={e => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            setActiveTab(prev => (prev === 'feedback' ? 'library' : 'feedback'));
+          }
+        }}
       >
         <button
+          id="tab-feedback-moderation"
           type="button"
           role="tab"
           aria-selected={activeTab === 'feedback'}
+          aria-controls="panel-feedback-moderation"
+          tabIndex={activeTab === 'feedback' ? 0 : -1}
           onClick={() => setActiveTab('feedback')}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 ${
             activeTab === 'feedback'
               ? 'border-primary-700 text-primary-800'
               : 'border-transparent text-ink-muted hover:text-ink'
@@ -229,11 +238,14 @@ export function ModerationPage() {
           Feedback Moderation
         </button>
         <button
+          id="tab-library-moderation"
           type="button"
           role="tab"
           aria-selected={activeTab === 'library'}
+          aria-controls="panel-library-moderation"
+          tabIndex={activeTab === 'library' ? 0 : -1}
           onClick={() => setActiveTab('library')}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 ${
             activeTab === 'library'
               ? 'border-primary-700 text-primary-800'
               : 'border-transparent text-ink-muted hover:text-ink'
@@ -244,7 +256,12 @@ export function ModerationPage() {
       </div>
 
       {activeTab === 'feedback' ? (
-        <div className="space-y-4">
+        <div
+          id="panel-feedback-moderation"
+          role="tabpanel"
+          aria-labelledby="tab-feedback-moderation"
+          className="space-y-4"
+        >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Select
               label="Target type"
@@ -375,7 +392,12 @@ export function ModerationPage() {
           )}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div
+          id="panel-library-moderation"
+          role="tabpanel"
+          aria-labelledby="tab-library-moderation"
+          className="space-y-4"
+        >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
               label="Search library content"

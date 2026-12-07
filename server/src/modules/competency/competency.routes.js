@@ -9,6 +9,7 @@ import {
   listCompetenciesQuerySchema,
   matchCompetencyQuerySchema,
   matrixCompetencyQuerySchema,
+  recommendationsQuerySchema,
   updateCompetencySchema,
   verifyCompetencySchema,
 } from './competency.validation.js';
@@ -17,6 +18,12 @@ const router = Router();
 
 router.use(authenticate);
 
+router.get(
+  '/recommendations',
+  authorize('trainee', 'trainer', 'admin'),
+  validate(recommendationsQuerySchema),
+  asyncHandler(competencyController.recommendations)
+);
 router.get(
   '/match',
   authorize('admin'),

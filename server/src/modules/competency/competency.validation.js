@@ -90,3 +90,9 @@ export const matrixCompetencyQuerySchema = {
       .optional(),
   }),
 };
+
+export const recommendationsQuerySchema = {
+  query: z.object({
+    limit: z.coerce.number().int().min(1).max(24).default(6),
+  }),
+};
