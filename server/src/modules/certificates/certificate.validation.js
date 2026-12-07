@@ -40,6 +40,18 @@ export const listMineQuerySchema = {
     .strict(),
 };
 
+export const listAllCertificatesQuerySchema = {
+  query: z
+    .object({
+      page: z.coerce.number().int().positive().default(1),
+      limit: z.coerce.number().int().positive().max(100).default(20),
+      course: z.string().length(24).optional(),
+      trainee: z.string().length(24).optional(),
+      revoked: z.enum(['true', 'false']).optional(),
+    })
+    .strict(),
+};
+
 export const questionnaireParamsSchema = {
   params: z.object({
     id: z.string().length(24, 'Invalid questionnaire ID'),

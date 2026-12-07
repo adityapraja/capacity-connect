@@ -21,6 +21,7 @@ const enrollmentSchema = new mongoose.Schema(
 enrollmentSchema.index({ course: 1, trainee: 1 }, { unique: true });
 enrollmentSchema.index({ trainee: 1, status: 1 });
 enrollmentSchema.index({ course: 1, status: 1 });
+enrollmentSchema.index({ course: 1, status: 1, enrolledAt: -1 });
 
 enrollmentSchema.plugin(toJSONPlugin);
 enrollmentSchema.plugin(softDeletePlugin);

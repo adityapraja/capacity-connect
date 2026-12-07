@@ -7,8 +7,7 @@ export const analyticsJobs = {
     return analyticsService.computeAndSaveSnapshot(targetDate);
   },
   reconcileCounters: async _job => {
-    // Phase 5: recompute denormalized fields (enrolledCount, avgRating, etc.)
-    return { stub: true };
+    return analyticsService.reconcileCounters();
   },
 };
 

@@ -5,6 +5,8 @@ import { Enrollment } from '../enrollments/index.js';
 import { Attempt } from '../attempts/index.js';
 import { Certificate } from '../certificates/index.js';
 import { Feedback } from '../feedback/index.js';
+import { Questionnaire } from '../questionnaires/index.js';
+import { Question } from '../questions/index.js';
 import { getOrSetCache, invalidateAnalyticsCache } from './analytics.cache.js';
 import { AnalyticsSnapshot } from './analyticsSnapshot.model.js';
 
@@ -341,6 +343,125 @@ export async function computeAndSaveSnapshot(date = new Date()) {
   return doc.toJSON();
 }
 
+export async function reconcileCounters() {
+  const [enrollmentCounts, feedbackRatings, questionTotals, courses, questionnaires] =
+    await Promise.all([
+      Enrollment.aggregate([
+        {
+          $match: {
+            isDeleted: { $ne: true },
+            status: { $in: ['enrolled', 'in_progress', 'completed'] },
+          },
+        },
+        { $group: { _id: '$course', count: { $sum: 1 } } },
+      ]),
+      Feedback.aggregate([
+        { $match: { targetType: 'course', isHidden: false } },
+        {
+          $group: {
+            _id: '$course',
+            avgRating: { $avg: '$rating' },
+            ratingCount: { $sum: 1 },
+          },
+        },
+      ]),
+      Question.aggregate([
+        {
+          $group: {
+            _id: '$questionnaire',
+            totalMarks: { $sum: { $ifNull: ['$marks', 1] } },
+            questionCount: { $sum: 1 },
+          },
+        },
+      ]),
+      Course.find({ isDeleted: { $ne: true } })
+        .select('_id enrolledCount avgRating ratingCount')
+        .lean(),
+      Questionnaire.find({ isDeleted: { $ne: true } })
+        .select('_id totalMarks questionCount')
+        .lean(),
+    ]);
+
+  const enrollmentMap = new Map(enrollmentCounts.map(r => [String(r._id), r.count]));
+  const ratingMap = new Map(
+    feedbackRatings.map(r => [
+      String(r._id),
+      { avgRating: Number((r.avgRating || 0).toFixed(2)), ratingCount: r.ratingCount || 0 },
+    ])
+  );
+  const questionMap = new Map(
+    questionTotals.map(r => [
+      String(r._id),
+      { totalMarks: r.totalMarks || 0, questionCount: r.questionCount || 0 },
+    ])
+  );
+
+  let coursesFixed = 0;
+  const courseOps = [];
+  for (const course of courses) {
+    const idStr = String(course._id);
+    const enrolledCount = enrollmentMap.get(idStr) ?? 0;
+    const ratingInfo = ratingMap.get(idStr) ?? { avgRating: 0, ratingCount: 0 };
+
+    if (
+      (course.enrolledCount ?? 0) !== enrolledCount ||
+      (course.avgRating ?? 0) !== ratingInfo.avgRating ||
+      (course.ratingCount ?? 0) !== ratingInfo.ratingCount
+    ) {
+      coursesFixed += 1;
+      courseOps.push({
+        updateOne: {
+          filter: { _id: course._id },
+          update: {
+            $set: {
+              enrolledCount,
+              avgRating: ratingInfo.avgRating,
+              ratingCount: ratingInfo.ratingCount,
+            },
+          },
+        },
+      });
+    }
+  }
+  if (courseOps.length > 0) {
+    await Course.bulkWrite(courseOps);
+  }
+
+  let questionnairesFixed = 0;
+  const qnrOps = [];
+  for (const qnr of questionnaires) {
+    const idStr = String(qnr._id);
+    const totals = questionMap.get(idStr) ?? { totalMarks: 0, questionCount: 0 };
+
+    if (
+      (qnr.totalMarks ?? 0) !== totals.totalMarks ||
+      (qnr.questionCount ?? 0) !== totals.questionCount
+    ) {
+      questionnairesFixed += 1;
+      qnrOps.push({
+        updateOne: {
+          filter: { _id: qnr._id },
+          update: {
+            $set: {
+              totalMarks: totals.totalMarks,
+              questionCount: totals.questionCount,
+            },
+          },
+        },
+      });
+    }
+  }
+  if (qnrOps.length > 0) {
+    await Questionnaire.bulkWrite(qnrOps);
+  }
+
+  if (coursesFixed > 0 || questionnairesFixed > 0) {
+    await invalidateAnalyticsCache();
+  }
+
+  return { coursesFixed, questionnairesFixed };
+}
+
 export const analyticsService = {
   getOverview,
   getEnrollmentSeries,
@@ -349,6 +470,7 @@ export const analyticsService = {
   getFeedbackStats,
   getCertificationSeries,
   computeAndSaveSnapshot,
+  reconcileCounters,
 };
 
 export default analyticsService;

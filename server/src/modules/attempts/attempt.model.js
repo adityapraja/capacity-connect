@@ -30,6 +30,7 @@ const attemptSchema = new mongoose.Schema(
     answers: { type: [answerSchema], default: [] },
     score: { type: Number },
     totalMarks: { type: Number },
+    passMarks: { type: Number },
     percentage: { type: Number },
     passed: { type: Boolean },
     status: { type: String, enum: ATTEMPT_STATUS, default: 'in_progress', index: true },
@@ -40,6 +41,7 @@ const attemptSchema = new mongoose.Schema(
 attemptSchema.index({ questionnaire: 1, trainee: 1, attemptNo: 1 }, { unique: true });
 attemptSchema.index({ trainee: 1, submittedAt: -1 });
 attemptSchema.index({ questionnaire: 1, status: 1 });
+attemptSchema.index({ questionnaire: 1, status: 1, submittedAt: -1 });
 attemptSchema.index({ status: 1, expiresAt: 1 });
 attemptSchema.index({ course: 1, trainee: 1 });
 

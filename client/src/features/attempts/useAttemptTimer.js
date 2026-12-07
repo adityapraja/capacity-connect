@@ -6,15 +6,23 @@ export function useAttemptTimer(expiresAt) {
   const intervalRef = useRef(null);
 
   const calculateRemaining = useCallback(() => {
-    const now = new Date();
-    const expires = new Date(expiresAt);
-    const remaining = Math.max(0, Math.floor((expires - now) / 1000));
-    return remaining;
+    if (!expiresAt) return null;
+    const now = Date.now();
+    const expires = new Date(expiresAt).getTime();
+    if (Number.isNaN(expires)) return null;
+    return Math.max(0, Math.floor((expires - now) / 1000));
   }, [expiresAt]);
 
   useEffect(() => {
+    if (!expiresAt) {
+      setTimeRemaining(0);
+      setIsExpired(false);
+      return undefined;
+    }
+
     const updateTimer = () => {
       const remaining = calculateRemaining();
+      if (remaining === null) return;
       setTimeRemaining(remaining);
       if (remaining <= 0) {
         setIsExpired(true);
@@ -22,6 +30,8 @@ export function useAttemptTimer(expiresAt) {
           clearInterval(intervalRef.current);
           intervalRef.current = null;
         }
+      } else {
+        setIsExpired(false);
       }
     };
 
@@ -31,9 +41,10 @@ export function useAttemptTimer(expiresAt) {
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
     };
-  }, [calculateRemaining]);
+  }, [expiresAt, calculateRemaining]);
 
   const formatTime = useCallback(seconds => {
     const mins = Math.floor(seconds / 60);

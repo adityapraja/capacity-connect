@@ -48,6 +48,20 @@ export const certificateController = {
   },
 
   /**
+   * GET /api/v1/certificates (admin)
+   * List all certificates with optional filters
+   */
+  async listAll(req, res, next) {
+    try {
+      const query = req.validated?.query ?? req.query;
+      const result = await certificateService.listAllCertificates(query);
+      return ApiResponse.paginated(res, result.items, result.meta, 'Certificates retrieved');
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
    * GET /api/v1/certificates/:id
    * Get certificate details (trainee owns it, or trainer/admin)
    */

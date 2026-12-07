@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Filter } from 'lucide-react';
 import {
   Badge,
   Card,
@@ -54,33 +53,90 @@ export function ParticipationPage({ questionnaireId }) {
     enabled: !!questionnaireId,
   });
 
-  const data = query.data?.data?.items || [];
-  const meta = query.data?.data?.meta || { page: 1, limit: 20, total: 0, totalPages: 1 };
+  const rawData = query.data?.data;
+  const data = Array.isArray(rawData) ? rawData : rawData?.items || [];
+  const meta = query.data?.meta || rawData?.meta || { page: 1, limit: 20, total: 0, totalPages: 1 };
 
   if (query.isLoading) {
     return (
-      <Card className="mt-6">
-        <CardContent>
+      <Card className="mt-6" role="status" aria-label="Loading participation data">
+        <CardContent className="pt-6">
           <SkeletonCard className="h-64" />
         </CardContent>
       </Card>
     );
   }
 
+  const columns = [
+    {
+      key: 'trainee',
+      header: 'Trainee',
+      render: item => (
+        <div>
+          <p className="font-medium text-ink">{item.trainee?.name || 'Unknown'}</p>
+          <p className="text-xs text-ink-muted">{item.trainee?.email || ''}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'enrollmentStatus',
+      header: 'Enrollment',
+      render: item => (
+        <Badge variant={item.enrollmentStatus === 'completed' ? 'success' : 'outline'}>
+          {item.enrollmentStatus}
+        </Badge>
+      ),
+    },
+    {
+      key: 'attemptStatus',
+      header: 'Attempt Status',
+      render: item => (
+        <Badge variant={STATUS_BADGE[item.attemptStatus]?.variant || 'outline'}>
+          {STATUS_BADGE[item.attemptStatus]?.label || item.attemptStatus}
+        </Badge>
+      ),
+    },
+    {
+      key: 'score',
+      header: 'Score',
+      align: 'right',
+      render: item =>
+        item.score !== null && item.score !== undefined ? `${item.score.toFixed(1)}%` : '—',
+    },
+    {
+      key: 'startedAt',
+      header: 'Started At',
+      render: item => <span className="text-ink-muted">{formatDate(item.startedAt)}</span>,
+    },
+    {
+      key: 'submittedAt',
+      header: 'Submitted At',
+      render: item => <span className="text-ink-muted">{formatDate(item.submittedAt)}</span>,
+    },
+  ];
+
+  const rows = data.map((item, idx) => ({
+    ...item,
+    rowKey: item.trainee?.id || item.trainee?._id || `row-${idx}`,
+  }));
+
   return (
     <Card className="mt-6">
-      <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-4">
+      <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle>Participation Overview</CardTitle>
-          <CardDescription>Trainee participation status for this questionnaire</CardDescription>
+          <CardDescription>Trainee participation status for this assessment</CardDescription>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="w-full sm:w-56">
           <Select
+            aria-label="Filter participation by status"
             value={statusFilter}
-            onValueChange={setStatusFilter}
-            placeholder="Filter by status"
+            onChange={e => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            placeholder="All Statuses"
             options={[
-              { value: '', label: 'All Statuses' },
               { value: 'not_started', label: 'Not Started' },
               { value: 'in_progress', label: 'In Progress' },
               { value: 'submitted', label: 'Submitted' },
@@ -89,103 +145,56 @@ export function ParticipationPage({ questionnaireId }) {
           />
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="grid gap-6 mb-6 md:grid-cols-4">
+      <CardContent className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardContent className="p-4">
-              <p className="text-sm text-muted">Total Trainees</p>
-              <p className="text-2xl font-bold">{meta.total}</p>
+              <p className="text-sm text-ink-muted">Total Trainees</p>
+              <p className="text-2xl font-bold text-ink tabular-nums">{meta.total}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <p className="text-sm text-muted">Not Started</p>
-              <p className="text-2xl font-bold text-muted">
+              <p className="text-sm text-ink-muted">Not Started</p>
+              <p className="text-2xl font-bold text-ink-muted tabular-nums">
                 {data.filter(d => d.attemptStatus === 'not_started').length}
               </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <p className="text-sm text-muted">In Progress</p>
-              <p className="text-2xl font-bold text-secondary">
+              <p className="text-sm text-ink-muted">In Progress</p>
+              <p className="text-2xl font-bold text-primary-700 tabular-nums">
                 {data.filter(d => d.attemptStatus === 'in_progress').length}
               </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <p className="text-sm text-muted">Completed</p>
-              <p className="text-2xl font-bold text-success">
+              <p className="text-sm text-ink-muted">Completed</p>
+              <p className="text-2xl font-bold text-success-700 tabular-nums">
                 {data.filter(d => ['submitted', 'auto_submitted'].includes(d.attemptStatus)).length}
               </p>
             </CardContent>
           </Card>
         </div>
 
-        <Table>
-          <thead>
-            <tr className="border-b border-muted">
-              <th className="text-left py-3 px-4">Trainee</th>
-              <th className="text-left py-3 px-4">Enrollment Status</th>
-              <th className="text-left py-3 px-4">
-                <div className="flex items-center gap-2">
-                  Attempt Status
-                  <Filter className="w-4 h-4 opacity-50" />
-                </div>
-              </th>
-              <th className="text-left py-3 px-4">Score</th>
-              <th className="text-left py-3 px-4">Started At</th>
-              <th className="text-left py-3 px-4">Submitted At</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="text-center py-8 text-muted">
-                  No participants found
-                </td>
-              </tr>
-            ) : (
-              data.map(item => (
-                <tr
-                  key={item.trainee?.id || item.trainee?._id}
-                  className="border-b border-muted/50"
-                >
-                  <td className="py-3 px-4">
-                    <div>
-                      <p className="font-medium">{item.trainee?.name || 'Unknown'}</p>
-                      <p className="text-sm text-muted">{item.trainee?.email || ''}</p>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <Badge variant={item.enrollmentStatus === 'completed' ? 'success' : 'outline'}>
-                      {item.enrollmentStatus}
-                    </Badge>
-                  </td>
-                  <td className="py-3 px-4">
-                    <Badge variant={STATUS_BADGE[item.attemptStatus]?.variant || 'outline'}>
-                      {STATUS_BADGE[item.attemptStatus]?.label || item.attemptStatus}
-                    </Badge>
-                  </td>
-                  <td className="py-3 px-4">
-                    {item.score !== null && item.score !== undefined
-                      ? `${item.score.toFixed(1)}%`
-                      : '—'}
-                  </td>
-                  <td className="py-3 px-4 text-muted">{formatDate(item.startedAt)}</td>
-                  <td className="py-3 px-4 text-muted">{formatDate(item.submittedAt)}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </Table>
+        <Table
+          columns={columns}
+          data={rows}
+          keyField="rowKey"
+          stickyHeader
+          ariaLabel="Trainee participation table"
+          emptyTitle="No participants found"
+          emptyDescription="Try clearing your status filter or check back once trainees enroll."
+        />
 
         <Pagination
-          currentPage={meta.page}
+          page={meta.page}
           totalPages={meta.totalPages}
+          total={meta.total}
+          limit={meta.limit}
           onPageChange={setPage}
-          showPageSize={false}
         />
       </CardContent>
     </Card>

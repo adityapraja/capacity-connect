@@ -182,13 +182,17 @@ function ResultPage() {
         )}
 
         {/* Actions */}
-        <div className="flex justify-center gap-4 pt-4">
-          <Button variant="outline" onClick={() => navigate('/trainee/assessments')}>
-            <ArrowLeft className="h-4 w-4 mr-1" />
+        <div className="flex flex-col sm:flex-row justify-center gap-3 pt-4">
+          <Button
+            variant="outline"
+            onClick={() => navigate('/trainee/assessments')}
+            className="min-h-[44px]"
+          >
+            <ArrowLeft className="h-4 w-4 mr-1" aria-hidden="true" />
             Back to Assessments
           </Button>
-          <Button onClick={() => navigate(`/trainer/questionnaires/${a.questionnaire?._id}`)}>
-            View Questionnaire
+          <Button onClick={() => navigate('/trainee/results')} className="min-h-[44px]">
+            View All Results
           </Button>
         </div>
       </div>

@@ -9,6 +9,7 @@ import {
   verifyCertificateSchema,
   revokeCertificateSchema,
   listMineQuerySchema,
+  listAllCertificatesQuerySchema,
   questionnaireParamsSchema,
   importQuestionsSchema,
 } from './certificate.validation.js';
@@ -61,6 +62,14 @@ const verifyRateLimiter = rateLimit({
  *       200:
  *         description: Certificates retrieved
  */
+router.get(
+  '/certificates',
+  authenticate,
+  authorize('admin'),
+  validate(listAllCertificatesQuerySchema),
+  certificateController.listAll
+);
+
 router.get(
   '/certificates/me',
   authenticate,

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { createBrowserRouter, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
@@ -14,6 +14,7 @@ import {
   startBootstrap,
 } from '../features/auth/authSlice.js';
 import { notificationsApi } from '../features/notifications/index.js';
+import { NotFoundPage, ServerErrorPage } from '../features/errors/index.js';
 
 function lazyNamed(loader, exportName) {
   return lazy(() => loader().then(mod => ({ default: mod[exportName] || mod.default })));
@@ -147,6 +148,15 @@ const CertificateVerificationPage = lazyNamed(
   () => import('../features/certificates/CertificateVerificationPage.jsx'),
   'CertificateVerificationPage'
 );
+const MyLearning = lazyNamed(() => import('../features/courses/MyLearning.jsx'), 'MyLearning');
+const QuestionnaireList = lazyNamed(
+  () => import('../features/questionnaires/QuestionnaireList.jsx'),
+  'QuestionnaireList'
+);
+const QuestionnaireBuilder = lazyNamed(
+  () => import('../features/questionnaires/QuestionnaireBuilder.jsx'),
+  'QuestionnaireBuilder'
+);
 
 function RouteLoadingFallback() {
   return (
@@ -202,7 +212,8 @@ const trainerRoutes = [
   { path: '/trainer/competency', element: <TrainerCompetencyPage /> },
   { path: '/trainer/questionnaires', element: <QuestionnaireList /> },
   { path: '/trainer/questionnaires/create', element: <QuestionnaireBuilder /> },
-  { path: '/trainer/questionnaires/:id', element: <QuestionnaireDetail /> },
+  { path: '/trainer/questionnaires/:id/edit', element: <QuestionnaireBuilder /> },
+  { path: '/trainer/questionnaires/:id', element: <QuestionnaireBuilder /> },
   { path: '/trainer/questionnaires/:id/participation', element: <ParticipationPage /> },
   { path: '/trainer/questionnaires/:id/performance', element: <PerformancePage /> },
   { path: '/trainer/library', element: <LibraryPage /> },
@@ -233,13 +244,15 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <RootLayout />,
+    errorElement: <ServerErrorPage />,
     children: [
       ...publicRoutes,
       ...roleRoutes(authProtectedRoutes, ['trainee', 'trainer', 'admin']),
       ...roleRoutes(traineeRoutes, ['trainee']),
       ...roleRoutes(trainerRoutes, ['trainer']),
       ...roleRoutes(adminRoutes, ['admin']),
-      { path: '*', element: <Navigate to="/" replace /> },
+      { path: '/500', element: <ServerErrorPage /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]);
@@ -330,17 +343,15 @@ function RootLayout() {
 }
 
 function TraineeDashboard() {
-  return <div>TraineeDashboard</div>;
-}
-function MyLearning() {
-  return <div>MyLearning</div>;
-}
-function QuestionnaireList() {
-  return <div>QuestionnaireList</div>;
-}
-function QuestionnaireBuilder() {
-  return <div>QuestionnaireBuilder</div>;
-}
-function QuestionnaireDetail() {
-  return <div>QuestionnaireDetail</div>;
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-ink">My Learning Dashboard</h1>
+        <p className="text-sm text-ink-muted">
+          Track your active courses, upcoming assessments, and earned certificates
+        </p>
+      </div>
+      <MyLearning />
+    </div>
+  );
 }

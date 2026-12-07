@@ -485,10 +485,14 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/certificates/me` | T | My certificates |
-| GET | `/certificates/:id/download` | T(own), D | Signed PDF URL |
+| GET | `/certificates/:id` | T(own), R, D | Certificate details |
+| GET | `/certificates/:id/download` | T(own), R, D | Signed PDF URL |
 | GET | `/certificates/verify/:code` | P | Public verification |
-| GET | `/certificates` | D | All issued (filters) |
-| POST | `/enrollments/:id/certificate` | D | Manual issue |
+| GET | `/certificates` | D | All issued (`?course=`, `?trainee=`, `?revoked=`) |
+| POST | `/certificates/issue` | R, D | Issue certificate for completed enrollment (`{ enrollmentId }`) |
+| POST | `/certificates/:id/revoke` | D | Revoke certificate (`{ reason }`) |
+| GET | `/certificates/questionnaires/:id/export` | R, D | Export questionnaire results CSV |
+| POST | `/certificates/questionnaires/:id/import` | R, D | Import questions from CSV (`{ csv }`) |
 
 ## 28. Analytics & Reports (Admin) — `/admin/analytics`
 
@@ -501,6 +505,7 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 | GET | `/admin/analytics/feedback` | D | Average ratings by course/trainer |
 | GET | `/admin/analytics/certifications` | D | Issued by period/course |
 | GET | `/admin/reports/:type/export` | D | CSV/PDF (`type`: enrollments, assessments, certifications, users) |
+| POST | `/admin/counters/reconcile` | D | Recompute denormalized course & questionnaire counters |
 | GET | `/admin/audit-logs` | D | Admin action log |
 
 **GET `/admin/analytics/overview` → 200**
