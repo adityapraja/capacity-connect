@@ -39,6 +39,13 @@ import { LibraryPage } from '../features/library/index.js';
 import { NotificationsPage, notificationsApi } from '../features/notifications/index.js';
 import { SubjectsManagerPage } from '../features/subjects/index.js';
 import { AssessmentList, AttemptScreen, ResultPage } from '../features/attempts/index.js';
+import {
+  TrainerDashboard,
+  ParticipationPage,
+  PerformancePage,
+  MyResultsPage,
+} from '../features/trainer-monitoring/index.js';
+import { MyCertificatesPage, CertificateVerificationPage } from '../features/certificates/index.js';
 
 const publicRoutes = [
   { path: '/', element: <HomePage /> },
@@ -50,7 +57,7 @@ const publicRoutes = [
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/verify-email', element: <VerifyEmailPage /> },
-  { path: '/certificates/verify/:code', element: <VerifyCertificatePage /> },
+  { path: '/certificates/verify/:code', element: <CertificateVerificationPage /> },
 ];
 
 const authProtectedRoutes = [
@@ -71,8 +78,9 @@ const traineeRoutes = [
   { path: '/trainee/assessments', element: <AssessmentList /> },
   { path: '/trainee/assessments/:id/attempt', element: <AttemptScreen /> },
   { path: '/trainee/results/:id', element: <ResultPage /> },
+  { path: '/trainee/results', element: <MyResultsPage /> },
   { path: '/trainee/feedback', element: <FeedbackPage /> },
-  { path: '/trainee/certificates', element: <MyCertificates /> },
+  { path: '/trainee/certificates', element: <MyCertificatesPage /> },
 ];
 
 const trainerRoutes = [
@@ -201,20 +209,11 @@ function RootLayout() {
 
   return <ToastProvider>{layout}</ToastProvider>;
 }
-function VerifyCertificatePage() {
-  return <div>VerifyCertificatePage</div>;
-}
 function TraineeDashboard() {
   return <div>TraineeDashboard</div>;
 }
 function MyLearning() {
   return <div>MyLearning</div>;
-}
-function MyCertificates() {
-  return <div>MyCertificates</div>;
-}
-function TrainerDashboard() {
-  return <div>TrainerDashboard</div>;
 }
 function QuestionnaireList() {
   return <div>QuestionnaireList</div>;
@@ -224,10 +223,4 @@ function QuestionnaireBuilder() {
 }
 function QuestionnaireDetail() {
   return <div>QuestionnaireDetail</div>;
-}
-function ParticipationPage() {
-  return <div>ParticipationPage</div>;
-}
-function PerformancePage() {
-  return <div>PerformancePage</div>;
 }

@@ -26,6 +26,14 @@ const certificateSchema = new mongoose.Schema(
     pdf: { type: pdfSchema },
     revokedAt: { type: Date },
     revokeReason: { type: String },
+    revokedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    revocationHistory: [
+      {
+        revokedAt: { type: Date },
+        revokeReason: { type: String },
+        revokedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      },
+    ],
   },
   { timestamps: true }
 );
