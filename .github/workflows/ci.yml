@@ -37,8 +37,13 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: server/.jest-cache
+          key: jest-${{ runner.os }}-${{ hashFiles('server/package.json', 'package-lock.json') }}
+          restore-keys: jest-${{ runner.os }}-
       - run: npm ci
-      - run: npm test --workspace=server -- --runInBand
+      - run: npm test --workspace=server -- --runInBand --cacheDirectory=.jest-cache
 
   client:
     name: Client Test & Build
@@ -49,6 +54,11 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: client/node_modules/.vite
+          key: vite-${{ runner.os }}-${{ hashFiles('client/package.json', 'package-lock.json') }}
+          restore-keys: vite-${{ runner.os }}-
       - run: npm ci
       - run: npm test --workspace=client
       - run: npm run build --workspace=client
@@ -60,6 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config --quiet
+      - run: docker compose -f docker-compose.staging.yml config --quiet
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
@@ -68,6 +79,8 @@ jobs:
           tags: capacity-connect-api:ci
           load: true
           push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       - name: Trivy image vulnerability scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:

@@ -266,6 +266,8 @@ export function ProfileBuilderPage() {
                 <img
                   src={profile.avatarUrl}
                   alt="Profile avatar"
+                  loading="lazy"
+                  decoding="async"
                   className="h-20 w-20 rounded-full border border-surface-border object-cover"
                 />
               )}
