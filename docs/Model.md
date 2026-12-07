@@ -695,19 +695,21 @@ Competency.aggregate([
 
 ## 11. Seed Data
 
-`server/src/seeds/` provides idempotent scripts (`npm run seed`):
+`server/src/seeds/` provides idempotent scripts (`npm run seed`, `npm run seed:uat`):
 
 | Script | Content |
 |---|---|
 | `admin.seed.js` | First admin from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` env (status `approved`) |
-| `subjects.seed.js` | Starter subject taxonomy (e.g., Leadership, Data Analytics, Communication, Cyber Security, Project Management) |
-| `demo.seed.js` (dev only) | Sample trainers, trainees, courses, a questionnaire with 10 MCQs, announcements |
+| `subjects.seed.js` | Starter subject taxonomy (Leadership, Data Analytics, Communication, Cyber Security, Project Management, Cloud Fundamentals) |
+| `uat.seed.js` (`SEED_ENV=uat`) | Idempotent UAT dataset: approved trainer & trainee, published course, completed enrollment, questionnaire + questions, submitted attempt, and issued certificate with reconciled counters |
 
 ---
 
 ## 12. Migrations & Schema Evolution
 
-- Use **migrate-mongo** with files in `server/migrations/` (`YYYYMMDDHHmm-description.js`, each with `up` and `down`).
+- Configured via `server/migrate-mongo-config.js` with migration modules in `server/migrations/` (`YYYYMMDDHHmmss-description.js`, exporting `up(db)` and `down(db)`), executed via `server/src/scripts/migrate.js` (`npm run migrate:status|up|down`) using the `changelog` collection.
+- Initial Phase 5/6 index migration: `20261208000100-phase5-m2-indexes.js` (compound & unique indexes for `attempts`, `questions`, `enrollments`, and `certificates`).
+- Run `npm run verify:integrity` (`server/src/scripts/verify-data-integrity.js`) after migrations or imports to detect orphaned references and counter drift.
 - Additive changes (new optional field) need no migration; code treats missing values as defaults.
 - Breaking changes follow expand → migrate → contract: add new field, backfill, switch reads, then remove the old field in a later release.
 - Index changes are applied via migrations (`autoIndex: false` in production).

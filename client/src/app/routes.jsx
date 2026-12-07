@@ -114,6 +114,10 @@ const NotificationsPage = lazyNamed(
   () => import('../features/notifications/NotificationsPage.jsx'),
   'NotificationsPage'
 );
+const HelpGuidePage = lazyNamed(
+  () => import('../features/help/HelpGuidePage.jsx'),
+  'HelpGuidePage'
+);
 
 const AssessmentList = lazyNamed(
   () => import('../features/attempts/AssessmentList.jsx'),
@@ -174,12 +178,14 @@ const publicRoutes = [
   { path: '/', element: <HomePage /> },
   { path: '/courses', element: <CourseCatalogPage /> },
   { path: '/courses/:id', element: <CourseDetailPage /> },
+  { path: '/help', element: <HelpGuidePage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/signup', element: <SignupPage /> },
   { path: '/pending-approval', element: <PendingApprovalPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/verify-email', element: <VerifyEmailPage /> },
+  { path: '/certificates/verify', element: <CertificateVerificationPage /> },
   { path: '/certificates/verify/:code', element: <CertificateVerificationPage /> },
 ];
 

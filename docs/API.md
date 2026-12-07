@@ -13,7 +13,9 @@ Local      : http://localhost:5000/api/v1
 ```
 
 - Version in the URL path (`/api/v1`). Breaking changes → `/api/v2`; non-breaking additions stay in `v1`.
-- Health: `GET /health` (liveness), `GET /ready` (DB/Redis readiness) — unversioned, no auth.
+- Probes (unversioned, no auth):
+  - `GET /health` → `200` `{ success: true, data: { status: 'ok', service, uptime, timestamp } }` (liveness)
+  - `GET /ready` → `200` (or `503` `{ success: false, data: { status: 'not_ready', mongo, redis, metrics: { window5m, alerts } } }` when MongoDB or Redis readiness fails)
 
 ## 2. General Conventions
 

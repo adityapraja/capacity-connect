@@ -10,6 +10,7 @@ export const ROLE_NAV_ITEMS = {
     { label: 'My Profile', href: '/profile', icon: 'user' },
     { label: 'Account Settings', href: '/settings', icon: 'shield' },
     { label: 'Notifications', href: '/notifications', icon: 'bell' },
+    { label: 'Help & Guide', href: '/help', icon: 'helpCircle' },
   ],
   trainer: [
     { label: 'Dashboard', href: '/trainer/dashboard', icon: 'home' },
@@ -20,6 +21,7 @@ export const ROLE_NAV_ITEMS = {
     { label: 'My Profile', href: '/profile', icon: 'user' },
     { label: 'Account Settings', href: '/settings', icon: 'shield' },
     { label: 'Notifications', href: '/notifications', icon: 'bell' },
+    { label: 'Help & Guide', href: '/help', icon: 'helpCircle' },
   ],
   admin: [
     { label: 'Analytics', href: '/admin/dashboard', icon: 'barChart' },
@@ -33,6 +35,7 @@ export const ROLE_NAV_ITEMS = {
     { label: 'My Profile', href: '/profile', icon: 'user' },
     { label: 'Account Settings', href: '/settings', icon: 'shield' },
     { label: 'Notifications', href: '/notifications', icon: 'bell' },
+    { label: 'Help & Guide', href: '/help', icon: 'helpCircle' },
   ],
 };
 

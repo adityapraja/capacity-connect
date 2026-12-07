@@ -10,7 +10,13 @@
     "start": "node src/server.js",
     "worker": "node src/workers.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
-    "seed": "node src/seeds/index.js"
+    "seed": "node src/seeds/index.js",
+    "seed:uat": "SEED_ENV=uat node src/seeds/index.js",
+    "migrate:up": "node src/scripts/migrate.js up",
+    "migrate:down": "node src/scripts/migrate.js down",
+    "migrate:status": "node src/scripts/migrate.js status",
+    "verify:integrity": "node src/scripts/verify-data-integrity.js",
+    "verify:observability": "node src/scripts/verify-observability.js"
   },
   "dependencies": {
     "@sentry/node": "^11.23.0",

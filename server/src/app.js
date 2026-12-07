@@ -1,4 +1,6 @@
 import express from 'express';
+import mongoose from 'mongoose';
+import Redis from 'ioredis';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -34,6 +36,8 @@ import { attemptRoutes } from './modules/attempts/index.js';
 import { trainerMonitoringRoutes } from './modules/trainer-monitoring/index.js';
 import { certificateRoutes } from './modules/certificates/index.js';
 import {
+  evaluateAlertThresholds,
+  getLatencyMetrics,
   initSentry,
   performanceMonitoringMiddleware,
   SentryRequestHandler,
@@ -83,15 +87,60 @@ const apiLimiter = rateLimit({
 });
 app.use('/api/', apiLimiter);
 
+async function checkRedisReadiness() {
+  if (env.NODE_ENV === 'test' || !env.REDIS_URL) {
+    return 'skipped';
+  }
+  const client = new Redis(env.REDIS_URL, {
+    lazyConnect: true,
+    connectTimeout: 1500,
+    maxRetriesPerRequest: 1,
+    enableOfflineQueue: false,
+  });
+  try {
+    await client.connect();
+    const pong = await client.ping();
+    return pong === 'PONG' ? 'connected' : 'unreachable';
+  } catch {
+    return 'unreachable';
+  } finally {
+    await client.quit().catch(() => {});
+  }
+}
+
 app.get('/health', (req, res) => {
   res.json({
     success: true,
-    data: { status: 'ok', service: 'capacity-connect-api', uptime: process.uptime() },
+    data: {
+      status: 'ok',
+      service: 'capacity-connect-api',
+      uptime: process.uptime(),
+      timestamp: new Date().toISOString(),
+    },
   });
 });
 
-app.get('/ready', (req, res) => {
-  res.json({ success: true, data: { mongo: 'connected', redis: 'connected' } });
+app.get('/ready', async (req, res) => {
+  const mongoConnected = mongoose.connection.readyState === 1;
+  const redisStatus = await checkRedisReadiness();
+  const metrics = getLatencyMetrics();
+  const alerts = evaluateAlertThresholds({ errorRate5xx: metrics.window5m.errorRate5xx });
+  const isReady = mongoConnected && (redisStatus === 'connected' || redisStatus === 'skipped');
+
+  const payload = {
+    status: isReady ? 'ready' : 'not_ready',
+    mongo: mongoConnected ? 'connected' : 'disconnected',
+    redis: redisStatus,
+    metrics: {
+      window5m: metrics.window5m,
+      alerts,
+    },
+  };
+
+  if (!isReady) {
+    return res.status(503).json({ success: false, data: payload });
+  }
+  return res.json({ success: true, data: payload });
 });
 
 app.use('/api/v1/home', homeRoutes);
