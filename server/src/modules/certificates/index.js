@@ -1,6 +1,4 @@
 export { Certificate } from './certificate.model.js';
-
-export const certificateService = {
-  // Phase 4B: implement completion criteria, PDF generation, verification
-  stub: true,
-};
+export { certificateService } from './certificate.service.js';
+export { certificateController } from './certificate.controller.js';
+export { default as certificateRoutes } from './certificate.routes.js';
