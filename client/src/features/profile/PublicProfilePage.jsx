@@ -46,6 +46,8 @@ export function PublicProfilePage() {
             <img
               src={profile.avatarUrl}
               alt={user?.name || 'User avatar'}
+              loading="lazy"
+              decoding="async"
               className="h-16 w-16 rounded-full border border-surface-border object-cover"
             />
           )}

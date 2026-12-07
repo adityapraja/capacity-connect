@@ -8,4 +8,6 @@ export const competencyApi = {
   remove: id => api.delete(`/competency/${id}`).then(res => res.data),
   match: params => api.get('/competency/match', { params }).then(res => res.data),
   matrix: params => api.get('/competency/matrix', { params }).then(res => res.data),
+  recommendations: params =>
+    api.get('/competency/recommendations', { params }).then(res => res.data),
 };

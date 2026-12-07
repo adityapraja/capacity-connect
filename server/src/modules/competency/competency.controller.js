@@ -62,5 +62,19 @@ export const matrix = async (req, res) => {
   return ApiResponse.ok(res, result);
 };
 
-export const competencyController = { list, create, update, verify, remove, match, matrix };
+export const recommendations = async (req, res) => {
+  const results = await competencyService.recommendCoursesForUser(req.user.id, req.query);
+  return ApiResponse.ok(res, results);
+};
+
+export const competencyController = {
+  list,
+  create,
+  update,
+  verify,
+  remove,
+  match,
+  matrix,
+  recommendations,
+};
 export default competencyController;

@@ -377,11 +377,12 @@ export function LibraryPage() {
             <div className="inline-flex rounded-control border border-surface-border bg-surface p-0.5">
               <button
                 type="button"
+                aria-pressed={scope === 'all'}
                 onClick={() => {
                   setScope('all');
                   setPage(1);
                 }}
-                className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 ${
                   scope === 'all' ? 'bg-primary-600 text-white' : 'text-ink-muted hover:text-ink'
                 }`}
               >
@@ -389,11 +390,12 @@ export function LibraryPage() {
               </button>
               <button
                 type="button"
+                aria-pressed={scope === 'mine'}
                 onClick={() => {
                   setScope('mine');
                   setPage(1);
                 }}
-                className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 ${
                   scope === 'mine' ? 'bg-primary-600 text-white' : 'text-ink-muted hover:text-ink'
                 }`}
               >

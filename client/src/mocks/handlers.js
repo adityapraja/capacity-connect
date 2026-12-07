@@ -442,6 +442,36 @@ export const handlers = [
     return ok(matches);
   }),
 
+  http.get(`${API_BASE}/competency/recommendations`, ({ request }) => {
+    const url = new URL(request.url);
+    const limit = Number(url.searchParams.get('limit') || 6);
+    const traineeProfile = mockDb.profiles[mockDb.users[1].id] || {};
+    const skills = (traineeProfile.skills || []).map(s => String(s.name || '').toLowerCase());
+    const interests = (traineeProfile.interests || []).map(i => String(i || '').toLowerCase());
+    const enrolledIds = new Set(
+      (mockDb.enrollments || []).map(e => String(e.course?.id || e.course))
+    );
+    const published = mockDb.courses.filter(
+      c => !c.isDeleted && c.status === 'published' && !enrolledIds.has(String(c.id))
+    );
+    const scored = published.map(course => {
+      const hay = [course.title, course.description, course.subject?.name, ...(course.tags || [])]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      const matchedSkills = [...skills, ...interests].filter(term => term && hay.includes(term));
+      return {
+        course,
+        score: matchedSkills.length * 2 + (course.isFeatured ? 0.5 : 0),
+        matchedSkills,
+        reason: matchedSkills.length ? 'skill_match' : 'featured',
+      };
+    });
+    const matches = scored.filter(s => s.matchedSkills.length > 0);
+    const result = (matches.length ? matches : scored).slice(0, limit);
+    return ok(result);
+  }),
+
   http.get(`${API_BASE}/competency/matrix`, () => {
     const subjects = mockDb.subjects.filter(s => s.isActive);
     const trainers = mockDb.users.filter(

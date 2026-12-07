@@ -438,6 +438,7 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 | DELETE | `/competency/:id` | R(own), D | Remove |
 | GET | `/competency/match?subject=:id&limit=10` | D | Ranked trainers for subject |
 | GET | `/competency/matrix` | D | Trainer × subject matrix + gap list |
+| GET | `/competency/recommendations?limit=6` | A | Personalized published course recommendations from user profile skills/interests (excludes enrolled) |
 
 **GET `/competency/match` → 200**
 ```json

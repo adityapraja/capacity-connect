@@ -2,10 +2,18 @@ import mongoose from 'mongoose';
 import { ApiError } from '../../utils/ApiError.js';
 import { buildPaginationMeta, parseSort } from '../../utils/pagination.js';
 import { auditService } from '../audit/index.js';
+import { Course } from '../courses/index.js';
+import { Enrollment } from '../enrollments/index.js';
 import { Feedback } from '../feedback/index.js';
 import { Subject } from '../subjects/index.js';
 import { User } from '../users/index.js';
 import Competency from './competency.model.js';
+
+const SKILL_LEVEL_WEIGHT = {
+  beginner: 1.5,
+  intermediate: 2.0,
+  advanced: 2.5,
+};
 
 function snapshotCompetency(doc) {
   return {
@@ -451,6 +459,143 @@ export async function getCompetencyMatrix(query = {}) {
   };
 }
 
+/**
+ * CMP-4: Recommend published courses based on user's profile skills and interests,
+ * excluding courses the user is already enrolled in or has completed.
+ */
+export async function recommendCoursesForUser(userId, query = {}) {
+  const limit = query.limit || 6;
+  const { Profile } = await import('../profiles/index.js');
+
+  const [profile, enrollments, courses] = await Promise.all([
+    Profile.findOne({ user: userId }).select('skills interests').lean(),
+    Enrollment.find({
+      trainee: userId,
+      status: { $in: ['enrolled', 'in_progress', 'completed'] },
+    })
+      .select('course')
+      .lean(),
+    Course.find({ status: 'published', isDeleted: false })
+      .populate('subject', 'name code isActive')
+      .populate('trainers', 'name email organization')
+      .lean(),
+  ]);
+
+  const enrolledCourseIds = new Set(enrollments.map(e => String(e.course)));
+  const candidates = courses.filter(c => !enrolledCourseIds.has(String(c._id)));
+  if (!candidates.length) return [];
+
+  const signals = [];
+  for (const skill of profile?.skills || []) {
+    const label = String(skill?.name || '').trim();
+    if (!label) continue;
+    signals.push({
+      label,
+      term: label.toLowerCase(),
+      weight: SKILL_LEVEL_WEIGHT[skill.level] || 1.5,
+    });
+  }
+  for (const interest of profile?.interests || []) {
+    const label = String(interest || '').trim();
+    if (!label) continue;
+    signals.push({
+      label,
+      term: label.toLowerCase(),
+      weight: 1.0,
+    });
+  }
+
+  const scored = candidates.map(course => {
+    const titleLower = String(course.title || '').toLowerCase();
+    const descLower = String(course.description || '').toLowerCase();
+    const subjectNameLower = String(course.subject?.name || '').toLowerCase();
+    const subjectCodeLower = String(course.subject?.code || '').toLowerCase();
+    const tagsLower = (course.tags || []).map(t => String(t).toLowerCase());
+
+    const matchedSkills = [];
+    let matchScore = 0;
+
+    for (const sig of signals) {
+      const tokens = sig.term.split(/\s+/).filter(t => t.length >= 2);
+      const exactTag = tagsLower.some(tag => tag === sig.term || tag.includes(sig.term));
+      const subjectHit =
+        subjectNameLower.includes(sig.term) ||
+        (subjectCodeLower && sig.term.includes(subjectCodeLower));
+      const titleHit = titleLower.includes(sig.term);
+      const descHit = descLower.includes(sig.term);
+      const tokenHit =
+        tokens.length > 1 &&
+        tokens.some(
+          tok =>
+            titleLower.includes(tok) ||
+            subjectNameLower.includes(tok) ||
+            tagsLower.some(tag => tag.includes(tok))
+        );
+
+      if (exactTag || subjectHit || titleHit || descHit || tokenHit) {
+        if (!matchedSkills.includes(sig.label)) {
+          matchedSkills.push(sig.label);
+        }
+        const fieldBoost = exactTag || subjectHit || titleHit ? 1.5 : 0.9;
+        matchScore += sig.weight * fieldBoost;
+      }
+    }
+
+    const ratingBoost = Math.min(5, Number(course.avgRating || 0)) / 5;
+    const popularityBoost = Math.min(1, Number(course.enrolledCount || 0) / 50) * 0.5;
+    const featuredBoost = course.isFeatured ? 0.4 : 0;
+    const totalScore = Number(
+      (matchScore + featuredBoost + ratingBoost + popularityBoost).toFixed(3)
+    );
+
+    return {
+      course: {
+        id: String(course._id),
+        title: course.title,
+        slug: course.slug,
+        description: course.description,
+        thumbnailUrl: course.thumbnailUrl || null,
+        level: course.level,
+        durationHours: course.durationHours ?? null,
+        isFeatured: Boolean(course.isFeatured),
+        avgRating: Number(course.avgRating || 0),
+        ratingCount: Number(course.ratingCount || 0),
+        enrolledCount: Number(course.enrolledCount || 0),
+        tags: course.tags || [],
+        subject: course.subject
+          ? {
+              id: String(course.subject._id),
+              name: course.subject.name,
+              code: course.subject.code,
+              isActive: Boolean(course.subject.isActive),
+            }
+          : null,
+        trainers: (course.trainers || []).map(t => ({
+          id: String(t._id),
+          name: t.name,
+          organization: t.organization || null,
+        })),
+      },
+      score: totalScore,
+      matchedSkills,
+      reason: matchedSkills.length > 0 ? 'skill_match' : course.isFeatured ? 'featured' : 'popular',
+    };
+  });
+
+  const skillMatches = scored.filter(item => item.matchedSkills.length > 0);
+  const pool = skillMatches.length > 0 ? skillMatches : scored;
+
+  pool.sort(
+    (a, b) =>
+      b.score - a.score ||
+      b.matchedSkills.length - a.matchedSkills.length ||
+      Number(b.course.isFeatured) - Number(a.course.isFeatured) ||
+      b.course.avgRating - a.course.avgRating
+  );
+
+  return pool.slice(0, limit);
+}
+
 export const competencyService = {
   computeCompetencyScore,
   suggestTrainers,
@@ -462,6 +607,7 @@ export const competencyService = {
   removeCompetency,
   matchTrainers,
   getCompetencyMatrix,
+  recommendCoursesForUser,
 };
 
 export default competencyService;

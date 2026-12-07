@@ -8,6 +8,15 @@ const SIZE_CLASSES = {
   xl: 'max-w-4xl',
 };
 
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'textarea:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
 export function Modal({
   isOpen,
   onClose,
@@ -19,6 +28,7 @@ export function Modal({
 }) {
   const titleId = useId();
   const descriptionId = useId();
+  const dialogRef = useRef(null);
   const closeButtonRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -34,6 +44,21 @@ export function Modal({
     const handleKeyDown = event => {
       if (event.key === 'Escape') {
         onCloseRef.current?.();
+        return;
+      }
+
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(dialogRef.current.querySelectorAll(FOCUSABLE_SELECTOR));
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -63,13 +88,14 @@ export function Modal({
         onClick={() => onClose?.()}
       />
       <div
+        ref={dialogRef}
         className={[
           'relative z-10 w-full rounded-card border border-surface-border bg-surface shadow-modal',
           SIZE_CLASSES[size] || SIZE_CLASSES.md,
         ].join(' ')}
       >
         <div className="flex items-start justify-between gap-4 border-b border-surface-border px-5 py-4">
-          <div>
+          <div className="min-w-0">
             {title && (
               <h2 id={titleId} className="text-base font-semibold text-ink">
                 {title}
@@ -86,7 +112,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-control p-1.5 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+            className="shrink-0 rounded-control p-1.5 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary-600"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -95,7 +121,7 @@ export function Modal({
         <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-2 rounded-b-card border-t border-surface-border bg-surface-subtle px-5 py-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-card border-t border-surface-border bg-surface-subtle px-5 py-3">
             {footer}
           </div>
         )}

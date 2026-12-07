@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -15,6 +16,10 @@ import { Link } from 'react-router-dom';
 import { Badge, Card, CardContent, EmptyState, SkeletonCard } from '../../components/index.js';
 import { selectAuth } from '../auth/authSlice.js';
 import { homeApi } from './api.js';
+
+const DEFAULT_TITLE = 'Capacity Connect — Learning & Competency Portal';
+const HOME_DESCRIPTION =
+  'Develop organizational capacity with structured training courses, verified trainer expertise, assessments, and verifiable certificates.';
 
 const ANNOUNCE_VARIANT = {
   announcement: 'primary',
@@ -45,6 +50,12 @@ function getSafeHref(link) {
   return null;
 }
 
+function getSafeImageUrl(url) {
+  if (!url) return null;
+  if (url.startsWith('/') || /^https?:\/\//i.test(url)) return url;
+  return null;
+}
+
 export function HomePage() {
   const { isAuthenticated, user } = useSelector(selectAuth);
   const showUserDashboard = Boolean(isAuthenticated && user);
@@ -52,6 +63,14 @@ export function HomePage() {
     queryKey: ['home'],
     queryFn: () => homeApi.getHome(),
   });
+
+  useEffect(() => {
+    document.title = DEFAULT_TITLE;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', HOME_DESCRIPTION);
+    }
+  }, []);
 
   const payload = data?.data || {};
   const pinnedAnnouncements = payload.pinnedAnnouncements || [];
@@ -224,7 +243,7 @@ export function HomePage() {
                             (safeHref.startsWith('/') ? (
                               <Link
                                 to={safeHref}
-                                className="font-semibold text-primary-700 hover:underline"
+                                className="font-semibold text-primary-700 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600"
                               >
                                 Details
                               </Link>
@@ -233,7 +252,7 @@ export function HomePage() {
                                 href={safeHref}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="font-semibold text-primary-700 hover:underline"
+                                className="font-semibold text-primary-700 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600"
                               >
                                 Details
                               </a>
@@ -254,7 +273,7 @@ export function HomePage() {
               </h2>
               <Link
                 to="/courses"
-                className="inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline"
+                className="inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600"
               >
                 All courses
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -269,49 +288,63 @@ export function HomePage() {
               />
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {featuredCourses.slice(0, 6).map(course => (
-                  <Card key={course.id} className="flex flex-col justify-between">
-                    <CardContent className="space-y-3 pt-5">
-                      <div className="flex items-center justify-between gap-2">
-                        <Badge variant="primary">{course.subject?.name || 'Program'}</Badge>
-                        <Badge variant="neutral">{course.level || 'beginner'}</Badge>
-                      </div>
+                {featuredCourses.slice(0, 6).map(course => {
+                  const thumb = getSafeImageUrl(course.thumbnailUrl);
+                  return (
+                    <Card key={course.id} className="flex flex-col justify-between overflow-hidden">
                       <div>
-                        <h3 className="line-clamp-2 text-base font-semibold text-ink">
-                          {course.title}
-                        </h3>
-                        <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
-                          {course.description}
-                        </p>
+                        {thumb && (
+                          <img
+                            src={thumb}
+                            alt={`${course.title} course banner`}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-36 w-full border-b border-surface-border object-cover"
+                          />
+                        )}
+                        <CardContent className="space-y-3 pt-5">
+                          <div className="flex items-center justify-between gap-2">
+                            <Badge variant="primary">{course.subject?.name || 'Program'}</Badge>
+                            <Badge variant="neutral">{course.level || 'beginner'}</Badge>
+                          </div>
+                          <div>
+                            <h3 className="line-clamp-2 text-base font-semibold text-ink">
+                              {course.title}
+                            </h3>
+                            <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
+                              {course.description}
+                            </p>
+                          </div>
+                          <p className="text-xs text-ink-subtle">
+                            {course.trainers?.length
+                              ? `By ${course.trainers.map(t => t.name).join(', ')}`
+                              : 'Capacity Connect Faculty'}
+                          </p>
+                        </CardContent>
                       </div>
-                      <p className="text-xs text-ink-subtle">
-                        {course.trainers?.length
-                          ? `By ${course.trainers.map(t => t.name).join(', ')}`
-                          : 'Capacity Connect Faculty'}
-                      </p>
-                    </CardContent>
-                    <div className="flex items-center justify-between rounded-b-card border-t border-surface-border bg-surface-subtle px-5 py-3 text-xs">
-                      <span className="text-ink-muted">
-                        {course.durationHours ? `${course.durationHours} hrs` : 'Self-paced'}
-                        {typeof course.enrolledCount === 'number'
-                          ? ` · ${course.enrolledCount} enrolled`
-                          : ''}
-                      </span>
-                      <Link
-                        to={`/courses/${course.id}`}
-                        className="inline-flex items-center gap-1 font-semibold text-primary-700 hover:underline"
-                      >
-                        View course
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </Card>
-                ))}
+                      <div className="flex items-center justify-between rounded-b-card border-t border-surface-border bg-surface-subtle px-5 py-3 text-xs">
+                        <span className="text-ink-muted">
+                          {course.durationHours ? `${course.durationHours} hrs` : 'Self-paced'}
+                          {typeof course.enrolledCount === 'number'
+                            ? ` · ${course.enrolledCount} enrolled`
+                            : ''}
+                        </span>
+                        <Link
+                          to={`/courses/${course.id}`}
+                          className="inline-flex items-center gap-1 font-semibold text-primary-700 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600"
+                        >
+                          View course
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </Card>
+                  );
+                })}
               </div>
             )}
           </section>
 
-          <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <section aria-label="Highlights" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <Card>
               <CardContent className="space-y-4 p-6">
                 <div className="flex items-center gap-2">
@@ -347,7 +380,7 @@ export function HomePage() {
                   </div>
                   <Link
                     to={showUserDashboard ? '/library' : '/courses'}
-                    className="text-xs font-semibold text-primary-700 hover:underline"
+                    className="text-xs font-semibold text-primary-700 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600"
                   >
                     Browse library
                   </Link>
@@ -376,7 +409,7 @@ export function HomePage() {
                           {safeHref && (
                             <Link
                               to={safeHref.startsWith('/') ? safeHref : '/library'}
-                              className="shrink-0 text-xs font-semibold text-primary-700 hover:underline"
+                              className="shrink-0 text-xs font-semibold text-primary-700 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600"
                             >
                               Open
                             </Link>

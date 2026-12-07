@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, Clock, Search, Users } from 'lucide-react';
+import { Calendar, Clock, Search, Sparkles, Users } from 'lucide-react';
+import { useSelector } from 'react-redux';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Badge,
@@ -16,6 +17,8 @@ import {
   Select,
   SkeletonCard,
 } from '../../components/index.js';
+import { selectAuth } from '../auth/authSlice.js';
+import { competencyApi } from '../competency/api.js';
 import { subjectsApi } from '../subjects/api.js';
 import { coursesApi } from './api.js';
 
@@ -39,13 +42,25 @@ function formatDateRange(startDate, endDate) {
   return startDate ? `Starts ${fmt(startDate)}` : `Ends ${fmt(endDate)}`;
 }
 
+function getSafeImageUrl(url) {
+  if (!url) return null;
+  if (url.startsWith('/') || /^https?:\/\//i.test(url)) return url;
+  return null;
+}
+
 export function CourseCatalogPage() {
   const location = useLocation();
+  const { isAuthenticated, user } = useSelector(selectAuth);
+  const isTrainee = Boolean(isAuthenticated && user?.role === 'trainee');
   const detailBase = location.pathname.startsWith('/trainee/') ? '/trainee/courses' : '/courses';
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('');
   const [levelFilter, setLevelFilter] = useState('');
+
+  useEffect(() => {
+    document.title = 'Course Catalog — Capacity Connect';
+  }, []);
 
   const queryParams = {
     page,
@@ -68,8 +83,16 @@ export function CourseCatalogPage() {
     retry: false,
   });
 
+  const { data: recommendationsData } = useQuery({
+    queryKey: ['competency', 'recommendations', user?.id],
+    queryFn: () => competencyApi.recommendations({ limit: 3 }),
+    enabled: isTrainee,
+    retry: false,
+  });
+
   const courses = data?.data || [];
   const meta = data?.meta;
+  const recommendedCourses = recommendationsData?.data || [];
   const subjectOptions = (subjectsData?.data || []).map(s => ({
     value: s.id,
     label: `${s.name} (${s.code})`,
@@ -93,6 +116,58 @@ export function CourseCatalogPage() {
           </p>
         )}
       </div>
+
+      {isTrainee && recommendedCourses.length > 0 && !hasFilters && page === 1 && (
+        <section
+          aria-labelledby="recommended-courses-heading"
+          className="rounded-card border border-primary-200 bg-primary-50/40 p-4 sm:p-5"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="recommended-courses-heading"
+              className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-primary-800"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              Recommended for your skills
+            </h2>
+            <Link
+              to="/trainee/profile"
+              className="text-xs font-medium text-primary-700 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600"
+            >
+              Update profile skills
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {recommendedCourses.map(rec => (
+              <Card key={rec.course.id} className="flex flex-col justify-between bg-surface">
+                <CardContent className="space-y-2 p-4">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {rec.course.subject && (
+                      <Badge variant="primary" size="sm">
+                        {rec.course.subject.name}
+                      </Badge>
+                    )}
+                    {rec.matchedSkills?.map(skill => (
+                      <Badge key={skill} variant="success" size="sm">
+                        Matches {skill}
+                      </Badge>
+                    ))}
+                  </div>
+                  <h3 className="line-clamp-1 text-sm font-semibold text-ink">
+                    <Link
+                      to={`${detailBase}/${rec.course.id}`}
+                      className="hover:text-primary-700 focus:outline-none focus:underline"
+                    >
+                      {rec.course.title}
+                    </Link>
+                  </h3>
+                  <p className="line-clamp-2 text-xs text-ink-muted">{rec.course.description}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Input
@@ -205,75 +280,96 @@ export function CourseCatalogPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {courses.map(course => (
-            <Card key={course.id} className="flex h-full flex-col justify-between">
-              <div>
-                <CardHeader className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Badge variant="primary">
-                      {course.subject?.name || 'General'}
-                      {course.subject?.code ? ` · ${course.subject.code}` : ''}
-                    </Badge>
-                    <Badge
-                      variant={LEVEL_VARIANT[course.level] || 'neutral'}
-                      className="capitalize"
-                    >
-                      {course.level || 'beginner'}
-                    </Badge>
-                  </div>
-                  <CardTitle className="line-clamp-2 text-lg leading-snug">
-                    <Link
-                      to={`${detailBase}/${course.id}`}
-                      className="hover:text-primary-700 focus:outline-none focus:underline"
-                    >
-                      {course.title}
-                    </Link>
-                  </CardTitle>
-                </CardHeader>
+          {courses.map(course => {
+            const thumb = getSafeImageUrl(course.thumbnailUrl);
+            return (
+              <Card
+                key={course.id}
+                className="flex h-full flex-col justify-between overflow-hidden"
+              >
+                <div>
+                  {thumb && (
+                    <img
+                      src={thumb}
+                      alt={`${course.title} thumbnail`}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-36 w-full border-b border-surface-border object-cover"
+                    />
+                  )}
+                  <CardHeader className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge variant="primary">
+                        {course.subject?.name || 'General'}
+                        {course.subject?.code ? ` · ${course.subject.code}` : ''}
+                      </Badge>
+                      <Badge
+                        variant={LEVEL_VARIANT[course.level] || 'neutral'}
+                        className="capitalize"
+                      >
+                        {course.level || 'beginner'}
+                      </Badge>
+                    </div>
+                    <CardTitle className="line-clamp-2 text-lg leading-snug">
+                      <Link
+                        to={`${detailBase}/${course.id}`}
+                        className="hover:text-primary-700 focus:outline-none focus:underline"
+                      >
+                        {course.title}
+                      </Link>
+                    </CardTitle>
+                  </CardHeader>
 
-                <CardContent className="space-y-3">
-                  <p className="line-clamp-2 text-sm text-ink-muted">{course.description}</p>
-                  <dl className="space-y-1.5 text-xs text-ink-muted">
-                    <div className="flex items-center gap-2">
-                      <Calendar
-                        className="h-3.5 w-3.5 shrink-0 text-ink-subtle"
-                        aria-hidden="true"
-                      />
-                      <span>{formatDateRange(course.startDate, course.endDate)}</span>
-                    </div>
-                    <div className="flex items-center gap-2 tabular-nums">
-                      <Clock className="h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-                      <span>
-                        {course.durationHours ? `${course.durationHours} hours` : 'Flexible pace'}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 tabular-nums">
-                      <Users className="h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-                      <span>
-                        {course.capacity
-                          ? `${course.enrolledCount ?? 0} / ${course.capacity} enrolled`
-                          : `${course.enrolledCount ?? 0} enrolled`}
-                      </span>
-                    </div>
-                  </dl>
-                </CardContent>
-              </div>
+                  <CardContent className="space-y-3">
+                    <p className="line-clamp-2 text-sm text-ink-muted">{course.description}</p>
+                    <dl className="space-y-1.5 text-xs text-ink-muted">
+                      <div className="flex items-center gap-2">
+                        <Calendar
+                          className="h-3.5 w-3.5 shrink-0 text-ink-subtle"
+                          aria-hidden="true"
+                        />
+                        <span>{formatDateRange(course.startDate, course.endDate)}</span>
+                      </div>
+                      <div className="flex items-center gap-2 tabular-nums">
+                        <Clock
+                          className="h-3.5 w-3.5 shrink-0 text-ink-subtle"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {course.durationHours ? `${course.durationHours} hours` : 'Flexible pace'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 tabular-nums">
+                        <Users
+                          className="h-3.5 w-3.5 shrink-0 text-ink-subtle"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {course.capacity
+                            ? `${course.enrolledCount ?? 0} / ${course.capacity} enrolled`
+                            : `${course.enrolledCount ?? 0} enrolled`}
+                        </span>
+                      </div>
+                    </dl>
+                  </CardContent>
+                </div>
 
-              <CardFooter className="justify-between">
-                <span className="truncate text-xs text-ink-muted">
-                  {(course.trainers || []).length > 0
-                    ? course.trainers.map(t => t.name || t).join(', ')
-                    : 'Trainer TBD'}
-                </span>
-                <Link
-                  to={`${detailBase}/${course.id}`}
-                  className="shrink-0 text-sm font-medium text-primary-700 hover:text-primary-800 hover:underline"
-                >
-                  View course
-                </Link>
-              </CardFooter>
-            </Card>
-          ))}
+                <CardFooter className="justify-between">
+                  <span className="truncate text-xs text-ink-muted">
+                    {(course.trainers || []).length > 0
+                      ? course.trainers.map(t => t.name || t).join(', ')
+                      : 'Trainer TBD'}
+                  </span>
+                  <Link
+                    to={`${detailBase}/${course.id}`}
+                    className="shrink-0 text-sm font-medium text-primary-700 hover:text-primary-800 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600"
+                  >
+                    View course
+                  </Link>
+                </CardFooter>
+              </Card>
+            );
+          })}
         </div>
       )}
 
