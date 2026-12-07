@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FolderOpen,
   GraduationCap,
+  HelpCircle,
   Home,
   LayoutGrid,
   LogOut,
@@ -37,6 +38,7 @@ const ICON_MAP = {
   grid: LayoutGrid,
   megaphone: Megaphone,
   shield: Shield,
+  helpCircle: HelpCircle,
 };
 
 function DefaultLink({ href, onNavigate, className, children, ...rest }) {

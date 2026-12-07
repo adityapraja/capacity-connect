@@ -28,6 +28,7 @@ export function PublicLayout({
     { label: 'Home', href: '/' },
     { label: 'Courses', href: '/courses' },
     { label: 'Verify Certificate', href: '/certificates/verify' },
+    { label: 'Help', href: '/help' },
   ];
 
   return (
