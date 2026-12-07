@@ -104,18 +104,20 @@ export const assessmentJobs = {
   },
 };
 
-createWorker('assessment', async job => {
-  const { autoCloseQuestionnaires, autoSubmitAttempts, deadlineReminder } = assessmentJobs;
-  switch (job.name) {
-    case 'autoCloseQuestionnaires':
-      return autoCloseQuestionnaires(job);
-    case 'autoSubmitAttempts':
-      return autoSubmitAttempts(job);
-    case 'deadlineReminder':
-      return deadlineReminder(job);
-    default:
-      throw new Error(`Unknown assessment job: ${job.name}`);
-  }
-});
+if (process.env.NODE_ENV !== 'test' && process.env.ENABLE_QUEUE_WORKERS === 'true') {
+  createWorker('assessment', async job => {
+    const { autoCloseQuestionnaires, autoSubmitAttempts, deadlineReminder } = assessmentJobs;
+    switch (job.name) {
+      case 'autoCloseQuestionnaires':
+        return autoCloseQuestionnaires(job);
+      case 'autoSubmitAttempts':
+        return autoSubmitAttempts(job);
+      case 'deadlineReminder':
+        return deadlineReminder(job);
+      default:
+        throw new Error(`Unknown assessment job: ${job.name}`);
+    }
+  });
+}
 
 export default assessmentJobs;

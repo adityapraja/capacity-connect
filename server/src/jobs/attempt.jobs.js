@@ -14,16 +14,18 @@ export const attemptJobs = {
   },
 };
 
-createWorker('attempts', async job => {
-  const { autoSubmitExpired, deadlineReminder } = attemptJobs;
-  switch (job.name) {
-    case 'autoSubmitExpired':
-      return autoSubmitExpired(job);
-    case 'deadlineReminder':
-      return deadlineReminder(job);
-    default:
-      throw new Error(`Unknown attempt job: ${job.name}`);
-  }
-});
+if (process.env.NODE_ENV !== 'test' && process.env.ENABLE_QUEUE_WORKERS === 'true') {
+  createWorker('attempts', async job => {
+    const { autoSubmitExpired, deadlineReminder } = attemptJobs;
+    switch (job.name) {
+      case 'autoSubmitExpired':
+        return autoSubmitExpired(job);
+      case 'deadlineReminder':
+        return deadlineReminder(job);
+      default:
+        throw new Error(`Unknown attempt job: ${job.name}`);
+    }
+  });
+}
 
 export default attemptJobs;

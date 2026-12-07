@@ -7,12 +7,14 @@ export const certificateJobs = {
   },
 };
 
-createWorker('certificates', async job => {
-  const { generateCertificate } = certificateJobs;
-  switch (job.name) {
-    case 'generateCertificate':
-      return generateCertificate(job);
-    default:
-      throw new Error(`Unknown certificate job: ${job.name}`);
-  }
-});
+if (process.env.NODE_ENV !== 'test' && process.env.ENABLE_QUEUE_WORKERS === 'true') {
+  createWorker('certificates', async job => {
+    const { generateCertificate } = certificateJobs;
+    switch (job.name) {
+      case 'generateCertificate':
+        return generateCertificate(job);
+      default:
+        throw new Error(`Unknown certificate job: ${job.name}`);
+    }
+  });
+}

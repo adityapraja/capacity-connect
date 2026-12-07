@@ -157,13 +157,7 @@ export const attemptService = {
       }
 
       const now = new Date();
-      if (now > attempt.expiresAt) {
-        attempt.status = 'auto_submitted';
-      } else {
-        attempt.status = 'submitted';
-      }
-
-      attempt.submittedAt = now;
+      const targetStatus = now > attempt.expiresAt ? 'auto_submitted' : 'submitted';
 
       // Grade the attempt
       const questions = await Question.find({ questionnaire: attempt.questionnaire })
@@ -176,10 +170,11 @@ export const attemptService = {
 
       let totalScore = 0;
       const processedAnswers = attempt.answers.map(ans => {
-        const question = questionMap.get(ans.question.toString());
-        if (!question) return { ...ans, isCorrect: false, marksAwarded: 0 };
+        const plainAns = ans.toObject ? ans.toObject() : ans;
+        const question = questionMap.get(plainAns.question.toString());
+        if (!question) return { ...plainAns, isCorrect: false, marksAwarded: 0 };
 
-        const selected = ans.selectedOptionIds || [];
+        const selected = plainAns.selectedOptionIds || [];
         const isCorrect =
           question.correctOptionIds.length === selected.length &&
           selected.every(id => question.correctOptionIds.includes(id));
@@ -188,25 +183,40 @@ export const attemptService = {
         totalScore += marks;
 
         return {
-          ...ans,
+          ...plainAns,
           isCorrect,
           marksAwarded: marks,
         };
       });
 
-      attempt.answers = processedAnswers;
-      attempt.score = totalScore;
-      attempt.totalMarks = totalMarks;
-      attempt.percentage = attempt.totalMarks > 0 ? (totalScore / attempt.totalMarks) * 100 : 0;
-      attempt.passed = totalScore >= attempt.passMarks;
+      const percentage = totalMarks > 0 ? (totalScore / totalMarks) * 100 : 0;
+      const passed = totalScore >= attempt.passMarks;
 
-      await attempt.save({ session });
+      const updatedAttempt = await Attempt.findOneAndUpdate(
+        { _id: attemptId, trainee: traineeId, status: 'in_progress' },
+        {
+          $set: {
+            status: targetStatus,
+            submittedAt: now,
+            answers: processedAnswers,
+            score: totalScore,
+            totalMarks,
+            percentage,
+            passed,
+          },
+        },
+        { new: true, session }
+      );
+
+      if (!updatedAttempt) {
+        throw ApiError.badRequest('Attempt is not in progress');
+      }
 
       return {
         attempt: {
-          ...attempt.toObject(),
-          passed: attempt.passed,
-          percentage: attempt.percentage,
+          ...updatedAttempt.toObject(),
+          passed: updatedAttempt.passed,
+          percentage: updatedAttempt.percentage,
         },
       };
     });
