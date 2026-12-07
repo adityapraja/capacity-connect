@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -11,7 +11,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Label,
 } from '../../components/index.js';
 import { Plus, Trash2, Save, X } from 'lucide-react';
 
@@ -37,8 +36,8 @@ const questionSchema = z.object({
         .regex(/^[a-f]$/)
     )
     .min(1, 'At least one correct option required'),
-  marks: z.number().int().min(0).default(1),
-  negativeMarks: z.number().int().min(0).default(0),
+  marks: z.coerce.number().min(0).default(1),
+  negativeMarks: z.coerce.number().min(0).default(0),
   explanation: z.string().max(5000).optional(),
 });
 
@@ -56,20 +55,18 @@ const QUESTION_DEFAULTS = {
   explanation: '',
 };
 
-export function QuestionEditor({ question, onSave, onCancel, isEditing = false, index }) {
-  const [localQuestion, setLocalQuestion] = useState(QUESTION_DEFAULTS);
-  const [showValidation, setShowValidation] = useState(false);
-
+export function QuestionEditor({ question, onSave, onCancel, isEditing = false, index = 0 }) {
   const {
     control,
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
+    reset,
+    formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(questionSchema),
-    defaultValues: localQuestion,
-    mode: 'onChange',
+    defaultValues: QUESTION_DEFAULTS,
+    mode: 'onSubmit',
   });
 
   const options = watch('options');
@@ -77,54 +74,56 @@ export function QuestionEditor({ question, onSave, onCancel, isEditing = false, 
 
   useEffect(() => {
     if (question) {
-      const q = { ...question };
-      if (typeof q.correctOptionIds === 'string') {
-        q.correctOptionIds = q.correctOptionIds.split('|');
-      }
-      setLocalQuestion(q);
-      setValue('text', q.text || '');
-      setValue('options', q.options || QUESTION_DEFAULTS.options);
-      setValue('correctOptionIds', q.correctOptionIds || ['a']);
-      setValue('marks', q.marks || 1);
-      setValue('negativeMarks', q.negativeMarks || 0);
-      setValue('explanation', q.explanation || '');
+      const parsedCorrect =
+        typeof question.correctOptionIds === 'string'
+          ? question.correctOptionIds.split('|').filter(Boolean)
+          : question.correctOptionIds || ['a'];
+      reset({
+        text: question.text || '',
+        options: question.options?.length ? question.options : QUESTION_DEFAULTS.options,
+        correctOptionIds: parsedCorrect,
+        marks: question.marks ?? 1,
+        negativeMarks: question.negativeMarks ?? 0,
+        explanation: question.explanation || '',
+      });
+    } else {
+      reset(QUESTION_DEFAULTS);
     }
-  }, [question, setValue]);
+  }, [question, reset]);
 
   const addOption = () => {
-    const currentOptions = watch('options');
-    if (currentOptions.length < 6) {
-      const nextId = String.fromCharCode(97 + currentOptions.length);
-      setValue('options', [...currentOptions, { id: nextId, text: '' }]);
+    if (options.length < 6) {
+      const nextId = String.fromCharCode(97 + options.length);
+      setValue('options', [...options, { id: nextId, text: '' }]);
     }
   };
 
-  const removeOption = index => {
-    const currentOptions = watch('options');
-    if (currentOptions.length > 2) {
-      const newOptions = currentOptions.filter((_, i) => i !== index);
-      const reindexed = newOptions.map((opt, i) => ({ ...opt, id: String.fromCharCode(97 + i) }));
-      setValue('options', reindexed);
-      setValue(
-        'correctOptionIds',
-        correctOptionIds
-          .filter(id => currentOptions.some((o, i) => i !== index && o.id === id))
-          .map((id, i) => String.fromCharCode(97 + i))
-      );
-    }
+  const removeOption = idxToRemove => {
+    if (options.length <= 2) return;
+    const removedId = options[idxToRemove].id;
+    const remaining = options.filter((_, i) => i !== idxToRemove);
+    const idMap = new Map();
+    const reindexed = remaining.map((opt, i) => {
+      const newId = String.fromCharCode(97 + i);
+      idMap.set(opt.id, newId);
+      return { ...opt, id: newId };
+    });
+    const nextCorrect = correctOptionIds
+      .filter(id => id !== removedId)
+      .map(id => idMap.get(id))
+      .filter(Boolean);
+
+    setValue('options', reindexed);
+    setValue('correctOptionIds', nextCorrect.length ? nextCorrect : [reindexed[0].id], {
+      shouldValidate: true,
+    });
   };
 
   const onSubmit = data => {
-    setShowValidation(true);
-    if (errors.text || errors.options) return;
-
-    const payload = {
+    onSave({
       ...data,
-      correctOptionIds: data.correctOptionIds.join('|'),
-      order: isEditing ? undefined : index + 1,
-    };
-    onSave(payload);
-    setShowValidation(false);
+      order: isEditing ? question?.order : index + 1,
+    });
   };
 
   return (
@@ -134,7 +133,7 @@ export function QuestionEditor({ question, onSave, onCancel, isEditing = false, 
       onClose={onCancel}
       size="lg"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <Card>
           <CardHeader>
             <CardTitle>Question Text</CardTitle>
@@ -144,18 +143,23 @@ export function QuestionEditor({ question, onSave, onCancel, isEditing = false, 
               name="text"
               control={control}
               render={({ field }) => (
-                <Input
-                  {...field}
-                  as="textarea"
-                  rows={3}
-                  placeholder="Enter question text..."
-                  error={showValidation && errors.text?.message}
-                  aria-invalid={showValidation && !!errors.text}
-                />
+                <div>
+                  <label htmlFor="question-text" className="sr-only">
+                    Question text
+                  </label>
+                  <textarea
+                    {...field}
+                    id="question-text"
+                    rows={3}
+                    placeholder="Enter question text..."
+                    aria-invalid={Boolean(errors.text)}
+                    className="block w-full rounded-control border border-surface-border bg-surface px-3 py-2 text-sm text-ink focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100"
+                  />
+                </div>
               )}
             />
-            {showValidation && errors.text && (
-              <p className="mt-1 text-sm text-danger" role="alert">
+            {errors.text && (
+              <p className="mt-1 text-xs font-medium text-danger-700" role="alert">
                 {errors.text.message}
               </p>
             )}
@@ -163,16 +167,16 @@ export function QuestionEditor({ question, onSave, onCancel, isEditing = false, 
         </Card>
 
         <Card>
-          <CardHeader className="flex items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Options</CardTitle>
-            <Badge variant="secondary">{options.length}/6</Badge>
+            <Badge variant="neutral">{options.length}/6</Badge>
           </CardHeader>
           <CardContent>
             <div className="space-y-3" role="list" aria-label="Question options">
               {options.map((option, idx) => (
-                <div key={option.id} className="flex items-center gap-2" role="listitem">
-                  <span className="w-6 h-6 flex items-center justify-center rounded border border-border bg-surface-subtle font-medium text-sm">
-                    {option.id.toUpperCase()}
+                <div key={option.id} className="flex flex-wrap items-center gap-2" role="listitem">
+                  <span className="w-7 h-7 flex items-center justify-center rounded-control border border-surface-border bg-surface-subtle font-medium text-xs uppercase">
+                    {option.id}
                   </span>
                   <Controller
                     name={`options.${idx}.text`}
@@ -180,13 +184,14 @@ export function QuestionEditor({ question, onSave, onCancel, isEditing = false, 
                     render={({ field }) => (
                       <Input
                         {...field}
+                        aria-label={`Option ${option.id.toUpperCase()} text`}
                         placeholder={`Option ${option.id.toUpperCase()}`}
-                        className="flex-1"
-                        error={showValidation && errors.options?.[idx]?.text?.message}
+                        containerClassName="flex-1 min-w-[160px]"
+                        error={errors.options?.[idx]?.text?.message}
                       />
                     )}
                   />
-                  <label className="flex items-center gap-1.5 cursor-pointer">
+                  <label className="flex items-center gap-1.5 cursor-pointer min-h-[40px] px-2">
                     <input
                       type="checkbox"
                       checked={correctOptionIds.includes(option.id)}
@@ -203,40 +208,39 @@ export function QuestionEditor({ question, onSave, onCancel, isEditing = false, 
                           );
                         }
                       }}
-                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                      className="h-4 w-4 rounded border-surface-border text-primary-700 focus:ring-primary-600"
                     />
-                    <span className="text-sm">Correct</span>
+                    <span className="text-xs font-medium text-ink">Correct</span>
                   </label>
                   {options.length > 2 && (
                     <button
                       type="button"
                       onClick={() => removeOption(idx)}
-                      disabled={options.length <= 2}
-                      className="p-1 text-muted-foreground hover:text-danger transition-colors"
-                      aria-label="Remove option"
+                      className="p-2 text-ink-muted hover:text-danger-700 transition-colors"
+                      aria-label={`Remove option ${option.id.toUpperCase()}`}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
               ))}
-              {showValidation && errors.options && (
-                <p className="text-sm text-danger" role="alert">
+              {errors.options?.message && (
+                <p className="text-xs font-medium text-danger-700" role="alert">
                   {errors.options.message}
                 </p>
               )}
-              <div className="flex items-center gap-2 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={addOption}
                   disabled={options.length >= 6}
+                  leftIcon={<Plus className="h-4 w-4" />}
                 >
-                  <Plus className="h-4 w-4 mr-1" />
                   Add Option
                 </Button>
-                {showValidation && errors.correctOptionIds && (
-                  <p className="text-sm text-danger" role="alert">
+                {errors.correctOptionIds && (
+                  <p className="text-xs font-medium text-danger-700" role="alert">
                     {errors.correctOptionIds.message}
                   </p>
                 )}
@@ -249,54 +253,50 @@ export function QuestionEditor({ question, onSave, onCancel, isEditing = false, 
           <CardHeader>
             <CardTitle>Scoring</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <Label htmlFor="marks">Marks</Label>
-              <Controller
-                name="marks"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    {...field}
-                    type="number"
-                    min={0}
-                    className="mt-1"
-                    error={showValidation && errors.marks?.message}
-                  />
-                )}
-              />
-            </div>
-            <div>
-              <Label htmlFor="negativeMarks">Negative Marks</Label>
-              <Controller
-                name="negativeMarks"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    {...field}
-                    type="number"
-                    min={0}
-                    className="mt-1"
-                    error={showValidation && errors.negativeMarks?.message}
-                  />
-                )}
-              />
-            </div>
-            <div className="md:col-span-3">
-              <Label htmlFor="explanation">
-                Explanation (shown based on questionnaire settings)
-              </Label>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Controller
+              name="marks"
+              control={control}
+              render={({ field }) => (
+                <Input
+                  {...field}
+                  label="Marks"
+                  type="number"
+                  min={0}
+                  error={errors.marks?.message}
+                />
+              )}
+            />
+            <Controller
+              name="negativeMarks"
+              control={control}
+              render={({ field }) => (
+                <Input
+                  {...field}
+                  label="Negative Marks"
+                  type="number"
+                  min={0}
+                  error={errors.negativeMarks?.message}
+                />
+              )}
+            />
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="question-explanation"
+                className="mb-1.5 block text-sm font-medium text-ink"
+              >
+                Explanation (optional)
+              </label>
               <Controller
                 name="explanation"
                 control={control}
                 render={({ field }) => (
-                  <Input
+                  <textarea
                     {...field}
-                    as="textarea"
+                    id="question-explanation"
                     rows={2}
                     placeholder="Why is this answer correct?"
-                    className="mt-1"
-                    error={showValidation && errors.explanation?.message}
+                    className="block w-full rounded-control border border-surface-border bg-surface px-3 py-2 text-sm text-ink focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100"
                   />
                 )}
               />
@@ -304,13 +304,22 @@ export function QuestionEditor({ question, onSave, onCancel, isEditing = false, 
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-border">
-          <Button type="button" variant="outline" onClick={onCancel}>
-            <X className="h-4 w-4 mr-1" />
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-surface-border">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            leftIcon={<X className="h-4 w-4" />}
+            className="w-full sm:w-auto min-h-[44px]"
+          >
             Cancel
           </Button>
-          <Button type="submit" disabled={isEditing ? false : false}>
-            <Save className="h-4 w-4 mr-1" />
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            leftIcon={<Save className="h-4 w-4" />}
+            className="w-full sm:w-auto min-h-[44px]"
+          >
             {isEditing ? 'Save Changes' : 'Add Question'}
           </Button>
         </div>

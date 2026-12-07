@@ -1,42 +1,40 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useToast } from '../../components/index.js';
 import {
+  Badge,
   Button,
-  Input,
-  Select,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  Label,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-  Badge,
+  EmptyState,
+  Input,
+  Select,
+  SkeletonCard,
+  Table,
+  useToast,
 } from '../../components/index.js';
 import {
   Plus,
   Save,
   X,
-  Loader2,
   CheckCircle,
   XCircle,
-  ChevronUp,
-  ChevronDown,
   Edit,
   Trash2,
   Send,
   FileText,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
-import { questionnairesApi } from './api.js';
-// eslint-disable-next-line no-unused-vars
+import { questionnairesApi, questionsApi } from './api.js';
+import { coursesApi } from '../courses/api.js';
 import { QuestionEditor } from './QuestionEditor.jsx';
+import { CertificateImportDialog } from '../certificates/CertificateImportDialog.jsx';
 
 const questionnaireSchema = z
   .object({
@@ -44,11 +42,11 @@ const questionnaireSchema = z
     course: z.string().min(1, 'Course is required'),
     subject: z.string().optional(),
     instructions: z.string().max(5000).optional(),
-    durationMinutes: z.number().int().positive('Duration must be positive'),
-    passMarks: z.number().int().min(0, 'Pass marks cannot be negative'),
+    durationMinutes: z.coerce.number().int().positive('Duration must be positive'),
+    passMarks: z.coerce.number().int().min(0, 'Pass marks cannot be negative'),
     opensAt: z.string().min(1, 'Open date is required'),
     deadline: z.string().min(1, 'Deadline is required'),
-    maxAttempts: z.number().int().positive().default(1),
+    maxAttempts: z.coerce.number().int().positive().default(1),
     shuffleQuestions: z.boolean().default(false),
     shuffleOptions: z.boolean().default(false),
     showAnswersAfter: z.enum(['never', 'submission', 'deadline']).default('never'),
@@ -59,18 +57,17 @@ const questionnaireSchema = z
   });
 
 const STATUS_CONFIG = {
-  draft: { label: 'Draft', variant: 'secondary', icon: FileText },
+  draft: { label: 'Draft', variant: 'neutral', icon: FileText },
   published: { label: 'Published', variant: 'success', icon: CheckCircle },
   closed: { label: 'Closed', variant: 'danger', icon: XCircle },
 };
 
-// eslint-disable-next-line no-unused-vars
 function StatusBadge({ status }) {
-  const config = STATUS_CONFIG[status] || { label: status, variant: 'default', icon: null };
+  const config = STATUS_CONFIG[status] || { label: status, variant: 'neutral', icon: null };
   const Icon = config.icon;
   return (
     <Badge variant={config.variant} className="gap-1">
-      {Icon && <Icon className="h-3 w-3" />}
+      {Icon && <Icon className="h-3 w-3" aria-hidden="true" />}
       {config.label}
     </Badge>
   );
@@ -82,40 +79,49 @@ export function QuestionnaireBuilder() {
   const isEditing = Boolean(id);
   const queryClient = useQueryClient();
   const toast = useToast();
+
   const [activeTab, setActiveTab] = useState('details');
   const [questions, setQuestions] = useState([]);
-  const [_questionToEdit, _setQuestionToEdit] = useState(null);
-  const [_questionIndexToEdit, _setQuestionIndexToEdit] = useState(null);
-  const [_showQuestionEditor, _setShowQuestionEditor] = useState(false);
-  const [_previewMode, _setPreviewMode] = useState(false);
+  const [questionToEdit, setQuestionToEdit] = useState(null);
+  const [questionIndexToEdit, setQuestionIndexToEdit] = useState(null);
+  const [showQuestionEditor, setShowQuestionEditor] = useState(false);
 
-  const { data: courses } = useQuery({
-    queryKey: ['courses'],
-    queryFn: () =>
-      questionnairesApi
-        .list({ course: '', status: 'published' })
-        .then(r => r.data.map(q => q.course).filter(Boolean)),
+  const coursesQuery = useQuery({
+    queryKey: ['courses', 'builder-list'],
+    queryFn: () => coursesApi.list({ limit: 100 }),
   });
 
-  const { data: existingQuestionnaire } = useQuery({
+  const courses = useMemo(() => {
+    const rawCourses = coursesQuery.data?.data;
+    return Array.isArray(rawCourses) ? rawCourses : rawCourses?.items || [];
+  }, [coursesQuery.data]);
+
+  const qnrQuery = useQuery({
     queryKey: ['questionnaire', id],
-    queryFn: () => questionnairesApi.getById(id),
+    queryFn: async () => {
+      const res = await questionnairesApi.getById(id);
+      return res?.data?.data ?? res?.data ?? res;
+    },
     enabled: isEditing,
   });
 
-  useEffect(() => {
-    if (existingQuestionnaire) {
-      const q = existingQuestionnaire;
-      if (q.questions && Array.isArray(q.questions)) {
-        setQuestions(q.questions);
-      }
-    }
-  }, [existingQuestionnaire]);
+  const questionsQuery = useQuery({
+    queryKey: ['questionnaire-questions', id],
+    queryFn: async () => {
+      const res = await questionnairesApi.getQuestions(id);
+      return res?.data?.data ?? res?.data ?? [];
+    },
+    enabled: isEditing,
+  });
+
+  const existingQuestionnaire = qnrQuery.data;
 
   const {
     register,
     handleSubmit,
     watch,
+    setValue,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(questionnaireSchema),
@@ -136,212 +142,419 @@ export function QuestionnaireBuilder() {
     mode: 'onChange',
   });
 
+  useEffect(() => {
+    if (existingQuestionnaire) {
+      reset({
+        title: existingQuestionnaire.title || '',
+        course:
+          existingQuestionnaire.course?.id ||
+          existingQuestionnaire.course?._id ||
+          existingQuestionnaire.course ||
+          '',
+        subject:
+          existingQuestionnaire.subject?.id ||
+          existingQuestionnaire.subject?._id ||
+          existingQuestionnaire.subject ||
+          '',
+        instructions: existingQuestionnaire.instructions || '',
+        durationMinutes: existingQuestionnaire.durationMinutes || 30,
+        passMarks: existingQuestionnaire.passMarks ?? 0,
+        opensAt: existingQuestionnaire.opensAt
+          ? new Date(existingQuestionnaire.opensAt).toISOString().slice(0, 16)
+          : '',
+        deadline: existingQuestionnaire.deadline
+          ? new Date(existingQuestionnaire.deadline).toISOString().slice(0, 16)
+          : '',
+        maxAttempts: existingQuestionnaire.maxAttempts || 1,
+        shuffleQuestions: Boolean(existingQuestionnaire.shuffleQuestions),
+        shuffleOptions: Boolean(existingQuestionnaire.shuffleOptions),
+        showAnswersAfter: existingQuestionnaire.showAnswersAfter || 'never',
+      });
+    }
+  }, [existingQuestionnaire, reset]);
+
+  useEffect(() => {
+    if (Array.isArray(questionsQuery.data)) {
+      setQuestions(questionsQuery.data);
+    }
+  }, [questionsQuery.data]);
+
+  const selectedCourseId = watch('course');
+  useEffect(() => {
+    const matched = courses.find(c => (c.id || c._id) === selectedCourseId);
+    if (matched?.subject) {
+      setValue('subject', matched.subject.id || matched.subject._id || matched.subject);
+    }
+  }, [selectedCourseId, courses, setValue]);
+
   const createMutation = useMutation({
-    mutationFn: data => questionnairesApi.create(data),
-    onSuccess: newQ => {
-      toast.success('Created', 'Questionnaire created successfully');
+    mutationFn: payload => questionnairesApi.create(payload),
+    onSuccess: res => {
+      const created = res?.data?.data ?? res?.data ?? res;
+      toast.success('Questionnaire Created', 'Draft saved. You can now add questions.');
       queryClient.invalidateQueries({ queryKey: ['questionnaires'] });
-      navigate(`/trainer/questionnaires/${newQ.id}`);
-    },
-    onError: err =>
-      toast.error('Failed', err.response?.data?.error?.message || 'Could not create questionnaire'),
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => questionnairesApi.update(id, data),
-    onSuccess: () => {
-      toast.success('Saved', 'Questionnaire updated successfully');
-      queryClient.invalidateQueries({ queryKey: ['questionnaires'] });
-    },
-    onError: err =>
-      toast.error('Failed', err.response?.data?.error?.message || 'Could not update questionnaire'),
-  });
-
-  const publishMutation = useMutation({
-    mutationFn: id => questionnairesApi.updateStatus(id, 'published'),
-    onSuccess: () => {
-      toast.success('Published', 'Questionnaire is now live for trainees');
-      queryClient.invalidateQueries({ queryKey: ['questionnaires', 'questionnaire', id] });
+      if (created?.id || created?._id) {
+        navigate(`/trainer/questionnaires/${created.id || created._id}/edit`);
+      }
     },
     onError: err =>
       toast.error(
-        'Failed',
-        err.response?.data?.error?.message || 'Could not publish questionnaire'
+        'Creation Failed',
+        err.response?.data?.error?.message || 'Could not create questionnaire.'
+      ),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ qnrId, payload }) => questionnairesApi.update(qnrId, payload),
+    onSuccess: () => {
+      toast.success('Changes Saved', 'Questionnaire details updated.');
+      queryClient.invalidateQueries({ queryKey: ['questionnaires'] });
+      queryClient.invalidateQueries({ queryKey: ['questionnaire', id] });
+    },
+    onError: err =>
+      toast.error(
+        'Save Failed',
+        err.response?.data?.error?.message || 'Could not update questionnaire.'
+      ),
+  });
+
+  const publishMutation = useMutation({
+    mutationFn: qnrId => questionnairesApi.updateStatus(qnrId, 'published'),
+    onSuccess: () => {
+      toast.success('Published', 'Questionnaire is now live for enrolled trainees.');
+      queryClient.invalidateQueries({ queryKey: ['questionnaires'] });
+      queryClient.invalidateQueries({ queryKey: ['questionnaire', id] });
+    },
+    onError: err =>
+      toast.error(
+        'Publish Failed',
+        err.response?.data?.error?.message || 'Could not publish questionnaire.'
       ),
   });
 
   const closeMutation = useMutation({
-    mutationFn: id => questionnairesApi.updateStatus(id, 'closed'),
+    mutationFn: qnrId => questionnairesApi.updateStatus(qnrId, 'closed'),
     onSuccess: () => {
-      toast.success('Closed', 'Questionnaire is no longer accepting attempts');
-      queryClient.invalidateQueries({ queryKey: ['questionnaires', 'questionnaire', id] });
+      toast.success('Closed', 'Questionnaire is no longer accepting new attempts.');
+      queryClient.invalidateQueries({ queryKey: ['questionnaires'] });
+      queryClient.invalidateQueries({ queryKey: ['questionnaire', id] });
     },
     onError: err =>
-      toast.error('Failed', err.response?.data?.error?.message || 'Could not close questionnaire'),
+      toast.error(
+        'Close Failed',
+        err.response?.data?.error?.message || 'Could not close questionnaire.'
+      ),
   });
 
-  const _addQuestion = useCallback(questionData => {
-    setQuestions(prev => [...prev, { ...questionData, id: `temp-${Date.now()}` }]);
-    _setShowQuestionEditor(false);
-    setActiveTab('questions');
-  }, []);
+  const saveQuestion = useCallback(
+    async questionData => {
+      if (isEditing && id) {
+        try {
+          if (questionToEdit?.id || questionToEdit?._id) {
+            const qId = questionToEdit.id || questionToEdit._id;
+            const updatedRes = await questionsApi.update(id, qId, questionData);
+            const updatedQ = updatedRes?.data?.data ?? updatedRes?.data;
+            setQuestions(prev =>
+              prev.map((q, idx) => (idx === questionIndexToEdit ? updatedQ : q))
+            );
+            toast.success('Question Updated', 'Question saved.');
+          } else {
+            const res = await questionsApi.create(id, questionData);
+            const createdQ = res?.data?.data ?? res?.data;
+            setQuestions(prev => [...prev, createdQ]);
+            toast.success('Question Added', 'Question added to questionnaire.');
+          }
+          queryClient.invalidateQueries({ queryKey: ['questionnaire-questions', id] });
+        } catch (err) {
+          toast.error(
+            'Question Save Failed',
+            err.response?.data?.error?.message || 'Could not save question.'
+          );
+          return;
+        }
+      } else if (questionIndexToEdit !== null) {
+        setQuestions(prev =>
+          prev.map((q, idx) => (idx === questionIndexToEdit ? { ...q, ...questionData } : q))
+        );
+      } else {
+        setQuestions(prev => [...prev, { ...questionData, id: `temp-${Date.now()}` }]);
+      }
+      setShowQuestionEditor(false);
+      setQuestionToEdit(null);
+      setQuestionIndexToEdit(null);
+    },
+    [isEditing, id, questionToEdit, questionIndexToEdit, toast, queryClient]
+  );
 
-  const _updateQuestion = useCallback((questionData, index) => {
-    setQuestions(prev => prev.map((q, i) => (i === index ? { ...q, ...questionData } : q)));
-    _setShowQuestionEditor(false);
-  }, []);
+  const deleteQuestion = useCallback(
+    async idx => {
+      const target = questions[idx];
+      if (
+        isEditing &&
+        id &&
+        (target?.id || target?._id) &&
+        !String(target.id).startsWith('temp-')
+      ) {
+        try {
+          await questionsApi.delete(id, target.id || target._id);
+          toast.success('Question Deleted', 'Question removed.');
+        } catch (err) {
+          toast.error(
+            'Delete Failed',
+            err.response?.data?.error?.message || 'Could not delete question.'
+          );
+          return;
+        }
+      }
+      setQuestions(prev => prev.filter((_, i) => i !== idx));
+    },
+    [questions, isEditing, id, toast]
+  );
 
-  const _deleteQuestion = useCallback(index => {
-    setQuestions(prev => prev.filter((_, i) => i !== index));
-  }, []);
+  const moveQuestion = async (index, direction) => {
+    const nextIdx = index + direction;
+    if (nextIdx < 0 || nextIdx >= questions.length) return;
+    const reordered = [...questions];
+    const [item] = reordered.splice(index, 1);
+    reordered.splice(nextIdx, 0, item);
+    setQuestions(reordered);
 
-  const _reorderQuestions = useCallback(newOrder => {
-    setQuestions(newOrder);
-  }, []);
+    if (isEditing && id) {
+      const orderIds = reordered.map(q => q.id || q._id).filter(Boolean);
+      if (orderIds.length === reordered.length) {
+        await questionsApi.reorder(id, orderIds).catch(() => {});
+      }
+    }
+  };
 
-  const handleSaveDraft = data => {
+  const onSaveDetails = formData => {
+    const payload = {
+      ...formData,
+      opensAt: new Date(formData.opensAt).toISOString(),
+      deadline: new Date(formData.deadline).toISOString(),
+    };
+    if (!payload.subject) delete payload.subject;
     if (isEditing) {
-      updateMutation.mutate({ id, data });
+      updateMutation.mutate({ qnrId: id, payload });
     } else {
-      createMutation.mutate(data);
+      createMutation.mutate(payload);
     }
   };
 
-  const handlePublish = () => {
-    if (!id) {
-      handleSaveDraft({ ...watch(), status: 'published' });
-    } else {
-      publishMutation.mutate(id);
-    }
-  };
+  const totalMarks = questions.reduce((sum, q) => sum + (Number(q.marks) || 1), 0);
+  const totalPassMarks = Number(watch('passMarks')) || 0;
 
-  const handleClose = () => {
-    closeMutation.mutate(id);
-  };
-
-  const totalMarks = questions.reduce((sum, q) => sum + (q.marks || 1), 0);
-  const totalPassMarks = watch('passMarks');
-  const isPassMarksValid = totalPassMarks <= totalMarks;
-
-  if (isEditing && !existingQuestionnaire && !questions.length) {
+  if (isEditing && qnrQuery.isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="space-y-4" role="status" aria-label="Loading questionnaire builder">
+        <SkeletonCard className="h-24" />
+        <SkeletonCard className="h-80" />
       </div>
     );
   }
 
+  const questionColumns = [
+    {
+      key: 'order',
+      header: '#',
+      render: (_, idx) => <span className="text-ink-muted">{idx + 1}</span>,
+    },
+    {
+      key: 'text',
+      header: 'Question',
+      render: q => (
+        <div className="max-w-xs">
+          <p className="font-medium text-ink truncate">{q.text}</p>
+          <p className="text-xs text-ink-muted truncate">{q.explanation || 'No explanation'}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'type',
+      header: 'Type',
+      render: q => (
+        <Badge variant={q.correctOptionIds?.length > 1 ? 'neutral' : 'outline'}>
+          {q.correctOptionIds?.length > 1 ? 'Multiple' : 'Single'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'marks',
+      header: 'Marks',
+      align: 'right',
+      render: q => q.marks || 1,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'right',
+      render: (q, idx) => (
+        <div className="flex items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => moveQuestion(idx, -1)}
+            disabled={idx === 0}
+            aria-label={`Move question ${idx + 1} up`}
+            className="p-1.5 text-ink-muted hover:text-ink disabled:opacity-40"
+          >
+            <ArrowUp className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => moveQuestion(idx, 1)}
+            disabled={idx === questions.length - 1}
+            aria-label={`Move question ${idx + 1} down`}
+            className="p-1.5 text-ink-muted hover:text-ink disabled:opacity-40"
+          >
+            <ArrowDown className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setQuestionToEdit(q);
+              setQuestionIndexToEdit(idx);
+              setShowQuestionEditor(true);
+            }}
+            aria-label={`Edit question ${idx + 1}`}
+            className="p-1.5 text-ink-muted hover:text-primary-700"
+          >
+            <Edit className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => deleteQuestion(idx)}
+            aria-label={`Delete question ${idx + 1}`}
+            className="p-1.5 text-ink-muted hover:text-danger-700"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">
-            {isEditing ? 'Edit Questionnaire' : 'Create Questionnaire'}
-          </h1>
-          <p className="text-muted-foreground">
-            {isEditing
-              ? 'Update questionnaire details and questions'
-              : 'Build your assessment questionnaire'}
-          </p>
+        <div className="flex items-center gap-3 flex-wrap">
+          <div>
+            <h1 className="text-2xl font-bold text-ink">
+              {isEditing ? 'Edit Questionnaire' : 'Create Questionnaire'}
+            </h1>
+            <p className="text-sm text-ink-muted">
+              {isEditing
+                ? 'Update questionnaire settings and manage questions'
+                : 'Configure assessment details, timing, and grading rules'}
+            </p>
+          </div>
+          {existingQuestionnaire?.status && <StatusBadge status={existingQuestionnaire.status} />}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => navigate(-1)}>
-            <X className="h-4 w-4 mr-1" />
+          <Button
+            variant="outline"
+            onClick={() => navigate('/trainer/questionnaires')}
+            leftIcon={<X className="h-4 w-4" />}
+            className="min-h-[44px]"
+          >
             Back
           </Button>
-          {!isEditing && (
-            <Button
-              onClick={e => {
-                e.preventDefault();
-                handleSaveDraft(watch());
-              }}
-              disabled={isSubmitting}
-            >
-              <Save className="h-4 w-4 mr-1" />
-              Save Draft
-            </Button>
-          )}
           {isEditing && existingQuestionnaire?.status === 'draft' && (
             <Button
-              variant="secondary"
-              onClick={handlePublish}
-              disabled={publishMutation.isPending}
+              variant="primary"
+              onClick={() => publishMutation.mutate(id)}
+              loading={publishMutation.isPending}
+              leftIcon={<Send className="h-4 w-4" />}
+              className="min-h-[44px]"
             >
-              <Send className="h-4 w-4 mr-1" />
-              {publishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Publish'}
+              Publish
             </Button>
           )}
           {isEditing && existingQuestionnaire?.status === 'published' && (
-            <Button variant="destructive" onClick={handleClose} disabled={closeMutation.isPending}>
-              <XCircle className="h-4 w-4 mr-1" />
-              {closeMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Close'}
+            <Button
+              variant="danger"
+              onClick={() => closeMutation.mutate(id)}
+              loading={closeMutation.isPending}
+              leftIcon={<XCircle className="h-4 w-4" />}
+              className="min-h-[44px]"
+            >
+              Close
             </Button>
           )}
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="details">Details</TabsTrigger>
-          <TabsTrigger value="questions">Questions ({questions.length})</TabsTrigger>
-        </TabsList>
+      {/* Accessible Tabs */}
+      <div
+        role="tablist"
+        aria-label="Questionnaire sections"
+        className="grid grid-cols-2 gap-2 rounded-card border border-surface-border bg-surface p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'details'}
+          onClick={() => setActiveTab('details')}
+          className={`min-h-[44px] rounded-control px-4 py-2 text-sm font-medium transition-colors ${
+            activeTab === 'details'
+              ? 'bg-primary-700 text-white'
+              : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+          }`}
+        >
+          Details &amp; Timing
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'questions'}
+          onClick={() => setActiveTab('questions')}
+          className={`min-h-[44px] rounded-control px-4 py-2 text-sm font-medium transition-colors ${
+            activeTab === 'questions'
+              ? 'bg-primary-700 text-white'
+              : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+          }`}
+        >
+          Questions ({questions.length})
+        </button>
+      </div>
 
-        <TabsContent value="details">
-          <form onSubmit={handleSubmit(handleSaveDraft)} className="space-y-6">
+      {activeTab === 'details' && (
+        <div role="tabpanel" aria-label="Details and timing">
+          <form onSubmit={handleSubmit(onSaveDetails)} className="space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle>Basic Information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="title">Title *</Label>
-                  <Input
-                    {...register('title')}
-                    placeholder="e.g., Module 1 Quiz"
-                    error={errors.title?.message}
-                    className="mt-1"
-                  />
-                  {errors.title && (
-                    <p className="text-sm text-danger mt-1" role="alert">
-                      {errors.title.message}
-                    </p>
-                  )}
-                </div>
+                <Input
+                  label="Title"
+                  required
+                  placeholder="e.g., Module 1 Assessment"
+                  error={errors.title?.message}
+                  {...register('title')}
+                />
+
+                <Select
+                  label="Course"
+                  required
+                  placeholder="Select a course"
+                  options={courses.map(c => ({ value: c.id || c._id, label: c.title }))}
+                  error={errors.course?.message}
+                  {...register('course')}
+                />
 
                 <div>
-                  <Label htmlFor="course">Course *</Label>
-                  <Select
-                    {...register('course')}
-                    options={courses?.map(c => ({ value: c.id, label: c.title })) || []}
-                    placeholder="Select a course"
-                    error={errors.course?.message}
-                    className="mt-1"
-                  />
-                  {errors.course && (
-                    <p className="text-sm text-danger mt-1" role="alert">
-                      {errors.course.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <Label htmlFor="subject">Subject</Label>
-                  <Input
-                    {...register('subject')}
-                    placeholder="Auto-filled from course"
-                    className="mt-1"
-                    readOnly
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="instructions">Instructions</Label>
-                  <Input
-                    {...register('instructions')}
-                    as="textarea"
+                  <label
+                    htmlFor="instructions"
+                    className="mb-1.5 block text-sm font-medium text-ink"
+                  >
+                    Instructions
+                  </label>
+                  <textarea
+                    id="instructions"
                     rows={3}
-                    placeholder="Optional instructions for trainees..."
-                    className="mt-1"
+                    placeholder="Optional instructions shown before the trainee starts..."
+                    className="block w-full rounded-control border border-surface-border bg-surface px-3 py-2 text-sm text-ink focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100"
+                    {...register('instructions')}
                   />
                 </div>
               </CardContent>
@@ -349,261 +562,174 @@ export function QuestionnaireBuilder() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Timing & Scoring</CardTitle>
+                <CardTitle>Timing &amp; Scoring</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="durationMinutes">Duration (minutes) *</Label>
-                  <Input
-                    {...register('durationMinutes', { valueAsNumber: true })}
-                    type="number"
-                    min={1}
-                    error={errors.durationMinutes?.message}
-                    className="mt-1"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="passMarks">Pass Marks *</Label>
-                  <Input
-                    {...register('passMarks', { valueAsNumber: true })}
-                    type="number"
-                    min={0}
-                    max={totalMarks || 100}
-                    error={
-                      errors.passMarks?.message ||
-                      (!isPassMarksValid ? 'Pass marks cannot exceed total marks' : undefined)
-                    }
-                    className="mt-1"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Total available marks: {totalMarks}
-                  </p>
-                </div>
-
-                <div>
-                  <Label htmlFor="maxAttempts">Max Attempts *</Label>
-                  <Input
-                    {...register('maxAttempts', { valueAsNumber: true })}
-                    type="number"
-                    min={1}
-                    error={errors.maxAttempts?.message}
-                    className="mt-1"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="opensAt">Opens At *</Label>
-                  <Input
-                    {...register('opensAt')}
-                    type="datetime-local"
-                    error={errors.opensAt?.message}
-                    className="mt-1"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="deadline">Deadline *</Label>
-                  <Input
-                    {...register('deadline')}
-                    type="datetime-local"
-                    error={errors.deadline?.message}
-                    className="mt-1"
-                  />
-                </div>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Input
+                  label="Duration (minutes)"
+                  required
+                  type="number"
+                  min={1}
+                  error={errors.durationMinutes?.message}
+                  {...register('durationMinutes')}
+                />
+                <Input
+                  label="Pass Marks"
+                  required
+                  type="number"
+                  min={0}
+                  helperText={`Total question marks: ${totalMarks}`}
+                  error={errors.passMarks?.message}
+                  {...register('passMarks')}
+                />
+                <Input
+                  label="Max Attempts"
+                  required
+                  type="number"
+                  min={1}
+                  error={errors.maxAttempts?.message}
+                  {...register('maxAttempts')}
+                />
+                <Select
+                  label="Show Answers After"
+                  options={[
+                    { value: 'never', label: 'Never' },
+                    { value: 'submission', label: 'After submission' },
+                    { value: 'deadline', label: 'After deadline' },
+                  ]}
+                  {...register('showAnswersAfter')}
+                />
+                <Input
+                  label="Opens At"
+                  required
+                  type="datetime-local"
+                  error={errors.opensAt?.message}
+                  {...register('opensAt')}
+                />
+                <Input
+                  label="Deadline"
+                  required
+                  type="datetime-local"
+                  error={errors.deadline?.message}
+                  {...register('deadline')}
+                />
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Settings</CardTitle>
+                <CardTitle>Display Options</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-col sm:flex-row gap-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      {...register('shuffleQuestions')}
-                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-                    />
-                    <span>Shuffle question order</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      {...register('shuffleOptions')}
-                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-                    />
-                    <span>Shuffle option order</span>
-                  </label>
-                </div>
-
-                <div>
-                  <Label htmlFor="showAnswersAfter">Show Answers After</Label>
-                  <Select
-                    {...register('showAnswersAfter')}
-                    options={[
-                      { value: 'never', label: 'Never' },
-                      { value: 'submission', label: 'After submission' },
-                      { value: 'deadline', label: 'After deadline' },
-                    ]}
-                    className="mt-1"
+              <CardContent className="flex flex-col sm:flex-row gap-4">
+                <label className="flex items-center gap-2 cursor-pointer min-h-[44px]">
+                  <input
+                    type="checkbox"
+                    {...register('shuffleQuestions')}
+                    className="h-4 w-4 rounded border-surface-border text-primary-700"
                   />
-                </div>
+                  <span className="text-sm text-ink">Shuffle question order</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer min-h-[44px]">
+                  <input
+                    type="checkbox"
+                    {...register('shuffleOptions')}
+                    className="h-4 w-4 rounded border-surface-border text-primary-700"
+                  />
+                  <span className="text-sm text-ink">Shuffle option order</span>
+                </label>
               </CardContent>
             </Card>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-border">
-              <Button type="submit" disabled={isSubmitting}>
-                <Save className="h-4 w-4 mr-1" />
-                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : 'Save Draft'}
+            <div className="flex justify-end gap-3 pt-2">
+              <Button
+                type="submit"
+                loading={isSubmitting || createMutation.isPending || updateMutation.isPending}
+                leftIcon={<Save className="h-4 w-4" />}
+                className="min-h-[44px]"
+              >
+                {isEditing ? 'Save Changes' : 'Save Draft'}
               </Button>
-              {isEditing && existingQuestionnaire?.status === 'draft' && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={handlePublish}
-                  disabled={publishMutation.isPending}
-                >
-                  <Send className="h-4 w-4 mr-1" />
-                  {publishMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                  ) : (
-                    'Publish'
-                  )}
-                </Button>
-              )}
             </div>
           </form>
-        </TabsContent>
+        </div>
+      )}
 
-        <TabsContent value="questions">
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-semibold">Questions ({questions.length})</h3>
-                <p className="text-sm text-muted-foreground">
-                  Total marks: {totalMarks} | Pass marks: {totalPassMarks}
-                </p>
-              </div>
+      {activeTab === 'questions' && (
+        <div role="tabpanel" aria-label="Questions" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">Questions ({questions.length})</h2>
+              <p className="text-sm text-ink-muted">
+                Total marks: {totalMarks} | Pass marks: {totalPassMarks}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {isEditing && id && (
+                <CertificateImportDialog
+                  questionnaireId={id}
+                  onImported={() =>
+                    queryClient.invalidateQueries({ queryKey: ['questionnaire-questions', id] })
+                  }
+                />
+              )}
               <Button
                 onClick={() => {
-                  _setQuestionToEdit(null);
-                  _setQuestionIndexToEdit(null);
-                  _setShowQuestionEditor(true);
+                  setQuestionToEdit(null);
+                  setQuestionIndexToEdit(null);
+                  setShowQuestionEditor(true);
                 }}
+                leftIcon={<Plus className="h-4 w-4" />}
+                className="min-h-[44px]"
               >
-                <Plus className="h-4 w-4 mr-1" />
                 Add Question
               </Button>
             </div>
-
-            {questions.length === 0 ? (
-              <Card>
-                <CardContent className="py-12 text-center">
-                  <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h4 className="text-lg font-medium mb-2">No questions yet</h4>
-                  <p className="text-muted-foreground mb-4">
-                    Add your first question to start building the assessment
-                  </p>
-                  <Button
-                    onClick={() => {
-                      _setQuestionToEdit(null);
-                      _setQuestionIndexToEdit(null);
-                      _setShowQuestionEditor(true);
-                    }}
-                  >
-                    <Plus className="h-4 w-4 mr-1" />
-                    Add First Question
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : (
-              <Card>
-                <CardContent className="p-0">
-                  <table className="w-full" role="table">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="text-left p-3 font-medium text-sm">#</th>
-                        <th className="text-left p-3 font-medium text-sm">Question</th>
-                        <th className="text-left p-3 font-medium text-sm">Type</th>
-                        <th className="text-left p-3 font-medium text-sm">Marks</th>
-                        <th className="text-left p-3 font-medium text-sm">Correct</th>
-                        <th className="text-right p-3 font-medium text-sm">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {questions.map((q, idx) => (
-                        <tr
-                          key={q.id}
-                          className="border-b border-border/50 hover:bg-surface-subtle/50"
-                        >
-                          <td className="p-3 text-sm text-muted-foreground">{idx + 1}</td>
-                          <td className="p-3">
-                            <p className="font-medium truncate max-w-xs">{q.text}</p>
-                            <p className="text-xs text-muted-foreground truncate max-w-xs">
-                              {q.explanation || 'No explanation'}
-                            </p>
-                          </td>
-                          <td className="p-3 text-sm">
-                            <Badge
-                              variant={q.correctOptionIds?.length > 1 ? 'secondary' : 'outline'}
-                            >
-                              {q.correctOptionIds?.length > 1 ? 'Multiple' : 'Single'}
-                            </Badge>
-                          </td>
-                          <td className="p-3 text-sm text-muted-foreground">{q.marks || 1}</td>
-                          <td className="p-3 text-sm">
-                            <span className="font-mono text-primary">
-                              {q.correctOptionIds?.map(id => id.toUpperCase()).join(', ') || '—'}
-                            </span>
-                          </td>
-                          <td className="p-3 text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <button
-                                onClick={() => {
-                                  _setQuestionToEdit(q);
-                                  _setQuestionIndexToEdit(idx);
-                                  _setShowQuestionEditor(true);
-                                }}
-                                className="p-1 text-muted-foreground hover:text-primary transition-colors"
-                                aria-label="Edit question"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={() => _deleteQuestion(idx)}
-                                className="p-1 text-muted-foreground hover:text-danger transition-colors"
-                                aria-label="Delete question"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </CardContent>
-              </Card>
-            )}
-
-            {questions.length > 1 && (
-              <div className="flex items-center justify-between pt-4 border-t border-border">
-                <span className="text-sm text-muted-foreground">Drag to reorder (use handle)</span>
-                <Button variant="outline" onClick={() => {}}>
-                  <ChevronUp className="h-4 w-4 mr-1" />
-                  Move Up
-                </Button>
-                <Button variant="outline" onClick={() => {}}>
-                  <ChevronDown className="h-4 w-4 mr-1" />
-                  Move Down
-                </Button>
-              </div>
-            )}
           </div>
-        </TabsContent>
-      </Tabs>
+
+          {questions.length === 0 ? (
+            <EmptyState
+              icon={<FileText className="h-8 h-8" aria-hidden="true" />}
+              title="No questions yet"
+              description="Add questions manually or import them from a CSV file."
+              action={
+                <Button
+                  onClick={() => {
+                    setQuestionToEdit(null);
+                    setQuestionIndexToEdit(null);
+                    setShowQuestionEditor(true);
+                  }}
+                  leftIcon={<Plus className="h-4 w-4" />}
+                  className="min-h-[44px]"
+                >
+                  Add First Question
+                </Button>
+              }
+            />
+          ) : (
+            <Table
+              columns={questionColumns}
+              data={questions}
+              keyField="id"
+              stickyHeader
+              ariaLabel="Questionnaire questions"
+            />
+          )}
+        </div>
+      )}
+
+      {showQuestionEditor && (
+        <QuestionEditor
+          question={questionToEdit}
+          isEditing={questionIndexToEdit !== null}
+          index={questionIndexToEdit ?? questions.length}
+          onSave={saveQuestion}
+          onCancel={() => {
+            setShowQuestionEditor(false);
+            setQuestionToEdit(null);
+            setQuestionIndexToEdit(null);
+          }}
+        />
+      )}
     </div>
   );
 }

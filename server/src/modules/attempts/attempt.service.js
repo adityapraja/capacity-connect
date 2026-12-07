@@ -107,12 +107,15 @@ export const attemptService = {
     }
 
     if (new Date() > attempt.expiresAt) {
-      throw ApiError.badRequest('Attempt time has expired', null, 'TIME_LIMIT_EXCEEDED');
+      throw ApiError.badRequestWithCode('TIME_LIMIT_EXCEEDED', 'Attempt time has expired');
     }
 
     // Validate all referenced questions belong to this questionnaire
     const questionIds = answers.map(a => a.question);
-    const questions = await Question.find({ _id: { $in: questionIds } })
+    const questions = await Question.find({
+      _id: { $in: questionIds },
+      questionnaire: attempt.questionnaire,
+    })
       .select('+correctOptionIds')
       .lean();
     const questionMap = new Map(questions.map(q => [q._id.toString(), q]));
@@ -138,8 +141,14 @@ export const attemptService = {
       };
     });
 
-    attempt.answers = processedAnswers;
-    await attempt.save();
+    const updated = await Attempt.findOneAndUpdate(
+      { _id: attemptId, trainee: traineeId, status: 'in_progress' },
+      { $set: { answers: processedAnswers } },
+      { new: true }
+    );
+    if (!updated) {
+      throw ApiError.badRequest('Cannot autosave: attempt is not in progress');
+    }
 
     return { answers: processedAnswers };
   },
@@ -189,8 +198,17 @@ export const attemptService = {
         };
       });
 
+      let passMarks = attempt.passMarks;
+      if (passMarks === undefined || passMarks === null) {
+        const qnr = await Questionnaire.findById(attempt.questionnaire)
+          .select('passMarks')
+          .session(session)
+          .lean();
+        passMarks = qnr?.passMarks ?? 0;
+      }
+
       const percentage = totalMarks > 0 ? (totalScore / totalMarks) * 100 : 0;
-      const passed = totalScore >= attempt.passMarks;
+      const passed = totalScore >= passMarks;
 
       const updatedAttempt = await Attempt.findOneAndUpdate(
         { _id: attemptId, trainee: traineeId, status: 'in_progress' },
@@ -338,10 +356,16 @@ export const attemptService = {
         return { ...ans, isCorrect, marksAwarded: marks };
       });
 
+      let passMarks = attempt.passMarks;
+      if (passMarks === undefined || passMarks === null) {
+        const qnr = await Questionnaire.findById(attempt.questionnaire).select('passMarks').lean();
+        passMarks = qnr?.passMarks ?? 0;
+      }
+
       attempt.score = totalScore;
       attempt.totalMarks = totalMarks;
       attempt.percentage = attempt.totalMarks > 0 ? (totalScore / attempt.totalMarks) * 100 : 0;
-      attempt.passed = totalScore >= attempt.passMarks;
+      attempt.passed = totalScore >= passMarks;
 
       await attempt.save();
       processed++;

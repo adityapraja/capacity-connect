@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { createBrowserRouter, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
@@ -32,7 +32,9 @@ import {
   CourseCatalogPage,
   CourseDetailPage,
   CoursesManagerPage,
+  MyLearning,
 } from '../features/courses/index.js';
+import { QuestionnaireList, QuestionnaireBuilder } from '../features/questionnaires/index.js';
 import { FeedbackPage, ModerationPage, TrainerFeedbackPage } from '../features/feedback/index.js';
 import { HomePage } from '../features/home/index.js';
 import { LibraryPage } from '../features/library/index.js';
@@ -46,6 +48,7 @@ import {
   MyResultsPage,
 } from '../features/trainer-monitoring/index.js';
 import { MyCertificatesPage, CertificateVerificationPage } from '../features/certificates/index.js';
+import { NotFoundPage, ServerErrorPage } from '../features/errors/index.js';
 
 const publicRoutes = [
   { path: '/', element: <HomePage /> },
@@ -89,7 +92,8 @@ const trainerRoutes = [
   { path: '/trainer/competency', element: <TrainerCompetencyPage /> },
   { path: '/trainer/questionnaires', element: <QuestionnaireList /> },
   { path: '/trainer/questionnaires/create', element: <QuestionnaireBuilder /> },
-  { path: '/trainer/questionnaires/:id', element: <QuestionnaireDetail /> },
+  { path: '/trainer/questionnaires/:id/edit', element: <QuestionnaireBuilder /> },
+  { path: '/trainer/questionnaires/:id', element: <QuestionnaireBuilder /> },
   { path: '/trainer/questionnaires/:id/participation', element: <ParticipationPage /> },
   { path: '/trainer/questionnaires/:id/performance', element: <PerformancePage /> },
   { path: '/trainer/library', element: <LibraryPage /> },
@@ -120,13 +124,15 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <RootLayout />,
+    errorElement: <ServerErrorPage />,
     children: [
       ...publicRoutes,
       ...roleRoutes(authProtectedRoutes, ['trainee', 'trainer', 'admin']),
       ...roleRoutes(traineeRoutes, ['trainee']),
       ...roleRoutes(trainerRoutes, ['trainer']),
       ...roleRoutes(adminRoutes, ['admin']),
-      { path: '*', element: <Navigate to="/" replace /> },
+      { path: '/500', element: <ServerErrorPage /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]);
@@ -210,17 +216,15 @@ function RootLayout() {
   return <ToastProvider>{layout}</ToastProvider>;
 }
 function TraineeDashboard() {
-  return <div>TraineeDashboard</div>;
-}
-function MyLearning() {
-  return <div>MyLearning</div>;
-}
-function QuestionnaireList() {
-  return <div>QuestionnaireList</div>;
-}
-function QuestionnaireBuilder() {
-  return <div>QuestionnaireBuilder</div>;
-}
-function QuestionnaireDetail() {
-  return <div>QuestionnaireDetail</div>;
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-ink">My Learning Dashboard</h1>
+        <p className="text-sm text-ink-muted">
+          Track your active courses, upcoming assessments, and earned certificates
+        </p>
+      </div>
+      <MyLearning />
+    </div>
+  );
 }

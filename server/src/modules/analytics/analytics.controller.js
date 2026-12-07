@@ -33,6 +33,11 @@ export const analyticsController = {
     return ApiResponse.ok(res, data);
   },
 
+  reconcileCounters: async (_req, res) => {
+    const data = await analyticsService.reconcileCounters();
+    return ApiResponse.ok(res, data, 'Counters reconciled');
+  },
+
   exportReport: async (req, res) => {
     const { type } = req.validated?.params ?? req.params;
     const query = req.validated?.query ?? req.query;

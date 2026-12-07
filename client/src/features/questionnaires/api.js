@@ -13,8 +13,8 @@ export const questionnairesApi = {
 
 export const questionsApi = {
   create: (questionnaireId, data) => api.post(`/questionnaires/${questionnaireId}/questions`, data),
-  update: (questionId, data) =>
-    api.patch(`/questionnaires/${questionId}/questions/${questionId}`, data),
+  update: (questionnaireId, questionId, data) =>
+    api.patch(`/questionnaires/${questionnaireId}/questions/${questionId}`, data),
   delete: (questionnaireId, questionId) =>
     api.delete(`/questionnaires/${questionnaireId}/questions/${questionId}`),
   reorder: (questionnaireId, order) =>

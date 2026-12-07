@@ -14,6 +14,8 @@ export function Table({
   emptyDescription = 'Try adjusting your filters or creating a new record.',
   emptyAction = null,
   onRowClick = null,
+  stickyHeader = false,
+  ariaLabel = 'Data table',
   className = '',
 }) {
   if (loading) {
@@ -37,10 +39,15 @@ export function Table({
 
   return (
     <div
-      className={`overflow-x-auto rounded-card border border-surface-border bg-surface shadow-card ${className}`}
+      className={`overflow-x-auto rounded-card border border-surface-border bg-surface shadow-card ${stickyHeader ? 'max-h-[70vh] overflow-y-auto' : ''} ${className}`}
     >
-      <table className="min-w-full divide-y divide-surface-border text-left text-sm">
-        <thead className="bg-surface-subtle">
+      <table
+        aria-label={ariaLabel}
+        className="min-w-full divide-y divide-surface-border text-left text-sm"
+      >
+        <thead
+          className={stickyHeader ? 'sticky top-0 z-10 bg-surface-subtle' : 'bg-surface-subtle'}
+        >
           <tr>
             {columns.map(col => {
               const isSorted = sortBy === col.key;

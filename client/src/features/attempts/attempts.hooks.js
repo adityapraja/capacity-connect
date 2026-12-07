@@ -40,8 +40,13 @@ const useSubmitAttempt = attemptId => {
   return useMutation({
     mutationFn: () => attemptsApi.submit(attemptId),
     onSuccess: response => {
-      const { passed, percentage } = response.data;
-      toast.success(passed ? 'Passed!' : 'Submitted', `Score: ${percentage.toFixed(1)}%`);
+      const payload = response?.data?.data ?? response?.data ?? {};
+      const attempt = payload.attempt ?? payload;
+      const passed = attempt?.passed;
+      const percentage = attempt?.percentage;
+      const scoreText =
+        typeof percentage === 'number' ? `Score: ${percentage.toFixed(1)}%` : 'Attempt recorded.';
+      toast.success(passed ? 'Passed!' : 'Submitted', scoreText);
     },
     onError: err => {
       toast.error('Failed', err.response?.data?.error?.message || 'Could not submit attempt');

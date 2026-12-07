@@ -8,13 +8,14 @@ import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import logger, { morganFormat } from './utils/logger.js';
 import { errorHandler } from './middlewares/errorHandler.js';
-import { authenticate } from './middlewares/auth.js';
+import { authenticate, authorize } from './middlewares/auth.js';
+import { asyncHandler } from './utils/asyncHandler.js';
 import {
   setTokenBlacklistChecker,
   setUserRevocationChecker,
 } from './middlewares/auth.middleware.js';
 import { announcementRoutes, homeRoutes } from './modules/announcements/index.js';
-import { analyticsRoutes, reportsRoutes } from './modules/analytics/index.js';
+import { analyticsRoutes, analyticsController, reportsRoutes } from './modules/analytics/index.js';
 import { auditRoutes } from './modules/audit/index.js';
 import { authRoutes, isAccessTokenBlacklisted, isUserTokenRevoked } from './modules/auth/index.js';
 import { competencyRoutes } from './modules/competency/index.js';
@@ -32,7 +33,12 @@ import { ApiError } from './utils/ApiError.js';
 import { attemptRoutes } from './modules/attempts/index.js';
 import { trainerMonitoringRoutes } from './modules/trainer-monitoring/index.js';
 import { certificateRoutes } from './modules/certificates/index.js';
-import { initSentry, SentryRequestHandler, SentryErrorHandler } from './config/sentry.js';
+import {
+  initSentry,
+  performanceMonitoringMiddleware,
+  SentryRequestHandler,
+  SentryErrorHandler,
+} from './config/sentry.js';
 
 setTokenBlacklistChecker(isAccessTokenBlacklisted);
 setUserRevocationChecker(isUserTokenRevoked);
@@ -43,6 +49,7 @@ const app = express();
 app.set('trust proxy', 1);
 
 app.use(SentryRequestHandler);
+app.use(performanceMonitoringMiddleware);
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -94,6 +101,12 @@ app.use('/api/v1/admin/users', adminUsersRoutes);
 app.use('/api/v1/profiles', profileRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/admin/analytics', analyticsRoutes);
+app.post(
+  '/api/v1/admin/counters/reconcile',
+  authenticate,
+  authorize('admin'),
+  asyncHandler(analyticsController.reconcileCounters)
+);
 app.use('/api/v1/admin/reports', reportsRoutes);
 app.use('/api/v1/admin/audit-logs', auditRoutes);
 app.use('/api/v1/subjects', subjectRoutes);

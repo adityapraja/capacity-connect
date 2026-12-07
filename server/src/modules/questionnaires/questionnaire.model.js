@@ -7,7 +7,7 @@ const questionnaireSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
-    subject: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true, index: true },
+    subject: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     instructions: { type: String },
     durationMinutes: { type: Number, required: true, min: 1 },

@@ -108,10 +108,12 @@ export const trainerMonitoringService = {
     const attempts = await Attempt.find({ questionnaire: questionnaireId }).lean();
     const attemptMap = new Map(attempts.map(a => [a.trainee.toString(), a]));
 
+    const validEnrollments = enrollments.filter(e => e.trainee);
+
     // Filter by status if provided
-    let filteredEnrollments = enrollments;
+    let filteredEnrollments = validEnrollments;
     if (status) {
-      filteredEnrollments = enrollments.filter(e => {
+      filteredEnrollments = validEnrollments.filter(e => {
         const attempt = attemptMap.get(e.trainee._id.toString());
         if (!attempt) return status === 'not_started';
         return attempt.status === status;

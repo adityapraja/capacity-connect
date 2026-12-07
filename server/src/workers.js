@@ -6,6 +6,7 @@ import { analyticsJobs } from './jobs/analytics.jobs.js';
 import { notificationJobs } from './jobs/notification.jobs.js';
 import { certificateJobs } from './jobs/certificate.jobs.js';
 import logger from './utils/logger.js';
+import { trackJobExecution } from './config/sentry.js';
 
 const JOB_SCHEDULES = {
   // Run every 5 minutes to check for expired questionnaires
@@ -32,6 +33,12 @@ const JOB_SCHEDULES = {
     name: 'nightlySnapshot',
     queue: 'analytics',
     repeat: { pattern: '0 2 * * *' }, // Daily at 2 AM
+  },
+  // Run daily at 2:30 AM to reconcile denormalized course/questionnaire counters
+  reconcileCounters: {
+    name: 'reconcileCounters',
+    queue: 'analytics',
+    repeat: { pattern: '30 2 * * *' }, // Daily at 2:30 AM
   },
 };
 
@@ -80,11 +87,11 @@ async function startWorkers() {
       const { autoCloseQuestionnaires, autoSubmitAttempts, deadlineReminder } = assessmentJobs;
       switch (job.name) {
         case 'autoCloseQuestionnaires':
-          return autoCloseQuestionnaires(job);
+          return trackJobExecution('autoCloseQuestionnaires', () => autoCloseQuestionnaires(job));
         case 'autoSubmitAttempts':
-          return autoSubmitAttempts(job);
+          return trackJobExecution('autoSubmitAttempts', () => autoSubmitAttempts(job));
         case 'deadlineReminder':
-          return deadlineReminder(job);
+          return trackJobExecution('deadlineReminder', () => deadlineReminder(job));
         default:
           throw new Error(`Unknown assessment job: ${job.name}`);
       }
@@ -97,9 +104,9 @@ async function startWorkers() {
       const { autoSubmitExpired, deadlineReminder } = attemptJobs;
       switch (job.name) {
         case 'autoSubmitExpired':
-          return autoSubmitExpired(job);
+          return trackJobExecution('autoSubmitExpired', () => autoSubmitExpired(job));
         case 'deadlineReminder':
-          return deadlineReminder(job);
+          return trackJobExecution('deadlineReminder', () => deadlineReminder(job));
         default:
           throw new Error(`Unknown attempt job: ${job.name}`);
       }
@@ -112,9 +119,9 @@ async function startWorkers() {
       const { nightlySnapshot, reconcileCounters } = analyticsJobs;
       switch (job.name) {
         case 'nightlySnapshot':
-          return nightlySnapshot(job);
+          return trackJobExecution('nightlySnapshot', () => nightlySnapshot(job));
         case 'reconcileCounters':
-          return reconcileCounters(job);
+          return trackJobExecution('reconcileCounters', () => reconcileCounters(job));
         default:
           throw new Error(`Unknown analytics job: ${job.name}`);
       }
@@ -127,9 +134,9 @@ async function startWorkers() {
       const { sendNotification, sendBulkNotifications } = notificationJobs;
       switch (job.name) {
         case 'sendNotification':
-          return sendNotification(job);
+          return trackJobExecution('sendNotification', () => sendNotification(job));
         case 'sendBulkNotifications':
-          return sendBulkNotifications(job);
+          return trackJobExecution('sendBulkNotifications', () => sendBulkNotifications(job));
         default:
           throw new Error(`Unknown notification job: ${job.name}`);
       }
@@ -139,12 +146,14 @@ async function startWorkers() {
   // Certificates worker
   workers.push(
     createWorker('certificates', async job => {
-      const { generatePdf, sendCertificate } = certificateJobs;
+      const { generatePdf, generateCertificate, sendCertificate } = certificateJobs;
       switch (job.name) {
         case 'generatePdf':
-          return generatePdf(job);
+          return trackJobExecution('generatePdf', () => generatePdf(job));
+        case 'generateCertificate':
+          return trackJobExecution('generateCertificate', () => generateCertificate(job));
         case 'sendCertificate':
-          return sendCertificate(job);
+          return trackJobExecution('sendCertificate', () => sendCertificate(job));
         default:
           throw new Error(`Unknown certificate job: ${job.name}`);
       }

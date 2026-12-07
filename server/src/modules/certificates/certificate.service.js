@@ -70,14 +70,25 @@ export const certificateService = {
       };
     }
 
-    // Check if all attempts passed the course pass percentage
-    const passedAttempts = attempts.filter(a => a.passed === true);
-    if (passedAttempts.length !== questionnaires.length) {
+    // Best passed attempt per questionnaire (supports maxAttempts > 1)
+    const bestScoreByQnr = new Map();
+    for (const attempt of attempts) {
+      if (attempt.passed !== true) continue;
+      const qId = attempt.questionnaire.toString();
+      const prev = bestScoreByQnr.get(qId);
+      const pct = attempt.percentage || 0;
+      if (prev === undefined || pct > prev) {
+        bestScoreByQnr.set(qId, pct);
+      }
+    }
+
+    if (bestScoreByQnr.size !== questionnaires.length) {
       return { eligible: false, reason: 'Not all assessments passed' };
     }
 
     // Check if average score meets course pass percentage
-    const avgScore = attempts.reduce((sum, a) => sum + (a.percentage || 0), 0) / attempts.length;
+    const scores = [...bestScoreByQnr.values()];
+    const avgScore = scores.reduce((sum, s) => sum + s, 0) / scores.length;
     if (avgScore < course.passPercentage) {
       return {
         eligible: false,
@@ -250,29 +261,29 @@ export const certificateService = {
    * Upload PDF to S3 and return signed URL
    */
   async uploadPDF(pdfBuffer, certificateNo) {
-    const key = `certificates/${certificateNo}.pdf`;
     const presigned = await uploadService.presign({
+      fileName: `${certificateNo}.pdf`,
       mimeType: 'application/pdf',
-      extension: 'pdf',
+      sizeBytes: pdfBuffer.length,
       purpose: 'certificate',
-      key,
     });
+    const key = presigned.fileKey;
 
-    // Upload to S3 using the presigned URL
-    const fetch = (await import('node-fetch')).default;
-    const response = await fetch(presigned.uploadUrl, {
-      method: 'PUT',
-      body: pdfBuffer,
-      headers: { 'Content-Type': 'application/pdf' },
-    });
+    if (!presigned.stub) {
+      const response = await fetch(presigned.uploadUrl, {
+        method: 'PUT',
+        body: pdfBuffer,
+        headers: { 'Content-Type': 'application/pdf' },
+      });
 
-    if (!response.ok) {
-      throw new Error(`Failed to upload PDF to S3: ${response.statusText}`);
+      if (!response.ok) {
+        throw new Error(`Failed to upload PDF to S3: ${response.statusText}`);
+      }
     }
 
     // Return the signed download URL
-    const downloadUrl = await uploadService.getSignedDownloadUrl(key, 3600 * 24 * 365); // 1 year
-    return { key, downloadUrl };
+    const download = await uploadService.getSignedDownloadUrl(key, 3600 * 24 * 365); // 1 year
+    return { key, downloadUrl: download.url };
   },
 
   /**
@@ -359,7 +370,7 @@ export const certificateService = {
     }
 
     // Authorization: trainee can only view their own, trainers/admins can view all
-    if (userRole === 'trainee' && certificate.trainee._id.toString() !== userId) {
+    if (userRole === 'trainee' && certificate.trainee._id.toString() !== String(userId)) {
       throw ApiError.forbidden('Not your certificate');
     }
 
@@ -375,6 +386,33 @@ export const certificateService = {
     const [items, total] = await Promise.all([
       Certificate.find(filter)
         .populate('course', 'title thumbnailUrl')
+        .sort({ issuedAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Certificate.countDocuments(filter),
+    ]);
+
+    return {
+      items,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  },
+
+  /**
+   * List all issued certificates (admin)
+   */
+  async listAllCertificates({ page = 1, limit = 20, course, trainee, revoked } = {}) {
+    const filter = {};
+    if (course) filter.course = course;
+    if (trainee) filter.trainee = trainee;
+    if (revoked === 'true') filter.revokedAt = { $ne: null };
+    if (revoked === 'false') filter.revokedAt = null;
+
+    const [items, total] = await Promise.all([
+      Certificate.find(filter)
+        .populate('trainee', 'name email')
+        .populate('course', 'title slug')
         .sort({ issuedAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
@@ -427,12 +465,12 @@ export const certificateService = {
       throw ApiError.notFound('Certificate PDF not available');
     }
 
-    const downloadUrl = await uploadService.getSignedDownloadUrl(
+    const download = await uploadService.getSignedDownloadUrl(
       certificate.pdf.key,
       3600 // 1 hour
     );
 
-    return { downloadUrl };
+    return { downloadUrl: download.url };
   },
 
   /**

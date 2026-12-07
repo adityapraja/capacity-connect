@@ -18,7 +18,7 @@ const certificateSchema = new mongoose.Schema(
       unique: true,
     },
     trainee: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
+    course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true },
     certificateNo: { type: String, required: true, unique: true },
     verificationCode: { type: String, required: true, unique: true },
     issuedAt: { type: Date, required: true, default: Date.now },

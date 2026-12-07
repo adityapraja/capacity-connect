@@ -8,6 +8,8 @@ import { Course } from '../src/modules/courses/index.js';
 import { Questionnaire } from '../src/modules/questionnaires/index.js';
 import { Question } from '../src/modules/questions/index.js';
 import { Attempt } from '../src/modules/attempts/index.js';
+import { Enrollment } from '../src/modules/enrollments/index.js';
+import { Certificate } from '../src/modules/certificates/index.js';
 import { AnalyticsSnapshot, invalidateAnalyticsCache } from '../src/modules/analytics/index.js';
 import { emailService } from '../src/modules/notifications/index.js';
 
@@ -21,6 +23,9 @@ describe('Cross-Domain End-to-End Platform Journey (M1 + M2 + M3)', () => {
     jest.restoreAllMocks();
     await invalidateAnalyticsCache();
     await AnalyticsSnapshot.deleteMany({});
+    await Certificate.deleteMany({});
+    await Attempt.deleteMany({});
+    await Enrollment.deleteMany({});
     await Question.deleteMany({});
     await Questionnaire.deleteMany({});
     await Course.deleteMany({});
@@ -245,6 +250,39 @@ describe('Cross-Domain End-to-End Platform Journey (M1 + M2 + M3)', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(reportRes.status).toBe(200);
     expect(reportRes.text).toContain('Digital Governance Fundamentals');
+
+    // 9b. Course completion -> Certificate issuance -> Public verification -> Admin revocation
+    const enrollmentId = enrollRes.body.data.id || enrollRes.body.data._id;
+    const completeEnrollment = await request(app)
+      .patch(`/api/v1/enrollments/${enrollmentId}/progress`)
+      .set('Authorization', `Bearer ${traineeToken}`)
+      .send({ progressPercent: 100 });
+    expect(completeEnrollment.status).toBe(200);
+    expect(completeEnrollment.body.data.status).toBe('completed');
+
+    const issueCertRes = await request(app)
+      .post('/api/v1/certificates/issue')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ enrollmentId: String(enrollmentId) });
+    expect(issueCertRes.status).toBe(201);
+    const certId = issueCertRes.body.data.id || issueCertRes.body.data._id;
+    const verificationCode = issueCertRes.body.data.verificationCode;
+
+    const verifyCertRes = await request(app).get(`/api/v1/certificates/verify/${verificationCode}`);
+    expect(verifyCertRes.status).toBe(200);
+    expect(verifyCertRes.body.data.valid).toBe(true);
+
+    const revokeCertRes = await request(app)
+      .post(`/api/v1/certificates/${certId}/revoke`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reason: 'E2E verification check' });
+    expect(revokeCertRes.status).toBe(200);
+
+    const verifyAfterRevoke = await request(app).get(
+      `/api/v1/certificates/verify/${verificationCode}`
+    );
+    expect(verifyAfterRevoke.status).toBe(200);
+    expect(verifyAfterRevoke.body.data.valid).toBe(false);
 
     // 10. Trainee logs out and token is immediately blacklisted
     const logoutRes = await request(app)
