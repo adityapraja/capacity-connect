@@ -117,6 +117,7 @@ libraryItemSchema.index({ subject: 1, type: 1 });
 libraryItemSchema.index({ course: 1 });
 libraryItemSchema.index({ uploadedBy: 1, createdAt: -1 });
 libraryItemSchema.index({ visibility: 1, createdAt: -1 });
+libraryItemSchema.index({ isDeleted: 1, isHidden: 1, isFeatured: -1, createdAt: -1 });
 libraryItemSchema.index({ title: 'text', description: 'text', tags: 'text' });
 
 libraryItemSchema.plugin(softDeletePlugin);

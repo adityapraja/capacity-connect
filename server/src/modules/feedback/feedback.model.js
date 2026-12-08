@@ -59,6 +59,7 @@ const feedbackSchema = new Schema(
 feedbackSchema.index({ trainee: 1, targetType: 1, targetId: 1 }, { unique: true });
 feedbackSchema.index({ course: 1, targetType: 1 });
 feedbackSchema.index({ targetType: 1, targetId: 1, rating: 1 });
+feedbackSchema.index({ targetType: 1, targetId: 1, isHidden: 1, createdAt: -1 });
 
 feedbackSchema.plugin(toJSONPlugin);
 

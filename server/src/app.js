@@ -35,6 +35,7 @@ import { ApiError } from './utils/ApiError.js';
 import { attemptRoutes } from './modules/attempts/index.js';
 import { trainerMonitoringRoutes } from './modules/trainer-monitoring/index.js';
 import { certificateRoutes } from './modules/certificates/index.js';
+import { createDocsRouter } from './docs/openapi.js';
 import {
   evaluateAlertThresholds,
   getLatencyMetrics,
@@ -143,6 +144,10 @@ app.get('/ready', async (req, res) => {
   return res.json({ success: true, data: payload });
 });
 
+app.use(
+  '/api/v1/docs',
+  createDocsRouter(() => app)
+);
 app.use('/api/v1/home', homeRoutes);
 app.use('/api/v1/announcements', announcementRoutes);
 app.use('/api/v1/auth', authRoutes);

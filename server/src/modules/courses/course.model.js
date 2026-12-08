@@ -126,6 +126,7 @@ const courseSchema = new Schema(
 courseSchema.index({ subject: 1, status: 1 });
 courseSchema.index({ trainers: 1, status: 1 });
 courseSchema.index({ status: 1, startDate: 1 });
+courseSchema.index({ isDeleted: 1, status: 1, isFeatured: -1, enrolledCount: -1, createdAt: -1 });
 courseSchema.index({ title: 'text', description: 'text', tags: 'text' });
 
 courseSchema.plugin(softDeletePlugin);

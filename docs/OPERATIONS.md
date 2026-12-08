@@ -146,3 +146,41 @@ npx lighthouse http://127.0.0.1:4173/ \
   --output=json --output-path=./lighthouse-report.json
 kill $PREVIEW_PID
 ```
+
+---
+
+## 7. Production Deployment, TLS, Load Testing & Rollback Plan
+
+### Environment & TLS Certificates
+
+1. Copy [`.env.production.example`](../.env.production.example) to `.env.production` on the production host and fill strong secrets (32+ char JWT keys, database URIs, Redis password, S3/SMTP credentials).
+2. Provision TLS certificates (e.g., Let's Encrypt `fullchain.pem` and `privkey.pem`) under `${TLS_CERT_DIR:-./certs}`. [`nginx.prod.conf`](../client/nginx.prod.conf) enforces HTTP → HTTPS redirection, TLSv1.2/TLSv1.3, HSTS (`max-age=31536000; includeSubDomains`), strict CSP, and reverse-proxies `/api/`, `/health`, and `/ready` to the API container.
+
+### Deploying & Rolling Back Production
+
+```bash
+# Validate production compose stack and dry-run deploy/rollback paths
+./scripts/deploy-prod.sh --dry-run
+./scripts/deploy-prod.sh --rollback --dry-run
+
+# Deploy: backs up MongoDB -> snapshots :rollback tags -> builds & starts stack -> runs migrate:up & seed -> probes /ready & verify:observability
+./scripts/deploy-prod.sh
+
+# Roll back application containers on failure or operator command
+./scripts/deploy-prod.sh --rollback
+```
+
+- **CI/CD Automation ([deploy-production.yml](../.github/workflows/deploy-production.yml)):** Triggered on `v*` release tags or manual `workflow_dispatch` (`deploy` / `rollback`). Validates `docker-compose.prod.yml`, scans both `api` and `web` production images with Trivy (`CRITICAL,HIGH`, `exit-code: 1`), and runs `./scripts/deploy-prod.sh` over SSH when `production` environment secrets are set.
+- **Database Rollback:** If an index or schema change must be reverted alongside container rollback, run `docker compose -f docker-compose.prod.yml exec api npm run migrate:down` or restore the pre-deploy encrypted snapshot via `./scripts/restore-mongo.sh`.
+
+### Load Testing (500 Concurrent Users, p95 < 500 ms) & OpenAPI Docs
+
+```bash
+# Local 500-concurrent-user benchmark against isolated Express + MongoMemoryServer
+npm run test:load
+
+# Staging / production k6 500-VU run
+k6 run -e BASE_URL=https://api.capacity-connect.example.org loadtest/k6-500vu.js
+```
+
+- **OpenAPI 3.1 Contract:** Live specification is served at `GET /api/v1/docs/openapi.json` (and interactive reference at `GET /api/v1/docs`), dynamically generated from mounted Express routes and Zod schemas and verified against [`API.md`](./API.md) in automated tests.

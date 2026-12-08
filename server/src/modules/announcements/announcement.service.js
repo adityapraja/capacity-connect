@@ -9,6 +9,18 @@ import { Subject } from '../subjects/index.js';
 import { User } from '../users/index.js';
 import Announcement from './announcement.model.js';
 
+const HOME_CACHE_TTL_MS = 5000;
+let homeCache = null;
+let homeInFlight = null;
+
+function isHomeCacheEnabled() {
+  return process.env.NODE_ENV !== 'test' || process.env.ENABLE_HOME_CACHE === '1';
+}
+
+export function invalidateHomeCache() {
+  homeCache = null;
+}
+
 function sanitizeBody(input) {
   if (input === undefined || input === null) return input;
   return String(input)
@@ -133,6 +145,8 @@ export async function createAnnouncement(dto, actor, context = {}) {
 
   await created.populate('publishedBy', 'name email role');
 
+  invalidateHomeCache();
+
   await auditService.log({
     actor: actor.id,
     action: 'announcement.create',
@@ -196,6 +210,8 @@ export async function updateAnnouncement(id, dto, actor, context = {}) {
   await doc.save();
   await doc.populate('publishedBy', 'name email role');
 
+  invalidateHomeCache();
+
   await auditService.log({
     actor: actor.id,
     action: 'announcement.update',
@@ -219,6 +235,8 @@ export async function deleteAnnouncement(id, actor, context = {}) {
 
   const before = snapshotAnnouncement(doc);
   await Announcement.deleteOne({ _id: doc._id });
+
+  invalidateHomeCache();
 
   await auditService.log({
     actor: actor.id,
@@ -261,6 +279,28 @@ export async function publishDueAnnouncements(now = new Date()) {
 }
 
 export async function getHomePayload(now = new Date()) {
+  if (isHomeCacheEnabled()) {
+    const ts = Date.now();
+    if (homeCache && ts - homeCache.cachedAt < HOME_CACHE_TTL_MS) {
+      return homeCache.data;
+    }
+    if (homeInFlight) {
+      return homeInFlight;
+    }
+    homeInFlight = computeHomePayload(now)
+      .then(data => {
+        homeCache = { data, cachedAt: Date.now() };
+        return data;
+      })
+      .finally(() => {
+        homeInFlight = null;
+      });
+    return homeInFlight;
+  }
+  return computeHomePayload(now);
+}
+
+async function computeHomePayload(now = new Date()) {
   const active = activeWindowFilter(now);
 
   const [

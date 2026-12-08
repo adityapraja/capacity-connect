@@ -342,8 +342,8 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 | GET | `/questionnaires/:id/questions` | R(own), D | Questions **with** answer keys |
 | POST | `/questionnaires/:id/questions` | R(own), D | Add question |
 | POST | `/questionnaires/:id/questions/import` | R(own), D | CSV import |
-| PATCH | `/questions/:id` | R(own), D | Update |
-| DELETE | `/questions/:id` | R(own), D | Delete |
+| PATCH | `/questionnaires/:id/questions/:questionId` | R(own), D | Update |
+| DELETE | `/questionnaires/:id/questions/:questionId` | R(own), D | Delete |
 | PATCH | `/questionnaires/:id/questions/reorder` | R(own), D | `{ "order": ["q1","q2"] }` |
 
 **POST `/questionnaires`**
@@ -400,10 +400,10 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/trainer/dashboard` | R | Summary: courses, trainees, pending questionnaires, avg scores |
+| GET | `/trainer/dashboard/summary` | R | Summary: courses, trainees, pending questionnaires, avg scores |
 | GET | `/trainer/questionnaires/:id/participation` | R(own), D | Enrolled / attempted / not attempted lists |
 | GET | `/trainer/questionnaires/:id/performance` | R(own), D | Avg, median, pass rate, score distribution, per-question % correct |
-| GET | `/trainer/courses/:id/trainees` | R(own), D | Trainee-wise progress & scores |
+| GET | `/trainer/questionnaires/:id/trainee-results` | R(own), D | Trainee-wise progress & scores |
 | GET | `/trainer/questionnaires/:id/export` | R(own), D | CSV (`?format=csv`) |
 
 ## 22. Trainer Library — `/library-items`
@@ -548,4 +548,9 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 
 - Every endpoint change updates this file in the same PR.
 - Deprecations are announced with a `Deprecation` response header and removed no sooner than one minor release later.
-- An OpenAPI 3.1 spec (`/api/v1/docs`) is generated from the Zod schemas and must match this document.
+- An OpenAPI 3.1 spec (`/api/v1/docs`) is generated from the Zod schemas and must match this document:
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/docs` | P | Interactive OpenAPI 3.1 HTML endpoint explorer |
+| GET | `/docs/openapi.json` | P | OpenAPI 3.1.0 JSON specification generated from Express routes & Zod schemas |

@@ -43,7 +43,7 @@ const subjectSchema = new Schema(
   }
 );
 
-subjectSchema.index({ isActive: 1 });
+subjectSchema.index({ isActive: 1, name: 1 });
 
 subjectSchema.plugin(toJSONPlugin);
 
