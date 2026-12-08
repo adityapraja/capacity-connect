@@ -37,6 +37,7 @@ export default [
   {
     files: [
       'server/**/*.js',
+      'scripts/**/*.{js,mjs}',
       'commitlint.config.js',
       'eslint.config.js',
       'playwright.config.js',

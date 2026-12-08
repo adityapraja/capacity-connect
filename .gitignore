@@ -124,3 +124,7 @@ dist
 .pnp.*
 
 # End of https://mrkandreev.name/snippets/gitignore-generator/#Node
+
+# TLS certificates & DB backups (production/staging host only)
+certs/
+backups/

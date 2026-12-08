@@ -28,6 +28,7 @@
     "test": "npm test --workspace=server && npm test --workspace=client",
     "test:server": "npm test --workspace=server",
     "test:client": "npm test --workspace=client",
+    "test:load": "node scripts/load-test.mjs --local",
     "test:e2e": "playwright test",
     "seed": "npm run seed --workspace=server",
     "prepare": "husky"

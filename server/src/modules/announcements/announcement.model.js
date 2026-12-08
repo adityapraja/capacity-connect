@@ -75,6 +75,7 @@ const announcementSchema = new Schema(
 );
 
 announcementSchema.index({ isPublished: 1, pinned: -1, publishAt: -1 });
+announcementSchema.index({ isPublished: 1, type: 1, publishAt: -1 });
 announcementSchema.index({ type: 1, publishAt: -1 });
 announcementSchema.index({ expiresAt: 1 });
 

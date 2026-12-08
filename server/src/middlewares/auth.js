@@ -22,6 +22,7 @@ export const authenticate = (req, res, next) => {
 
   return jwtAuthenticate(req, res, next);
 };
+authenticate.isAuthMiddleware = true;
 
 export const optionalAuthenticate = (req, res, next) => {
   const hasTestUser = process.env.NODE_ENV === 'test' && req.headers[TEST_USER_HEADER];
@@ -36,10 +37,10 @@ export const optionalAuthenticate = (req, res, next) => {
     return next();
   });
 };
+optionalAuthenticate.isOptionalAuth = true;
 
-export const authorize =
-  (...allowedRoles) =>
-  (req, res, next) => {
+export const authorize = (...allowedRoles) => {
+  const middleware = (req, res, next) => {
     if (req.user && req.user.status && req.user.status !== 'approved') {
       const code =
         req.user.status === 'pending'
@@ -51,5 +52,8 @@ export const authorize =
     }
     return jwtAuthorize(...allowedRoles)(req, res, next);
   };
+  middleware.allowedRoles = allowedRoles;
+  return middleware;
+};
 
 export default { authenticate, optionalAuthenticate, authorize };
