@@ -1215,4 +1215,53 @@ export const handlers = [
     await delay(50);
     return ok({ courses: 3, trainees: 45, pendingQuestionnaires: 2, avgScore: 72.5 });
   }),
+
+  // Certificates (§M2 Phase 4/6)
+  http.get(`${API_BASE}/certificates/me`, async ({ request }) => {
+    await delay(50);
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 10);
+    return paginated(
+      [
+        {
+          id: 'cert-1',
+          certificateNo: 'CERT-2026-000001',
+          verificationCode: 'A1B2C3D4E5F6',
+          issuedAt: '2026-12-06T10:00:00.000Z',
+          scorePercent: 92.5,
+          isRevoked: false,
+          course: { id: 'c-1', title: 'Data Analytics 101', code: 'DATA101' },
+        },
+      ],
+      page,
+      limit
+    );
+  }),
+
+  http.get(`${API_BASE}/certificates/verify/:code`, async ({ params }) => {
+    await delay(50);
+    const code = String(params.code || '').toUpperCase();
+    if (code === 'A1B2C3D4E5F6') {
+      return ok({
+        valid: true,
+        certificate: {
+          certificateNo: 'CERT-2026-000001',
+          verificationCode: 'A1B2C3D4E5F6',
+          traineeName: 'Anita Sharma',
+          courseTitle: 'Data Analytics 101',
+          issuedAt: '2026-12-06T10:00:00.000Z',
+          scorePercent: 92.5,
+        },
+      });
+    }
+    return ok({ valid: false, reason: 'Certificate not found or has been revoked' });
+  }),
+
+  http.get(`${API_BASE}/certificates/:id/download`, async ({ params }) => {
+    await delay(50);
+    return ok({
+      downloadUrl: `https://example.org/certificates/${params.id}.pdf`,
+    });
+  }),
 ];

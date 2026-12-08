@@ -9,7 +9,7 @@ import { Questionnaire } from '../src/modules/questionnaires/index.js';
 import { Question } from '../src/modules/questions/index.js';
 import { Attempt } from '../src/modules/attempts/index.js';
 import { Enrollment } from '../src/modules/enrollments/index.js';
-import { Certificate } from '../src/modules/certificates/index.js';
+import { Certificate, certificateService } from '../src/modules/certificates/index.js';
 import { AnalyticsSnapshot, invalidateAnalyticsCache } from '../src/modules/analytics/index.js';
 import { emailService } from '../src/modules/notifications/index.js';
 
@@ -34,6 +34,10 @@ describe('Cross-Domain End-to-End Platform Journey (M1 + M2 + M3)', () => {
 
   test('runs complete lifecycle: register -> approve -> login -> enroll -> library -> assessment -> feedback -> analytics -> export -> logout', async () => {
     const mailSpy = jest.spyOn(emailService, 'sendAccountApprovedEmail').mockResolvedValue({});
+    jest.spyOn(certificateService, 'uploadPDF').mockResolvedValue({
+      key: 'certificates/CERT-2026-000001.pdf',
+      downloadUrl: 'https://cdn.example.org/CERT-2026-000001.pdf',
+    });
 
     const admin = await createApprovedUser({
       name: 'Platform Admin',
@@ -189,23 +193,21 @@ describe('Cross-Domain End-to-End Platform Journey (M1 + M2 + M3)', () => {
     const questionId = startAttempt.body.data.attempt.questions[0]._id;
     expect(questionId).toBeTruthy();
 
-    // Complete attempt record directly until M2 fixes missing `.select('+correctOptionIds')` in attempt.service.js
-    await Attempt.updateOne(
-      { _id: attemptId },
-      {
-        $set: {
-          answers: [
-            { question: questionId, selectedOptionIds: ['b'], isCorrect: true, marksAwarded: 10 },
-          ],
-          score: 10,
-          totalMarks: 10,
-          percentage: 100,
-          passed: true,
-          status: 'submitted',
-          submittedAt: new Date(),
-        },
-      }
-    );
+    // Real autosave + submit flow (server grades answers & checks passMarks from Questionnaire)
+    const autosaveRes = await request(app)
+      .patch(`/api/v1/attempts/${attemptId}/answers`)
+      .set('Authorization', `Bearer ${traineeToken}`)
+      .send({ answers: [{ question: questionId, selectedOptionIds: ['b'] }] });
+    expect(autosaveRes.status).toBe(200);
+
+    const submitRes = await request(app)
+      .post(`/api/v1/attempts/${attemptId}/submit`)
+      .set('Authorization', `Bearer ${traineeToken}`)
+      .send({});
+    expect(submitRes.status).toBe(200);
+    expect(submitRes.body.data.attempt.score).toBe(10);
+    expect(submitRes.body.data.attempt.percentage).toBe(100);
+    expect(submitRes.body.data.attempt.passed).toBe(true);
 
     // 7. Trainee submits course feedback
     const fbRes = await request(app)
@@ -271,6 +273,18 @@ describe('Cross-Domain End-to-End Platform Journey (M1 + M2 + M3)', () => {
     const verifyCertRes = await request(app).get(`/api/v1/certificates/verify/${verificationCode}`);
     expect(verifyCertRes.status).toBe(200);
     expect(verifyCertRes.body.data.valid).toBe(true);
+
+    const myCertsRes = await request(app)
+      .get('/api/v1/certificates/me')
+      .set('Authorization', `Bearer ${traineeToken}`);
+    expect(myCertsRes.status).toBe(200);
+    expect(myCertsRes.body.data).toHaveLength(1);
+
+    const certNotifsRes = await request(app)
+      .get('/api/v1/notifications')
+      .set('Authorization', `Bearer ${traineeToken}`);
+    expect(certNotifsRes.status).toBe(200);
+    expect(certNotifsRes.body.data.map(n => n.type)).toContain('certificate');
 
     const revokeCertRes = await request(app)
       .post(`/api/v1/certificates/${certId}/revoke`)

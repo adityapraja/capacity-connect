@@ -17,7 +17,7 @@ test.describe('Capacity Connect Real-Browser E2E Flows', () => {
 
     await page.getByRole('link', { name: 'Courses', exact: true }).click();
     await expect(page).toHaveURL(/\/courses/);
-    await expect(page.getByText('Cyber Hygiene Essentials')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cyber Hygiene Essentials' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Sign up' }).click();
     await expect(page).toHaveURL('/signup');
@@ -37,6 +37,10 @@ test.describe('Capacity Connect Real-Browser E2E Flows', () => {
 
     await loginAs(page, 'pending@org.in');
     await expect(page.getByRole('alert')).toContainText(/awaiting approval/i);
+
+    await page.goto('/certificates/verify/A1B2C3D4E5F6');
+    await expect(page.getByRole('heading', { name: 'Certificate Valid' })).toBeVisible();
+    await expect(page.getByText('CERT-2026-000001')).toBeVisible();
   });
 
   test('Admin analytics dashboard renders KPIs, charts, filters, CSV/PDF downloads, and pending approvals', async ({
@@ -69,6 +73,10 @@ test.describe('Capacity Connect Real-Browser E2E Flows', () => {
     await page.getByRole('link', { name: 'Pending Approvals' }).click();
     await expect(page).toHaveURL('/admin/users/pending');
     await expect(page.getByText('Pending User')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Audit Logs' }).click();
+    await expect(page).toHaveURL('/admin/audit-logs');
+    await expect(page.getByRole('heading', { name: /Audit logs/i })).toBeVisible();
   });
 
   test('Trainee notifications bell, profile builder, and unified account settings flow', async ({
@@ -96,5 +104,11 @@ test.describe('Capacity Connect Real-Browser E2E Flows', () => {
     await page.getByRole('link', { name: /Edit Profile/i }).click();
     await expect(page).toHaveURL('/profile');
     await expect(page.getByRole('progressbar', { name: /Profile completeness/i })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Certificates' }).click();
+    await expect(page).toHaveURL('/trainee/certificates');
+    await expect(page.getByRole('heading', { name: 'My Certificates' })).toBeVisible();
+    await expect(page.getByText('Total earned: 1')).toBeVisible();
+    await expect(page.getByRole('table').getByText('CERT-2026-000001')).toBeVisible();
   });
 });
