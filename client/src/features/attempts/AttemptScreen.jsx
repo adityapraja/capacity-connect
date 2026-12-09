@@ -3,12 +3,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  AlertCircle,
-  CheckCircle,
+  CircleAlert,
+  CircleCheckBig,
   ChevronLeft,
   ChevronRight,
   Clock,
-  Loader2,
+  LoaderCircle,
   Save,
   Send,
 } from 'lucide-react';
@@ -31,10 +31,10 @@ import {
 import { useAutosave as useDebouncedAutosave } from './useAutosave';
 
 const STATUS_CONFIG = {
-  in_progress: { label: 'In Progress', variant: 'warning', icon: Loader2 },
-  submitted: { label: 'Submitted', variant: 'success', icon: CheckCircle },
-  completed: { label: 'Completed', variant: 'success', icon: CheckCircle },
-  auto_submitted: { label: 'Auto-submitted', variant: 'warning', icon: AlertCircle },
+  in_progress: { label: 'In Progress', variant: 'warning', icon: LoaderCircle },
+  submitted: { label: 'Submitted', variant: 'success', icon: CircleCheckBig },
+  completed: { label: 'Completed', variant: 'success', icon: CircleCheckBig },
+  auto_submitted: { label: 'Auto-submitted', variant: 'warning', icon: CircleAlert },
 };
 
 function StatusBadge({ status }) {
@@ -228,7 +228,7 @@ export function AttemptScreen() {
     return (
       <div className="flex min-h-[400px] items-center justify-center px-4 text-center">
         <div className="space-y-4">
-          <AlertCircle className="mx-auto h-12 w-12 text-ink-muted" aria-hidden="true" />
+          <CircleAlert className="mx-auto h-12 w-12 text-ink-muted" aria-hidden="true" />
           <h1 className="text-lg font-semibold text-ink">No questions available</h1>
           <p className="text-sm text-ink-muted">
             This assessment does not have any published questions yet.
@@ -446,7 +446,7 @@ export function AttemptScreen() {
                       />
                       <span className="flex-1 text-sm text-ink sm:text-base">{option.text}</span>
                       {isSelected && (
-                        <CheckCircle
+                        <CircleCheckBig
                           className="h-5 w-5 shrink-0 text-primary-700"
                           aria-hidden="true"
                         />

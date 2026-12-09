@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
 import {
-  CheckCircle2,
+  CircleCheck,
   Download,
   ExternalLink,
   Eye,
   FileText,
   Film,
   FolderOpen,
-  Link2,
+  Link,
   Pencil,
   Plus,
   Presentation,
@@ -44,7 +44,7 @@ const TYPE_META = {
   document: { label: 'Document', Icon: FileText },
   presentation: { label: 'Slides', Icon: Presentation },
   video: { label: 'Video', Icon: Film },
-  link: { label: 'Link', Icon: Link2 },
+  link: { label: 'Link', Icon: Link },
 };
 
 function formatFileSize(bytes) {
@@ -622,7 +622,7 @@ export function LibraryPage() {
                   <Button
                     size="sm"
                     variant={isViewerCompleted ? 'secondary' : 'primary'}
-                    leftIcon={<CheckCircle2 className="h-4 w-4" />}
+                    leftIcon={<CircleCheck className="h-4 w-4" />}
                     disabled={isViewerCompleted}
                     loading={completeMutation.isPending}
                     onClick={() => completeMutation.mutate(viewerItem.id)}

@@ -337,7 +337,7 @@ export async function computeAndSaveSnapshot(date = new Date()) {
   const doc = await AnalyticsSnapshot.findOneAndUpdate(
     { snapshotKey },
     { $set: { overview, generatedAt: new Date() } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
   await invalidateAnalyticsCache();
   return doc.toJSON();

@@ -10,14 +10,13 @@ export function softDeletePlugin(schema) {
     deletedAt: { type: Date, default: null },
   });
 
-  const applyNotDeletedFilter = function (next) {
+  const applyNotDeletedFilter = async function () {
     const options = typeof this.getOptions === 'function' ? this.getOptions() : {};
     const filter = typeof this.getFilter === 'function' ? this.getFilter() : {};
 
     if (!options.includeDeleted && filter.isDeleted === undefined) {
       this.where({ isDeleted: { $ne: true } });
     }
-    next();
   };
 
   schema.pre('find', applyNotDeletedFilter);
@@ -25,9 +24,9 @@ export function softDeletePlugin(schema) {
   schema.pre('findOneAndUpdate', applyNotDeletedFilter);
   schema.pre('countDocuments', applyNotDeletedFilter);
 
-  schema.pre('aggregate', function (next) {
+  schema.pre('aggregate', async function () {
     if (this.options?.includeDeleted) {
-      return next();
+      return;
     }
     const pipeline = this.pipeline();
     const firstStage = pipeline[0];
@@ -37,7 +36,6 @@ export function softDeletePlugin(schema) {
     if (!hasExplicitIsDeleted) {
       pipeline.unshift({ $match: { isDeleted: { $ne: true } } });
     }
-    return next();
   });
 
   schema.methods.softDelete = function (session = null) {
@@ -56,7 +54,7 @@ export function softDeletePlugin(schema) {
     return this.findByIdAndUpdate(
       id,
       { $set: { isDeleted: true, deletedAt: new Date() } },
-      { new: true, session }
+      { returnDocument: 'after', session }
     );
   };
 
@@ -64,7 +62,7 @@ export function softDeletePlugin(schema) {
     return this.findOneAndUpdate(
       { _id: id, isDeleted: true },
       { $set: { isDeleted: false, deletedAt: null } },
-      { new: true, includeDeleted: true, session }
+      { returnDocument: 'after', includeDeleted: true, session }
     );
   };
 }

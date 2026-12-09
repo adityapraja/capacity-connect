@@ -48,7 +48,7 @@ capacity-connect/
 │   │   ├── features/<module>/ # components, hooks, api helpers, client screens, tests
 │   │   ├── layouts/           # AppShell, RoleGuard, ErrorBoundary
 │   │   ├── lib/ · store/ · mocks/ · providers/
-│   │   └── middleware.js      # Edge RBAC hint-cookie redirects
+│   │   └── proxy.js           # Edge RBAC hint-cookie redirects
 │   ├── next.config.mjs
 │   └── Dockerfile
 ├── server/src/
@@ -176,7 +176,7 @@ Jobs live in `server/src/jobs/`, are idempotent, log start/finish with counts, a
 
 - **Structure:** App Router segments in `client/src/app/`; domain modules in `client/src/features/<module>/{components,hooks,api.js}`; shared UI in `client/src/components/`.
 - **Server vs Client Components:** Default to Server Components; add `'use client'` only where hooks, event handlers, browser APIs, Redux, or TanStack Query are used. Never import server-only fetchers (`lib/serverApi.js`) into client components.
-- **Navigation & Routing:** Use `next/link`, `next/navigation` (`useRouter`, `usePathname`, `useSearchParams`), and `middleware.js` + `<RoleGuard roles={[...]}>`. Validate `next` redirect targets (same-origin `/path` only, never `//`). UI hiding is a convenience only; the server is the authority.
+- **Navigation & Routing:** Use `next/link`, `next/navigation` (`useRouter`, `usePathname`, `useSearchParams`), and `proxy.js` + `<RoleGuard roles={[...]}>`. Validate `next` redirect targets (same-origin `/path` only, never `//`). UI hiding is a convenience only; the server is the authority.
 - **Data fetching:** Public SSR/ISR pages read public API endpoints via `serverGet`; authenticated pages use TanStack Query (`staleTime: 0` for timed attempts) via the shared same-origin `/api/v1` Axios instance. Redux only for auth session and global UI state.
 - **API client:** single Axios instance; attaches access token from Redux memory; on `401 TOKEN_EXPIRED` calls `/auth/refresh` once (single-flight mutex), retries, otherwise logs out. Never store tokens in `localStorage`.
 - **Forms:** React Hook Form + Zod, mirroring server schemas; show server `error.details` per field.

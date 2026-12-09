@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
@@ -58,7 +59,13 @@ function getSafeImageUrl(url) {
 
 export function HomeView({ initialData = null }) {
   const { isAuthenticated, user } = useSelector(selectAuth);
-  const showUserDashboard = Boolean(isAuthenticated && user);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const showUserDashboard = Boolean(mounted && isAuthenticated && user);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['home'],
@@ -106,12 +113,12 @@ export function HomeView({ initialData = null }) {
               </span>
               <h1 className="overflow-hidden text-2xl font-semibold leading-[1.08] tracking-tight text-ink sm:text-4xl">
                 {heroHeadlineWords.map((word, idx) => (
-                  <span key={`${word}-${idx}`}>
+                  <Fragment key={`${word}-${idx}`}>
                     <span className="cc-word-reveal" style={{ animationDelay: `${idx * 0.045}s` }}>
                       {word}
                     </span>
                     {idx < heroHeadlineWords.length - 1 ? ' ' : ''}
-                  </span>
+                  </Fragment>
                 ))}
               </h1>
               <p className="max-w-xl text-sm leading-7 text-ink-muted sm:text-base">
@@ -156,17 +163,17 @@ export function HomeView({ initialData = null }) {
         </Card>
 
         <Card className="rounded-[2rem] lg:col-span-5">
-          <CardContent className="grid h-full grid-cols-2 gap-4 p-6">
+          <CardContent className="grid h-full grid-cols-2 gap-3 p-4 sm:gap-4 sm:p-6">
             {statTiles.map(({ label, value, Icon }) => (
               <div
                 key={label}
-                className="flex items-start gap-3 rounded-2xl border border-surface-border bg-white/45 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]"
+                className="flex min-w-0 flex-col items-start gap-2.5 rounded-2xl border border-surface-border bg-white/45 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] sm:flex-row sm:gap-3 sm:p-4"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-surface-border bg-primary-100/70 text-primary-700">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium uppercase tracking-[0.14em] text-ink-muted">
+                <div className="w-full min-w-0">
+                  <p className="truncate text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted sm:text-xs sm:tracking-[0.14em]">
                     {label}
                   </p>
                   <p className="mt-0.5 text-2xl font-bold text-ink">{value}</p>

@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Award,
   BookOpen,
-  CheckCircle2,
+  CircleCheck,
   Download,
   GraduationCap,
   TrendingUp,
@@ -144,7 +144,7 @@ export function AdminDashboardPage() {
       label: 'Assessments Conducted',
       value: assessments.conducted || 0,
       sub: `Avg ${assessments.avgScore || 0}% · Pass ${Math.round((assessments.passRate || 0) * 100)}%`,
-      icon: CheckCircle2,
+      icon: CircleCheck,
     },
     {
       label: 'Certificates Issued',

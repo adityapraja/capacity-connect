@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react';
+import { CircleCheck, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { Badge, Button, Input, Modal, Pagination, Select, Table, useToast } from '@/components';
 import { applyServerValidationErrors, useZodForm } from '@/lib/form';
 import { announcementsApi } from './api';
@@ -268,7 +268,7 @@ export function AnnouncementsManagerPage() {
             <Button
               size="sm"
               variant="outline"
-              leftIcon={<CheckCircle2 className="h-3.5 w-3.5 text-success-600" />}
+              leftIcon={<CircleCheck className="h-3.5 w-3.5 text-success-600" />}
               onClick={() => publishMutation.mutate(row.id)}
             >
               Approve

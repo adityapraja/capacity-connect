@@ -24,9 +24,9 @@ import {
   Plus,
   Save,
   X,
-  CheckCircle,
-  XCircle,
-  Edit,
+  CircleCheckBig,
+  CircleX,
+  SquarePen,
   Trash2,
   Send,
   FileText,
@@ -60,8 +60,8 @@ const questionnaireSchema = z
 
 const STATUS_CONFIG = {
   draft: { label: 'Draft', variant: 'neutral', icon: FileText },
-  published: { label: 'Published', variant: 'success', icon: CheckCircle },
-  closed: { label: 'Closed', variant: 'danger', icon: XCircle },
+  published: { label: 'Published', variant: 'success', icon: CircleCheckBig },
+  closed: { label: 'Closed', variant: 'danger', icon: CircleX },
 };
 
 function StatusBadge({ status }) {
@@ -428,7 +428,7 @@ export function QuestionnaireBuilder() {
             aria-label={`Edit question ${idx + 1}`}
             className="p-1.5 text-ink-muted hover:text-primary-700"
           >
-            <Edit className="h-4 w-4" aria-hidden="true" />
+            <SquarePen className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -484,7 +484,7 @@ export function QuestionnaireBuilder() {
               variant="danger"
               onClick={() => closeMutation.mutate(id)}
               loading={closeMutation.isPending}
-              leftIcon={<XCircle className="h-4 w-4" />}
+              leftIcon={<CircleX className="h-4 w-4" />}
               className="min-h-[44px]"
             >
               Close

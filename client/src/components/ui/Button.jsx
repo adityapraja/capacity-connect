@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef } from 'react';
-import { Loader2 } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 
 const VARIANT_CLASSES = {
   primary: 'cc-btn-primary text-[#f8f4ed] border-primary-800/40',
@@ -52,7 +52,7 @@ export const Button = forwardRef(function Button(
       {...props}
     >
       {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
       ) : (
         leftIcon && (
           <span className="inline-flex shrink-0" aria-hidden="true">

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2 } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 import {
   Button,
   Card,
@@ -90,7 +90,7 @@ export function VerifyEmailPage() {
               aria-live="polite"
               className="flex items-start gap-2 rounded-control border border-success-100 bg-success-50 p-3 text-sm text-success-700"
             >
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Your email address is now verified.</span>
             </div>
           ) : (

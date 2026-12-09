@@ -17,13 +17,13 @@ import {
 import { formatDistanceToNow } from 'date-fns';
 import {
   Plus,
-  Edit,
+  SquarePen,
   Copy,
   Eye,
   Trash2,
-  AlertTriangle,
-  CheckCircle,
-  XCircle,
+  TriangleAlert,
+  CircleCheckBig,
+  CircleX,
   Clock,
   FileText,
 } from 'lucide-react';
@@ -31,8 +31,8 @@ import { questionnairesApi } from './api';
 
 const STATUS_CONFIG = {
   draft: { label: 'Draft', variant: 'neutral', icon: FileText },
-  published: { label: 'Published', variant: 'success', icon: CheckCircle },
-  closed: { label: 'Closed', variant: 'danger', icon: XCircle },
+  published: { label: 'Published', variant: 'success', icon: CircleCheckBig },
+  closed: { label: 'Closed', variant: 'danger', icon: CircleX },
 };
 
 function StatusBadge({ status }) {
@@ -195,7 +195,7 @@ export function QuestionnaireList() {
             Opens: {q.opensAt ? formatDistanceToNow(new Date(q.opensAt), { addSuffix: true }) : '—'}
           </div>
           <div className="flex items-center gap-1">
-            <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+            <TriangleAlert className="h-3 w-3" aria-hidden="true" />
             Deadline:{' '}
             {q.deadline ? formatDistanceToNow(new Date(q.deadline), { addSuffix: true }) : '—'}
           </div>
@@ -226,7 +226,7 @@ export function QuestionnaireList() {
               title="Edit"
               disabled={q.status !== 'draft'}
             >
-              <Edit className="h-4 w-4" aria-hidden="true" />
+              <SquarePen className="h-4 w-4" aria-hidden="true" />
             </ActionButton>
             <ActionButton
               onClick={() => duplicateMutation.mutate(qId)}
@@ -242,7 +242,7 @@ export function QuestionnaireList() {
                 disabled={publishMutation.isPending}
                 variant="secondary"
               >
-                <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                <CircleCheckBig className="h-4 w-4" aria-hidden="true" />
               </ActionButton>
             )}
             {q.status === 'published' && (
@@ -252,7 +252,7 @@ export function QuestionnaireList() {
                 disabled={closeMutation.isPending}
                 variant="secondary"
               >
-                <XCircle className="h-4 w-4" aria-hidden="true" />
+                <CircleX className="h-4 w-4" aria-hidden="true" />
               </ActionButton>
             )}
             <ActionButton

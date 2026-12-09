@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
-import { AlertTriangle, Calendar, CheckCircle, Loader2, Play, XCircle } from 'lucide-react';
+import { TriangleAlert, Calendar, CircleCheckBig, LoaderCircle, Play, CircleX } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -18,9 +18,9 @@ import {
 import { enrollmentsApi } from '@/features/courses';
 
 const STATUS_CONFIG = {
-  in_progress: { label: 'In Progress', variant: 'warning', icon: Loader2 },
-  submitted: { label: 'Submitted', variant: 'info', icon: CheckCircle },
-  dropped: { label: 'Dropped', variant: 'danger', icon: XCircle },
+  in_progress: { label: 'In Progress', variant: 'warning', icon: LoaderCircle },
+  submitted: { label: 'Submitted', variant: 'info', icon: CircleCheckBig },
+  dropped: { label: 'Dropped', variant: 'danger', icon: CircleX },
 };
 
 export function AssessmentList() {
@@ -154,7 +154,7 @@ export function AssessmentList() {
                         </Badge>
                         {isOverdue && (
                           <Badge variant="danger" className="gap-1">
-                            <AlertTriangle className="h-3 w-3" />
+                            <TriangleAlert className="h-3 w-3" />
                             Overdue
                           </Badge>
                         )}
@@ -201,7 +201,7 @@ export function AssessmentList() {
                         variant="outline"
                         onClick={() => router.push('/trainee/certificates')}
                       >
-                        <CheckCircle className="mr-1 h-4 w-4" />
+                        <CircleCheckBig className="mr-1 h-4 w-4" />
                         View Certificate
                       </Button>
                     ) : (

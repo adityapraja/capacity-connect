@@ -6,9 +6,9 @@ import { useSelector } from 'react-redux';
 import {
   Award,
   BookOpen,
-  CheckCircle2,
+  CircleCheck,
   ClipboardCheck,
-  HelpCircle,
+  CircleHelp,
   Search,
   ShieldCheck,
   Users,
@@ -205,7 +205,7 @@ export function HelpGuideView() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700">
-            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />
             <span>User Guide &amp; Documentation</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
@@ -303,7 +303,7 @@ export function HelpGuideView() {
               <Card key={step.title} className="flex flex-col justify-between">
                 <CardHeader className="pb-2">
                   <CardTitle className="flex items-start gap-2 text-base">
-                    <CheckCircle2
+                    <CircleCheck
                       className="mt-0.5 h-4 w-4 shrink-0 text-primary-600"
                       aria-hidden="true"
                     />

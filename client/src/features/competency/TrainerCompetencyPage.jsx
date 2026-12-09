@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
-import { Award, CheckCircle2, Plus } from 'lucide-react';
+import { Award, CircleCheck, Plus } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -315,7 +315,7 @@ export function TrainerCompetencyPage() {
                 {verifiedCount}
               </p>
             </div>
-            <CheckCircle2 className="h-5 w-5 text-success-600" aria-hidden="true" />
+            <CircleCheck className="h-5 w-5 text-success-600" aria-hidden="true" />
           </CardContent>
         </Card>
         <Card>

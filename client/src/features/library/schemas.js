@@ -29,7 +29,7 @@ export const libraryItemSchema = z
     if (data.sourceMode === 'external' || data.type === 'link') {
       if (!/^https?:\/\/.+/i.test(data.externalUrl || '')) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['externalUrl'],
           message: 'Enter a valid http:// or https:// URL',
         });

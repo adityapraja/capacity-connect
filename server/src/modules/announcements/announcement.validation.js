@@ -71,7 +71,7 @@ export const createAnnouncementSchema = {
     .superRefine((data, ctx) => {
       if (Boolean(data.refModel) !== Boolean(data.refId)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['refId'],
           message: 'refModel and refId must be provided together.',
         });
@@ -79,7 +79,7 @@ export const createAnnouncementSchema = {
       const effectivePublishAt = data.publishAt || new Date();
       if (data.expiresAt && data.expiresAt <= effectivePublishAt) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['expiresAt'],
           message: 'expiresAt must be after publishAt',
         });

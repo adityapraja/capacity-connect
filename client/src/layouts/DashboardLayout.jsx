@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Award,
-  BarChart3,
+  ChartColumn,
   Bell,
   BookOpen,
   ClipboardList,
   FolderOpen,
   GraduationCap,
-  HelpCircle,
+  CircleHelp,
   Home,
   LayoutGrid,
   LogOut,
@@ -38,12 +38,12 @@ const ICON_MAP = {
   user: User,
   bell: Bell,
   message: MessageSquare,
-  barChart: BarChart3,
+  barChart: ChartColumn,
   users: Users,
   grid: LayoutGrid,
   megaphone: Megaphone,
   shield: Shield,
-  helpCircle: HelpCircle,
+  helpCircle: CircleHelp,
 };
 
 function NextOrCallbackLink({ href, onNavigate, className, children, ...rest }) {

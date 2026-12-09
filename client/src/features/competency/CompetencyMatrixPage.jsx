@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Search, Sparkles } from 'lucide-react';
+import { TriangleAlert, CircleCheck, Search, Sparkles } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -182,7 +182,7 @@ export function CompetencyMatrixPage() {
           className="rounded-card border border-warning-100 bg-warning-50/70 p-4"
         >
           <div className="flex items-start gap-3">
-            <AlertTriangle
+            <TriangleAlert
               className="mt-0.5 h-5 w-5 shrink-0 text-warning-600"
               aria-hidden="true"
             />
@@ -306,7 +306,7 @@ export function CompetencyMatrixPage() {
                               }`}
                             >
                               {cell.verified && (
-                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
                               )}
                               <span>
                                 Lv {cell.proficiency} · {cell.yearsOfExperience}y

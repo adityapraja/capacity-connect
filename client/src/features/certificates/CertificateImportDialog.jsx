@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Download, FileText } from 'lucide-react';
+import { CircleCheck, Download, FileText } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -217,7 +217,7 @@ ${SAMPLE_CSV}`}
             <Card className="border-success">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-success">
-                  <CheckCircle2 className="h-5 w-5" />
+                  <CircleCheck className="h-5 w-5" />
                   Import Complete
                 </CardTitle>
                 <CardDescription>Successfully imported {result.imported} questions</CardDescription>

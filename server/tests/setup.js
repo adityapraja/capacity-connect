@@ -20,7 +20,7 @@ beforeAll(async () => {
   });
   const uri = mongod.getUri();
   process.env.MONGO_URI = uri;
-  await mongoose.connect(uri);
+  await mongoose.connect(uri, { retryWrites: false });
 }, 30000);
 
 afterAll(async () => {

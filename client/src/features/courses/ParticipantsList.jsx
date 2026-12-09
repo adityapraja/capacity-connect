@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
-import { CheckCircle, Download, Loader2, Play, Search, User, XCircle } from 'lucide-react';
+import { CircleCheckBig, Download, LoaderCircle, Play, Search, User, CircleX } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -21,9 +21,9 @@ import { enrollmentsApi } from './enrollments.api';
 
 const STATUS_CONFIG = {
   enrolled: { label: 'Enrolled', variant: 'info', icon: Play },
-  in_progress: { label: 'In Progress', variant: 'warning', icon: Loader2 },
-  completed: { label: 'Completed', variant: 'success', icon: CheckCircle },
-  dropped: { label: 'Dropped', variant: 'secondary', icon: XCircle },
+  in_progress: { label: 'In Progress', variant: 'warning', icon: LoaderCircle },
+  completed: { label: 'Completed', variant: 'success', icon: CircleCheckBig },
+  dropped: { label: 'Dropped', variant: 'secondary', icon: CircleX },
 };
 
 function StatusBadge({ status }) {

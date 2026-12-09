@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { CheckCircle, Loader2, LogIn, Play, Users, X } from 'lucide-react';
+import { CircleCheckBig, LoaderCircle, LogIn, Play, Users, X } from 'lucide-react';
 import { Badge, Button, useToast } from '@/components';
 import { selectAuth } from '@/store/authSlice';
 import { enrollmentsApi } from './enrollments.api';
@@ -84,8 +84,8 @@ export function EnrollmentActions({ course, enrollment, onEnrollmentChange }) {
   if (isEnrolled) {
     const config = {
       enrolled: { label: 'Enrolled', variant: 'info', icon: Play },
-      in_progress: { label: 'In Progress', variant: 'warning', icon: Loader2 },
-      completed: { label: 'Completed', variant: 'success', icon: CheckCircle },
+      in_progress: { label: 'In Progress', variant: 'warning', icon: LoaderCircle },
+      completed: { label: 'Completed', variant: 'success', icon: CircleCheckBig },
       dropped: { label: 'Dropped', variant: 'neutral', icon: X },
     }[enrollment.status] || { label: enrollment.status, variant: 'neutral', icon: null };
 
@@ -105,7 +105,7 @@ export function EnrollmentActions({ course, enrollment, onEnrollmentChange }) {
             disabled={isDropping}
           >
             {isDropping ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
               <X className="mr-1 h-4 w-4" aria-hidden="true" />
             )}
@@ -138,7 +138,7 @@ export function EnrollmentActions({ course, enrollment, onEnrollmentChange }) {
       className="w-full sm:w-auto"
     >
       {isEnrolling ? (
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" />
+        <LoaderCircle className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" />
       ) : (
         <Play className="mr-2 h-5 w-5" aria-hidden="true" />
       )}

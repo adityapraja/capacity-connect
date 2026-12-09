@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { FileText, Trash2, UploadCloud } from 'lucide-react';
+import { FileText, Trash2, CloudUpload } from 'lucide-react';
 
 const DEFAULT_MAX_SIZE = 50 * 1024 * 1024; // 50 MB document cap per API.md §7
 
@@ -91,7 +91,7 @@ export function FileUpload({
             e.target.value = '';
           }}
         />
-        <UploadCloud className="mb-2 h-7 w-7 text-primary-700" aria-hidden="true" />
+        <CloudUpload className="mb-2 h-7 w-7 text-primary-700" aria-hidden="true" />
         <p className="text-sm font-medium text-ink">
           Drag and drop or{' '}
           <span className="text-primary-700 underline underline-offset-2">browse</span>

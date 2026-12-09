@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { CircleAlert, TriangleAlert, CircleCheck, Info, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
 
@@ -12,15 +12,15 @@ const VARIANT_STYLES = {
   },
   success: {
     container: 'border-success-100 bg-surface text-ink',
-    icon: <CheckCircle2 className="h-5 w-5 text-success-600" aria-hidden="true" />,
+    icon: <CircleCheck className="h-5 w-5 text-success-600" aria-hidden="true" />,
   },
   warning: {
     container: 'border-warning-100 bg-surface text-ink',
-    icon: <AlertTriangle className="h-5 w-5 text-warning-600" aria-hidden="true" />,
+    icon: <TriangleAlert className="h-5 w-5 text-warning-600" aria-hidden="true" />,
   },
   error: {
     container: 'border-danger-100 bg-surface text-ink',
-    icon: <AlertCircle className="h-5 w-5 text-danger-700" aria-hidden="true" />,
+    icon: <CircleAlert className="h-5 w-5 text-danger-700" aria-hidden="true" />,
   },
 };
 

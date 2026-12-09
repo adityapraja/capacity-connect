@@ -125,12 +125,12 @@ export async function login({ email, password }, meta = {}) {
       ? await User.findOneAndUpdate(
           { _id: user._id },
           { $set: { failedLoginCount: 1, lockUntil: null } },
-          { new: true }
+          { returnDocument: 'after' }
         )
       : await User.findOneAndUpdate(
           { _id: user._id },
           { $inc: { failedLoginCount: 1 } },
-          { new: true }
+          { returnDocument: 'after' }
         );
     if (updated && updated.failedLoginCount >= MAX_FAILED_LOGINS) {
       await User.updateOne(

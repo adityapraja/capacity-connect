@@ -22,7 +22,7 @@ function buildRedirectUrl(req, pathname, nextPath) {
   return new URL(`${pathname}${search}`, base);
 }
 
-export function middleware(req) {
+export function proxy(req) {
   const { pathname } = req.nextUrl;
   const authed = req.cookies.get('cc_auth')?.value === '1';
   const role = req.cookies.get('cc_role')?.value;

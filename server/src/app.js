@@ -4,7 +4,6 @@ import Redis from 'ioredis';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import mongoSanitize from 'express-mongo-sanitize';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
@@ -50,8 +49,55 @@ setUserRevocationChecker(isUserTokenRevoked);
 
 initSentry();
 
+function sanitizePayload(value) {
+  if (Array.isArray(value)) {
+    return value.map(sanitizePayload);
+  }
+  if (!value || typeof value !== 'object' || value instanceof Date) {
+    return value;
+  }
+  const clean = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (
+      key.startsWith('$') ||
+      key.includes('.') ||
+      key === '__proto__' ||
+      key === 'constructor' ||
+      key === 'prototype'
+    ) {
+      continue;
+    }
+    clean[key] = sanitizePayload(entry);
+  }
+  return clean;
+}
+
+function mongoSanitizeMiddleware(req, _res, next) {
+  if (req.body && typeof req.body === 'object') {
+    req.body = sanitizePayload(req.body);
+  }
+  if (req.params && typeof req.params === 'object') {
+    req.params = sanitizePayload(req.params);
+  }
+  if (req.query && typeof req.query === 'object') {
+    Object.defineProperty(req, 'query', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: sanitizePayload(req.query),
+    });
+  }
+  next();
+}
+
 const app = express();
 app.set('trust proxy', 1);
+app.locals.mountPrefixes = new Map();
+
+function mountRouter(prefix, router) {
+  app.locals.mountPrefixes.set(router, prefix);
+  app.use(prefix, router);
+}
 
 app.use(SentryRequestHandler);
 app.use(performanceMonitoringMiddleware);
@@ -77,7 +123,7 @@ app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-app.use(mongoSanitize());
+app.use(mongoSanitizeMiddleware);
 app.use(morgan(morganFormat, { stream: { write: msg => logger.info(msg.trim()) } }));
 
 const apiLimiter = rateLimit({
@@ -85,7 +131,6 @@ const apiLimiter = rateLimit({
   max: 300,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: req => req.ip,
 });
 app.use('/api/', apiLimiter);
 
@@ -145,37 +190,37 @@ app.get('/ready', async (req, res) => {
   return res.json({ success: true, data: payload });
 });
 
-app.use(
+mountRouter(
   '/api/v1/docs',
   createDocsRouter(() => app)
 );
-app.use('/api/v1/home', homeRoutes);
-app.use('/api/v1/announcements', announcementRoutes);
-app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/admin/users', adminUsersRoutes);
-app.use('/api/v1/profiles', profileRoutes);
-app.use('/api/v1/notifications', notificationRoutes);
-app.use('/api/v1/admin/analytics', analyticsRoutes);
+mountRouter('/api/v1/home', homeRoutes);
+mountRouter('/api/v1/announcements', announcementRoutes);
+mountRouter('/api/v1/auth', authRoutes);
+mountRouter('/api/v1/admin/users', adminUsersRoutes);
+mountRouter('/api/v1/profiles', profileRoutes);
+mountRouter('/api/v1/notifications', notificationRoutes);
+mountRouter('/api/v1/admin/analytics', analyticsRoutes);
 app.post(
   '/api/v1/admin/counters/reconcile',
   authenticate,
   authorize('admin'),
   asyncHandler(analyticsController.reconcileCounters)
 );
-app.use('/api/v1/admin/reports', reportsRoutes);
-app.use('/api/v1/admin/audit-logs', auditRoutes);
-app.use('/api/v1/subjects', subjectRoutes);
-app.use('/api/v1/courses', courseRoutes);
-app.use('/api/v1/competency', competencyRoutes);
-app.use('/api/v1/library-items', libraryRoutes);
-app.use('/api/v1/feedback', feedbackRoutes);
-app.use('/api/v1/uploads', uploadRoutes);
-app.use('/api/v1', enrollmentRoutes);
-app.use('/api/v1/questionnaires', questionnaireRoutes);
-app.use('/api/v1/questionnaires/:id/questions', questionRoutes);
-app.use('/api/v1', attemptRoutes);
-app.use('/api/v1', trainerMonitoringRoutes);
-app.use('/api/v1', certificateRoutes);
+mountRouter('/api/v1/admin/reports', reportsRoutes);
+mountRouter('/api/v1/admin/audit-logs', auditRoutes);
+mountRouter('/api/v1/subjects', subjectRoutes);
+mountRouter('/api/v1/courses', courseRoutes);
+mountRouter('/api/v1/competency', competencyRoutes);
+mountRouter('/api/v1/library-items', libraryRoutes);
+mountRouter('/api/v1/feedback', feedbackRoutes);
+mountRouter('/api/v1/uploads', uploadRoutes);
+mountRouter('/api/v1', enrollmentRoutes);
+mountRouter('/api/v1/questionnaires', questionnaireRoutes);
+mountRouter('/api/v1/questionnaires/:id/questions', questionRoutes);
+mountRouter('/api/v1', attemptRoutes);
+mountRouter('/api/v1', trainerMonitoringRoutes);
+mountRouter('/api/v1', certificateRoutes);
 app.use('/api/v1', authenticate, (req, res, next) => {
   next(ApiError.notFound('Route not found'));
 });

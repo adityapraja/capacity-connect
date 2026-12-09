@@ -37,7 +37,7 @@ vi.mock('next/link', () => ({
 }));
 
 vi.mock('next/image', () => ({
-  default: ({ src, alt, fill: _fill, priority: _priority, ...props }) =>
+  default: ({ src, alt, fill: _fill, priority: _priority, unoptimized: _unoptimized, ...props }) =>
     React.createElement('img', {
       src: typeof src === 'string' ? src : src?.src || '',
       alt: alt || '',

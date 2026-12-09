@@ -4,6 +4,7 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { validate } from '../../middlewares/validate.js';
 import { authenticate } from '../../middlewares/auth.js';
+import { ipKeyGenerator } from '../../utils/rateLimitKey.js';
 import { authController } from './auth.controller.js';
 import {
   changePasswordSchema,
@@ -20,7 +21,7 @@ const authRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true,
-  keyGenerator: req => `${req.ip}:${String(req.body?.email || '').toLowerCase()}`,
+  keyGenerator: req => `${ipKeyGenerator(req.ip)}:${String(req.body?.email || '').toLowerCase()}`,
   handler: (_req, _res, next) =>
     next(ApiError.rateLimited('Too many authentication requests. Please try again later.')),
 });

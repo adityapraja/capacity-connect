@@ -1,4 +1,5 @@
 import express from 'express';
+import { z } from 'zod';
 import { env } from '../config/env.js';
 
 function unwrapZod(schema) {
@@ -35,8 +36,20 @@ function unwrapZod(schema) {
 }
 
 export function zodToOpenApiSchema(zodSchema) {
-  if (!zodSchema || !zodSchema._def) {
+  if (!zodSchema || (typeof zodSchema._def === 'undefined' && typeof zodSchema._zod === 'undefined')) {
     return { type: 'object' };
+  }
+
+  if (typeof z.toJSONSchema === 'function') {
+    try {
+      const jsonSchema = z.toJSONSchema(zodSchema, { unrepresentable: 'any', io: 'input' });
+      if (jsonSchema && typeof jsonSchema === 'object') {
+        const { $schema: _ignored, ...rest } = jsonSchema;
+        return rest;
+      }
+    } catch {
+      return { type: 'object' };
+    }
   }
 
   const { schema, nullable, defaultValue } = unwrapZod(zodSchema);
@@ -197,7 +210,12 @@ function collectMiddlewareMeta(layers, inherited = { requiresAuth: false, roles:
   return { requiresAuth, roles };
 }
 
-function extractRoutes(stack, prefix = '', inheritedAuth = { requiresAuth: false, roles: [] }) {
+function extractRoutes(
+  stack,
+  prefix = '',
+  inheritedAuth = { requiresAuth: false, roles: [] },
+  mountPrefixes = null
+) {
   const routes = [];
   let runningAuth = { ...inheritedAuth };
 
@@ -214,13 +232,14 @@ function extractRoutes(stack, prefix = '', inheritedAuth = { requiresAuth: false
       for (const method of methods) {
         routes.push({ method, rawPath, authMeta, validation });
       }
-    } else if (layer.name === 'router' && layer.handle?.stack) {
-      const mountPrefix = parseLayerPrefix(layer);
+    } else if (Array.isArray(layer.handle?.stack)) {
+      const mountPrefix = mountPrefixes?.get(layer.handle) ?? parseLayerPrefix(layer);
       routes.push(
         ...extractRoutes(
           layer.handle.stack,
           prefix + mountPrefix,
-          mountPrefix ? { requiresAuth: false, roles: [] } : runningAuth
+          mountPrefix ? { requiresAuth: false, roles: [] } : runningAuth,
+          mountPrefixes
         )
       );
     } else if (!layer.route && layer.handle) {
@@ -295,7 +314,13 @@ function buildParameters(paramNames, validation) {
 }
 
 export function buildOpenApiSpec(expressApp) {
-  const rawRoutes = extractRoutes(expressApp?._router?.stack || []);
+  const routerStack = expressApp?._router?.stack ?? expressApp?.router?.stack ?? [];
+  const rawRoutes = extractRoutes(
+    routerStack,
+    '',
+    { requiresAuth: false, roles: [] },
+    expressApp?.locals?.mountPrefixes
+  );
   const paths = {};
 
   for (const route of rawRoutes) {

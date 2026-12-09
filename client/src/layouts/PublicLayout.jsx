@@ -64,7 +64,7 @@ export function PublicLayout({
 
           <nav
             aria-label="Public navigation"
-            className="order-3 flex w-full items-center gap-3 overflow-x-auto border-t border-surface-border pt-2 md:order-2 md:w-auto md:gap-6 md:border-t-0 md:pt-0"
+            className="order-3 flex w-full min-w-0 items-center gap-3 overflow-x-auto border-t border-surface-border pt-2 md:order-2 md:w-auto md:gap-6 md:border-t-0 md:pt-0"
           >
             {navLinks.map(item => {
               const active =

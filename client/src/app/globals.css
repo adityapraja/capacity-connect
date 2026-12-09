@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@config '../../tailwind.config.js';
 
 :root {
   --cc-primary: #2e3a2f;
@@ -20,7 +19,13 @@
   }
 
   body {
-    font-family: theme('fontFamily.sans');
+    font-family:
+      var(--font-inter),
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
     color: var(--cc-ink);
     background-color: var(--cc-surface-subtle);
     background-image:
@@ -30,7 +35,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid theme('colors.primary.700');
+    outline: 2px solid var(--cc-primary);
     outline-offset: 2px;
   }
 }

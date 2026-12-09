@@ -15,7 +15,7 @@ const recomputeTotals = async (questionnaireId, session = null) => {
   await Questionnaire.findByIdAndUpdate(
     questionnaireId,
     { totalMarks, questionCount },
-    { session, new: true }
+    { session, returnDocument: 'after' }
   );
   return { totalMarks, questionCount };
 };

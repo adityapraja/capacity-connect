@@ -64,7 +64,9 @@ describe('Database Index Verification', () => {
     for (const plan of plans) {
       const stages = collectPlanStages(plan);
       expect(stages).not.toContain('COLLSCAN');
-      expect(stages.some(s => s === 'IXSCAN' || s === 'IDHACK')).toBe(true);
+      expect(stages.some(s => s === 'IXSCAN' || s === 'EXPRESS_IXSCAN' || s === 'IDHACK')).toBe(
+        true
+      );
     }
   });
 });

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { AlertCircle, Award, CheckCircle2, Loader2 } from 'lucide-react';
+import { CircleAlert, Award, CircleCheck, LoaderCircle } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -109,7 +109,7 @@ export function CertificateVerificationView({ initialCode = '', initialResult = 
             >
               {verifying ? (
                 <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" />
+                  <LoaderCircle className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" />
                   Verifying...
                 </>
               ) : (
@@ -127,7 +127,7 @@ export function CertificateVerificationView({ initialCode = '', initialResult = 
                   <div className="mb-4 text-center">
                     {result.valid ? (
                       <>
-                        <CheckCircle2
+                        <CircleCheck
                           className="mx-auto mb-3 h-12 w-12 text-success-700"
                           aria-hidden="true"
                         />
@@ -137,7 +137,7 @@ export function CertificateVerificationView({ initialCode = '', initialResult = 
                       </>
                     ) : (
                       <>
-                        <AlertCircle
+                        <CircleAlert
                           className="mx-auto mb-3 h-12 w-12 text-danger-700"
                           aria-hidden="true"
                         />

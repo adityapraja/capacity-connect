@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart2 } from 'lucide-react';
+import { ChartBar } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -83,7 +83,7 @@ export function PerformancePage({ questionnaireId }) {
     return (
       <div className="mt-6">
         <EmptyState
-          icon={<BarChart2 className="w-8 h-8" aria-hidden="true" />}
+          icon={<ChartBar className="w-8 h-8" aria-hidden="true" />}
           title="No performance data yet"
           description="Score distributions and question difficulty metrics will appear once trainees submit attempts."
         />

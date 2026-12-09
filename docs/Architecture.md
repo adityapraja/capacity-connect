@@ -104,7 +104,7 @@ capacity-connect/
 │   │   │   └── admin-analytics/
 │   │   ├── layouts/                # AppShell, RoleGuard, ErrorBoundary
 │   │   ├── lib/ · store/ · mocks/ · providers/
-│   │   └── middleware.js           # Hint-cookie RBAC route guard
+│   │   └── proxy.js                # Hint-cookie RBAC route guard
 │   ├── next.config.mjs
 │   └── Dockerfile
 ├── server/
@@ -407,9 +407,9 @@ On `completed` enrollment (progress 100% and all mandatory assessments passed) �
 
 ---
 
-## 10. Frontend Architecture (Next.js 15 App Router)
+## 10. Frontend Architecture (Next.js 16 App Router)
 
-- **Routing:** App Router route groups for `(public)` (SSR/ISR: `/`, `/courses`, `/courses/[id]`, `/certificates/verify`, `/help`), `(auth)` (`/login`, `/signup`, `/forgot-password`, `/reset-password`, `/pending-approval`, `/verify-email`), and role-protected workspaces (`/trainee/*`, `/trainer/*`, `/admin/*`, shared `(portal)/*`) enforced by `middleware.js` hint-cookie redirects and client `<RoleGuard>`.
+- **Routing:** App Router route groups for `(public)` (SSR/ISR: `/`, `/courses`, `/courses/[id]`, `/certificates/verify`, `/help`), `(auth)` (`/login`, `/signup`, `/forgot-password`, `/reset-password`, `/pending-approval`, `/verify-email`), and role-protected workspaces (`/trainee/*`, `/trainer/*`, `/admin/*`, shared `(portal)/*`) enforced by `proxy.js` hint-cookie redirects and client `<RoleGuard>`.
 - **Server vs Client Components:** Public pages default to Server Components (`serverGet` calling `INTERNAL_API_URL` directly); interactive workspaces use `'use client'` modules consuming TanStack Query + Redux Toolkit via the shared Axios instance (`services/api.js`) through same-origin `/api/v1/*` rewrites (dev) or Nginx (staging/prod).
 - **API client:** single Axios instance with single-flight `401 TOKEN_EXPIRED` refresh mutex (`withCredentials: true`, retry once, otherwise logout & clear session).
 - **Forms:** React Hook Form + Zod, mirroring server validation.

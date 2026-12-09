@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
-import { middleware } from '@/middleware';
+import { proxy } from '@/proxy';
 import { getSafeRedirectPath } from '@/lib/redirect';
 
 function makeRequest(path, cookies = {}) {
@@ -11,27 +11,27 @@ function makeRequest(path, cookies = {}) {
   return req;
 }
 
-describe('Next middleware UX redirects & open-redirect validation', () => {
+describe('Next proxy UX redirects & open-redirect validation', () => {
   it('redirects unauthenticated requests to role sections to /login with next param', () => {
-    const res = middleware(makeRequest('/admin/users'));
+    const res = proxy(makeRequest('/admin/users'));
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('http://localhost:3000/login?next=%2Fadmin%2Fusers');
   });
 
   it('redirects wrong role to their own dashboard', () => {
-    const res = middleware(makeRequest('/admin/dashboard', { cc_auth: '1', cc_role: 'trainee' }));
+    const res = proxy(makeRequest('/admin/dashboard', { cc_auth: '1', cc_role: 'trainee' }));
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('http://localhost:3000/trainee/dashboard');
   });
 
   it('redirects authenticated user away from /login to their dashboard', () => {
-    const res = middleware(makeRequest('/login', { cc_auth: '1', cc_role: 'trainer' }));
+    const res = proxy(makeRequest('/login', { cc_auth: '1', cc_role: 'trainer' }));
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('http://localhost:3000/trainer/dashboard');
   });
 
   it('allows public routes without auth cookies', () => {
-    const res = middleware(makeRequest('/courses'));
+    const res = proxy(makeRequest('/courses'));
     expect(res.status).toBe(200);
   });
 

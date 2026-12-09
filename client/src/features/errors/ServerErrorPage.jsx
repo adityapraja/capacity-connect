@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertTriangle, Home, Mail, RefreshCw } from 'lucide-react';
+import { TriangleAlert, Home, Mail, RefreshCw } from 'lucide-react';
 import { Button, Card, CardContent } from '@/components';
 
 export function ServerErrorPage({ onRetry }) {
@@ -22,7 +22,7 @@ export function ServerErrorPage({ onRetry }) {
       <Card className="w-full max-w-lg text-center">
         <CardContent className="space-y-6 p-6 sm:p-8">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-danger-50 text-danger-700">
-            <AlertTriangle className="h-7 w-7" aria-hidden="true" />
+            <TriangleAlert className="h-7 w-7" aria-hidden="true" />
           </div>
 
           <div className="space-y-2">

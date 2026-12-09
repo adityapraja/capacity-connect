@@ -71,7 +71,7 @@ export default [
     },
   },
   {
-    files: ['client/src/**/*.{js,jsx}', 'client/src/middleware.js'],
+    files: ['client/src/**/*.{js,jsx}', 'client/src/proxy.js'],
     plugins: {
       react: reactPlugin,
       'react-hooks': reactHooksPlugin,

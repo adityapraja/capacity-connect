@@ -100,7 +100,7 @@ const libraryItemSchema = new Schema(
   }
 );
 
-libraryItemSchema.pre('validate', function (next) {
+libraryItemSchema.pre('validate', async function () {
   const hasFile = Boolean(this.file && (this.file.key || this.file.url));
   const hasExternalUrl = Boolean(this.externalUrl && this.externalUrl.trim().length > 0);
 
@@ -110,7 +110,6 @@ libraryItemSchema.pre('validate', function (next) {
       'Exactly one of file (key/url) or externalUrl must be provided for a library item'
     );
   }
-  next();
 });
 
 libraryItemSchema.index({ subject: 1, type: 1 });

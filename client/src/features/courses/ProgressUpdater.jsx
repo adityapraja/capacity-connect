@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, BookOpen, CheckCircle, FileText, Loader2, Video } from 'lucide-react';
+import { CircleAlert, BookOpen, CircleCheckBig, FileText, LoaderCircle, Video } from 'lucide-react';
 import { Badge, useToast } from '@/components';
 import { enrollmentsApi } from './enrollments.api';
 
@@ -115,13 +115,15 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
                   onClick={() => !isUpdatingResource && toggleResource(resource)}
                 >
                   {isCompleted ? (
-                    <CheckCircle className="h-3 w-3" />
+                    <CircleCheckBig className="h-3 w-3" />
                   ) : (
-                    <AlertCircle className="h-3 w-3" />
+                    <CircleAlert className="h-3 w-3" />
                   )}
                   {isCompleted ? 'Completed' : 'Mark Complete'}
                 </Badge>
-                {isUpdatingResource && <Loader2 className="h-4 w-4 animate-spin text-ink-muted" />}
+                {isUpdatingResource && (
+                  <LoaderCircle className="h-4 w-4 animate-spin text-ink-muted" />
+                )}
               </div>
             </div>
           );

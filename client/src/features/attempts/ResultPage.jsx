@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
-import { AlertCircle, ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
+import { CircleAlert, ArrowLeft, CircleCheck, CircleX } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@/components';
 import { useAttempt } from './attempts.hooks';
 
@@ -23,7 +23,7 @@ export function ResultPage() {
   if (error) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 text-center">
-        <AlertCircle className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+        <CircleAlert className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
         <h2 className="mb-2 text-xl font-semibold">Failed to load result</h2>
         <p className="mb-6 text-muted-foreground">Please try again later.</p>
         <Button onClick={refetch} variant="outline">
@@ -36,7 +36,7 @@ export function ResultPage() {
   if (!attempt?.data) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 text-center">
-        <AlertCircle className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+        <CircleAlert className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
         <h2 className="mb-2 text-xl font-semibold">Result not found</h2>
         <p className="mb-6 text-muted-foreground">This attempt result could not be found.</p>
         <Button onClick={() => router.push('/trainee/assessments')}>Back to Assessments</Button>
@@ -168,9 +168,9 @@ export function ResultPage() {
                                 className="h-4 w-4 text-primary"
                               />
                               <span className="flex-1">{opt.text}</span>
-                              {isCorrectOption && <CheckCircle2 className="h-5 w-5 text-success" />}
+                              {isCorrectOption && <CircleCheck className="h-5 w-5 text-success" />}
                               {isSelected && !isCorrectOption && (
-                                <XCircle className="h-5 w-5 text-danger" />
+                                <CircleX className="h-5 w-5 text-danger" />
                               )}
                             </label>
                           );

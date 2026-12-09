@@ -33,7 +33,7 @@ export const announcementSchema = z
       const e = new Date(data.expiresAt);
       if (!Number.isNaN(p.getTime()) && !Number.isNaN(e.getTime()) && e <= p) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['expiresAt'],
           message: 'Expiry date must be after publish date',
         });
