@@ -10,6 +10,7 @@ import { uploadService } from '../uploads/index.js';
 import { notificationService } from '../notifications/index.js';
 import { questionnaireService } from '../questionnaires/index.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { env } from '../../config/env.js';
 import { getNextSequence } from '../counters/index.js';
 
 /**
@@ -228,7 +229,7 @@ export const certificateService = {
           );
 
         // Verification URL
-        const verifyUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/certificates/verify/${certificate.verificationCode}`;
+        const verifyUrl = `${process.env.CLIENT_URL || env.CLIENT_URL}/certificates/verify/${certificate.verificationCode}`;
         doc
           .moveDown(1)
           .fontSize(10)
@@ -258,32 +259,17 @@ export const certificateService = {
   },
 
   /**
-   * Upload PDF to S3 and return signed URL
+   * Upload PDF to Cloudinary and return delivery URL
    */
   async uploadPDF(pdfBuffer, certificateNo) {
-    const presigned = await uploadService.presign({
+    const uploaded = await uploadService.uploadBuffer({
+      buffer: pdfBuffer,
       fileName: `${certificateNo}.pdf`,
       mimeType: 'application/pdf',
-      sizeBytes: pdfBuffer.length,
       purpose: 'certificate',
     });
-    const key = presigned.fileKey;
 
-    if (!presigned.stub) {
-      const response = await fetch(presigned.uploadUrl, {
-        method: 'PUT',
-        body: pdfBuffer,
-        headers: { 'Content-Type': 'application/pdf' },
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to upload PDF to S3: ${response.statusText}`);
-      }
-    }
-
-    // Return the signed download URL
-    const download = await uploadService.getSignedDownloadUrl(key, 3600 * 24 * 365); // 1 year
-    return { key, downloadUrl: download.url };
+    return { key: uploaded.fileKey, downloadUrl: uploaded.url };
   },
 
   /**
@@ -333,7 +319,7 @@ export const certificateService = {
     // Generate PDF
     const pdfBuffer = await this.generatePDF(certificate, trainee, course);
 
-    // Upload to S3
+    // Upload PDF to Cloudinary
     const { key, downloadUrl } = await this.uploadPDF(pdfBuffer, certificate.certificateNo);
 
     // Update certificate with PDF info

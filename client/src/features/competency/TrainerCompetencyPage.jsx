@@ -16,7 +16,7 @@ import {
   Table,
   useToast,
 } from '@/components';
-import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
 import { selectAuth } from '@/store/authSlice';
 import { subjectsApi } from '@/features/subjects';
 import { uploadFileWithPresign } from '@/features/uploads';

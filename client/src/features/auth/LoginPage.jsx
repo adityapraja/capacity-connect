@@ -15,7 +15,7 @@ import {
 } from '@/components';
 import { getSafeRedirectPath } from '@/lib/redirect';
 import { selectAuth, setAuth } from '@/store/authSlice';
-import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
 import { authApi, getDashboardPathForRole } from './api';
 import { loginSchema } from './schemas';
 

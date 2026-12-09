@@ -6,10 +6,8 @@ out
 coverage
 package-lock.json
 skills-lock.json
-client-legacy
 .agents
 docs
 skills
-.husky
 *.min.js
 client/public/mockServiceWorker.js

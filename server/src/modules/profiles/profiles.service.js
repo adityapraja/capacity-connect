@@ -92,15 +92,15 @@ export async function updateAvatar(userId, { file, body = {} }) {
   if (file) {
     validateUploadedFile(file, 'avatar');
     const ext = path.extname(file.originalname || '.png').toLowerCase() || '.png';
-    const presigned = await uploadService.presign({
+    const uploaded = await uploadService.uploadBuffer({
+      buffer: file.buffer,
       fileName: `avatar${ext}`,
       mimeType: file.mimetype,
-      sizeBytes: file.size,
       purpose: 'avatar',
       userId: String(userId),
     });
-    profile.avatarKey = presigned.fileKey;
-    profile.avatarUrl = presigned.uploadUrl;
+    profile.avatarKey = uploaded.fileKey;
+    profile.avatarUrl = uploaded.url;
   } else if (body.avatarKey || body.avatarUrl) {
     if (body.avatarKey) {
       profile.avatarKey = validateFileKeyOwnership(body.avatarKey, 'avatar', userId);

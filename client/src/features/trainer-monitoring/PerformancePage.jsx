@@ -172,7 +172,7 @@ export function PerformancePage({ questionnaireId }) {
             <DistributionBarChart
               data={distributionData}
               xKey="label"
-              series={[{ key: 'count', name: 'Trainees', color: '#2563eb' }]}
+              series={[{ key: 'count', name: 'Trainees', color: '#2e3a2f' }]}
               height={280}
             />
           </ChartCard>
@@ -188,7 +188,7 @@ export function PerformancePage({ questionnaireId }) {
             <DistributionBarChart
               data={difficultyData}
               xKey="question"
-              series={[{ key: 'correctPercentage', name: '% Correct', color: '#059669' }]}
+              series={[{ key: 'correctPercentage', name: '% Correct', color: '#5c3822' }]}
               height={280}
             />
           </ChartCard>

@@ -21,7 +21,7 @@ import {
   useToast,
 } from '@/components';
 import { selectAuth } from '@/store/authSlice';
-import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
 import { profileApi } from './api';
 import {
   certificateSchema,

@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { env } from '../../config/env.js';
 import logger from '../../utils/logger.js';
 
 let cachedTransporter = null;
@@ -7,15 +8,17 @@ let queueDispatcher = null;
 function getTransporter() {
   if (cachedTransporter) return cachedTransporter;
 
-  if (process.env.SMTP_HOST) {
+  const host = process.env.SMTP_HOST || env.SMTP_HOST;
+  const port = Number(process.env.SMTP_PORT || env.SMTP_PORT);
+  const user = process.env.SMTP_USER || env.SMTP_USER;
+  const pass = process.env.SMTP_PASS || env.SMTP_PASS;
+
+  if (host) {
     cachedTransporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: Number(process.env.SMTP_PORT) === 465,
-      auth:
-        process.env.SMTP_USER && process.env.SMTP_PASS
-          ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-          : undefined,
+      host,
+      port,
+      secure: port === 465,
+      auth: user && pass ? { user, pass } : undefined,
     });
   } else {
     // shortcut: jsonTransport avoids SMTP failures in dev/test when SMTP_HOST is unset
@@ -30,7 +33,7 @@ export function setEmailQueueDispatcher(fn) {
 }
 
 export async function sendMail({ to, subject, text, html }) {
-  const from = process.env.MAIL_FROM || 'noreply@capacity-connect.local';
+  const from = process.env.MAIL_FROM || env.MAIL_FROM;
   try {
     return await getTransporter().sendMail({ from, to, subject, text, html });
   } catch (err) {
@@ -40,7 +43,7 @@ export async function sendMail({ to, subject, text, html }) {
 }
 
 export function renderEmailTemplate(template, data = {}) {
-  const baseUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const baseUrl = process.env.CLIENT_URL || env.CLIENT_URL;
   const name = data.name || 'User';
 
   switch (template) {

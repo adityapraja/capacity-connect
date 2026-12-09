@@ -17,7 +17,7 @@ import {
 } from '@/components';
 import { coursesApi, enrollmentsApi } from '@/features/courses';
 import { libraryApi } from '@/features/library';
-import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
 import { StarDisplay, StarPicker } from './StarRating';
 import { feedbackApi } from './api';
 import { FEEDBACK_TARGET_OPTIONS, feedbackSchema } from './schemas';

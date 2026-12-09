@@ -47,11 +47,10 @@ capacity-connect/
 │   │   ├── components/        # shared UI + dynamic chart wrappers
 │   │   ├── features/<module>/ # components, hooks, api helpers, client screens, tests
 │   │   ├── layouts/           # AppShell, RoleGuard, ErrorBoundary
-│   │   ├── lib/ · store/ · services/ · hooks/ · utils/
+│   │   ├── lib/ · store/ · mocks/ · providers/
 │   │   └── middleware.js      # Edge RBAC hint-cookie redirects
 │   ├── next.config.mjs
 │   └── Dockerfile
-├── client-legacy/             # Archived Vite SPA (kept for 1-release rollback)
 ├── server/src/
 │   ├── config/  middlewares/  utils/  jobs/  seeds/  constants/
 │   └── modules/<module>/{<module>.routes.js, .controller.js, .service.js, .model.js, .validation.js, .test.js}

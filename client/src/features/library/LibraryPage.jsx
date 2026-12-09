@@ -36,7 +36,7 @@ import { coursesApi, enrollmentsApi } from '@/features/courses';
 import { subjectsApi } from '@/features/subjects';
 import { uploadFileWithPresign } from '@/features/uploads';
 import { selectAuth } from '@/store/authSlice';
-import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
 import { libraryApi } from './api';
 import { LIBRARY_TYPE_OPTIONS, VISIBILITY_OPTIONS, libraryItemSchema } from './schemas';
 

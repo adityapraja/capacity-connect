@@ -12,7 +12,7 @@ import {
   CardContent,
   EmptyState,
   Pagination,
-  ProgressBar,
+  Progress,
   Skeleton,
 } from '@/components';
 import { enrollmentsApi } from '@/features/courses';
@@ -169,7 +169,7 @@ export function AssessmentList() {
                       </span>
                       {enrollment.progressPercent !== undefined && (
                         <div className="flex w-48 items-center gap-2">
-                          <ProgressBar percent={enrollment.progressPercent} />
+                          <Progress value={enrollment.progressPercent} label="Course progress" />
                           <span className="w-10 text-right font-mono text-xs">
                             {enrollment.progressPercent}%
                           </span>

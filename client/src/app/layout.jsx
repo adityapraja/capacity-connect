@@ -1,5 +1,6 @@
 import './globals.css';
 import { Inter, JetBrains_Mono } from 'next/font/google';
+import { AmbientCanvas } from '@/components/AmbientCanvas';
 import Providers from '@/providers/Providers';
 
 const inter = Inter({
@@ -26,13 +27,14 @@ export const metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#2563eb',
+  themeColor: '#2e3a2f',
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="bg-surface-subtle font-sans text-ink antialiased">
+        <AmbientCanvas />
         <Providers>{children}</Providers>
       </body>
     </html>

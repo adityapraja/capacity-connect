@@ -2,6 +2,7 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import app from './app.js';
 import { env } from './config/env.js';
+import { seedAdmin } from './seeds/admin.seed.js';
 import logger from './utils/logger.js';
 
 const PORT = env.PORT;
@@ -11,6 +12,14 @@ async function start() {
   try {
     await mongoose.connect(MONGO_URI);
     logger.info('MongoDB connected');
+    if (env.SEED_ADMIN_EMAIL && env.SEED_ADMIN_PASSWORD) {
+      try {
+        const adminSummary = await seedAdmin();
+        logger.info('Admin seed verified', adminSummary);
+      } catch (seedErr) {
+        logger.warn('Admin seed skipped', { error: seedErr.message });
+      }
+    }
   } catch (err) {
     logger.warn('MongoDB initial connection failed (will keep running)', { error: err.message });
   }

@@ -2,7 +2,7 @@ name: PR Validation
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -20,33 +20,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - run: npm ci
-
-      - name: Validate PR title (Conventional Commits)
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: echo "$PR_TITLE" | npx commitlint
-
-      - name: Validate PR commit messages (Conventional Commits)
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: npx commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
-
-      - name: Validate PR description is non-empty
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: |
-          if [ -z "$(printf '%s' "$PR_BODY" | tr -d '[:space:]')" ]; then
-            echo "::error::PR description is required (include requirement ID and summary of changes)."
-            exit 1
-          fi
-
       - name: Check for forbidden files (.env, build artifacts, node_modules)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -57,15 +30,4 @@ jobs:
             echo "::error::Forbidden files tracked in PR:"
             echo "$FORBIDDEN"
             exit 1
-          fi
-
-      - name: Check PR diff size (advisory)
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          CHANGED_LINES=$(git diff --numstat "$BASE_SHA" "$HEAD_SHA" -- ':!package-lock.json' | awk '{add+=$1; del+=$2} END {print add+del+0}')
-          echo "Changed lines (excluding package-lock.json): $CHANGED_LINES" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$CHANGED_LINES" -gt 400 ]; then
-            echo "::warning::PR changes $CHANGED_LINES lines (team guideline prefers < 400 lines when practical)."
           fi

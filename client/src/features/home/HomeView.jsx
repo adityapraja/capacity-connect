@@ -92,19 +92,29 @@ export function HomeView({ initialData = null }) {
     { label: 'Certificates', value: stats.certificates ?? 0, Icon: Award },
   ];
 
+  const heroHeadlineWords =
+    'Build organizational capacity with structured courses and verified expertise'.split(' ');
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+        <Card className="rounded-[2rem] lg:col-span-7">
           <CardContent className="flex h-full flex-col justify-between gap-6 p-6 sm:p-8">
-            <div className="space-y-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700">
+            <div className="space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-surface-border bg-white/55 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-primary-700">
                 Digital Capacity Building Portal
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                Build organizational capacity with structured courses and verified expertise
+              <h1 className="overflow-hidden text-2xl font-semibold leading-[1.08] tracking-tight text-ink sm:text-4xl">
+                {heroHeadlineWords.map((word, idx) => (
+                  <span key={`${word}-${idx}`}>
+                    <span className="cc-word-reveal" style={{ animationDelay: `${idx * 0.045}s` }}>
+                      {word}
+                    </span>
+                    {idx < heroHeadlineWords.length - 1 ? ' ' : ''}
+                  </span>
+                ))}
               </h1>
-              <p className="max-w-xl text-sm leading-6 text-ink-muted sm:text-base">
+              <p className="max-w-xl text-sm leading-7 text-ink-muted sm:text-base">
                 Develop practical skills, access curated training material, and earn verified
                 certificates across departments.
               </p>
@@ -113,7 +123,7 @@ export function HomeView({ initialData = null }) {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/courses"
-                className="inline-flex items-center justify-center gap-2 rounded-control bg-primary-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
+                className="cc-btn-primary inline-flex items-center justify-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium text-[#f8f4ed] transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
               >
                 Explore courses
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -121,7 +131,7 @@ export function HomeView({ initialData = null }) {
               {showUserDashboard ? (
                 <Link
                   href={dashboardHref}
-                  className="inline-flex items-center justify-center rounded-control border border-surface-border bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
+                  className="inline-flex items-center justify-center rounded-control border border-surface-border bg-white/55 px-4 py-2.5 text-sm font-medium text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] transition-colors hover:bg-white/80 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
                 >
                   Open dashboard
                 </Link>
@@ -129,13 +139,13 @@ export function HomeView({ initialData = null }) {
                 <>
                   <Link
                     href="/signup"
-                    className="inline-flex items-center justify-center rounded-control border border-surface-border bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
+                    className="inline-flex items-center justify-center rounded-control border border-surface-border bg-white/55 px-4 py-2.5 text-sm font-medium text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] transition-colors hover:bg-white/80 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
                   >
                     Create account
                   </Link>
                   <Link
                     href="/login"
-                    className="inline-flex items-center justify-center rounded-control px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary-600"
+                    className="inline-flex items-center justify-center rounded-control px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary-600"
                   >
                     Log in
                   </Link>
@@ -145,18 +155,20 @@ export function HomeView({ initialData = null }) {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5">
+        <Card className="rounded-[2rem] lg:col-span-5">
           <CardContent className="grid h-full grid-cols-2 gap-4 p-6">
             {statTiles.map(({ label, value, Icon }) => (
               <div
                 key={label}
-                className="flex items-start gap-3 rounded-control border border-surface-border bg-surface-subtle p-4"
+                className="flex items-start gap-3 rounded-2xl border border-surface-border bg-white/45 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary-50 text-primary-700">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-surface-border bg-primary-100/70 text-primary-700">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-ink-muted">{label}</p>
+                  <p className="text-xs font-medium uppercase tracking-[0.14em] text-ink-muted">
+                    {label}
+                  </p>
                   <p className="mt-0.5 text-2xl font-bold text-ink">{value}</p>
                 </div>
               </div>
@@ -314,7 +326,7 @@ export function HomeView({ initialData = null }) {
                           </p>
                         </CardContent>
                       </div>
-                      <div className="flex items-center justify-between rounded-b-card border-t border-surface-border bg-surface-subtle px-5 py-3 text-xs">
+                      <div className="flex items-center justify-between rounded-b-card border-t border-surface-border bg-white/45 px-5 py-3 text-xs">
                         <span className="text-ink-muted">
                           {course.durationHours ? `${course.durationHours} hrs` : 'Self-paced'}
                           {typeof course.enrolledCount === 'number'

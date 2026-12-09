@@ -6,7 +6,10 @@ process.env.MONGO_URI = 'mongodb://localhost:27017/test';
 process.env.JWT_ACCESS_SECRET = 'test-access-secret-at-least-32-chars-long';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-at-least-32-chars-long';
 process.env.REDIS_URL = 'redis://localhost:6379';
-process.env.CLIENT_URL = 'http://localhost:5173';
+process.env.CLIENT_URL = 'http://localhost:3000';
+process.env.SEED_ADMIN_EMAIL = 'admin@capacity-connect.local';
+process.env.SEED_ADMIN_PASSWORD = 'ChangeMe123!';
+process.env.SEED_UAT_PASSWORD = 'Password1!';
 
 let mongod;
 

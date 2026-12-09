@@ -45,8 +45,6 @@ npm run dev:server   # http://localhost:5000 (/health, /ready)
 npm run dev:client   # http://localhost:3000 (Next.js App Router Portal)
 ```
 
-_(The previous Vite SPA is archived in `client-legacy/` for one-release rollback safety.)_
-
 ### 6. Lint, Format, Test & Build
 
 ```bash
@@ -60,12 +58,11 @@ npm run test:e2e
 ## Git Workflow & Branch Protection
 
 - **Branches:** `main` (protected) ← `develop` ← `feature/<domain>-<desc>`
-- **Commits:** Conventional Commits (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`), enforced via Husky + commitlint.
 - **GitHub Branch Protection (configure in Repository Settings → Branches):**
   - Protect `main` and `develop`:
     - Require a pull request before merging (at least 1 reviewer)
     - Require status checks to pass before merging:
       - `CI Gate` (from `.github/workflows/ci.yml`: lint, server tests, Next.js client test/build/E2E, Docker build)
-      - `PR Checks` (from `.github/workflows/pr-validation.yml`: Conventional Commits on PR title/commits, non-empty description, forbidden files guard)
+      - `PR Checks` (from `.github/workflows/pr-validation.yml`: forbidden files guard)
     - Do not allow bypassing the above settings
     - Restrict force pushes and deletions

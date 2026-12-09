@@ -153,7 +153,7 @@ async function assertCleanPage(page, urlPath, { allowUnauthRefresh401 = false } 
   page.off('pageerror', onPageError);
 }
 
-test.describe('Phase M8 Next.js Security, SSR, RBAC & Responsive/a11y Verification', () => {
+test.describe('Next.js Security, SSR, RBAC & Responsive/a11y Verification', () => {
   test('Public & auth routes return CSP + security headers, SSR content, robots, and sitemap', async ({
     request,
     page,

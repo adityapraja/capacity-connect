@@ -11,7 +11,7 @@ import {
   CardTitle,
   Input,
 } from '@/components';
-import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
 import { authApi } from './api';
 import { forgotPasswordSchema } from './schemas';
 

@@ -103,11 +103,10 @@ capacity-connect/
 │   │   │   ├── admin-users/
 │   │   │   └── admin-analytics/
 │   │   ├── layouts/                # AppShell, RoleGuard, ErrorBoundary
-│   │   ├── lib/ · store/ · services/ · hooks/ · utils/
+│   │   ├── lib/ · store/ · mocks/ · providers/
 │   │   └── middleware.js           # Hint-cookie RBAC route guard
 │   ├── next.config.mjs
 │   └── Dockerfile
-├── client-legacy/                  # Archived Vite SPA retained for one-release rollback
 ├── server/
 │   ├── src/
 │   │   ├── config/                 # env, db, redis, storage

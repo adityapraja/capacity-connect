@@ -1,4 +1,5 @@
 import express from 'express';
+import { env } from '../config/env.js';
 
 function unwrapZod(schema) {
   let current = schema;
@@ -371,8 +372,10 @@ export function buildOpenApiSpec(expressApp) {
         'OpenAPI 3.1 specification dynamically generated from Express routes and Zod validation schemas.',
     },
     servers: [
-      { url: 'http://localhost:5000', description: 'Local API server' },
-      { url: 'https://api.capacity-connect.example.org', description: 'Production API server' },
+      { url: `http://localhost:${env.PORT}`, description: 'Local API server' },
+      ...(env.API_PUBLIC_URL
+        ? [{ url: env.API_PUBLIC_URL, description: 'Public API server' }]
+        : []),
     ],
     components: {
       securitySchemes: {

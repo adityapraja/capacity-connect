@@ -1,19 +1,15 @@
 import { User } from '../modules/users/index.js';
 import { hashPassword } from '../modules/auth/index.js';
 
-export const DEFAULT_SEED_ADMIN_EMAIL = 'admin@capacity-connect.local';
-
 /**
- * Idempotently seeds the initial approved Admin account (Model.md §11).
+ * Idempotently seeds the initial approved Admin account from environment variables.
  */
 export async function seedAdmin() {
-  const email = (process.env.SEED_ADMIN_EMAIL || DEFAULT_SEED_ADMIN_EMAIL).trim().toLowerCase();
-  const password =
-    process.env.SEED_ADMIN_PASSWORD ||
-    (process.env.NODE_ENV === 'production' ? null : 'ChangeMe123!');
+  const email = (process.env.SEED_ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD || '';
 
-  if (!password) {
-    throw new Error('SEED_ADMIN_PASSWORD must be set in production');
+  if (!email || !password) {
+    throw new Error('SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD must be set');
   }
 
   const passwordHash = await hashPassword(password);

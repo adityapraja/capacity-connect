@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { GraduationCap } from 'lucide-react';
 import { SkipLink } from '@/components/a11y';
 
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'Capacity Connect';
+
 function NextOrCallbackLink({ href, onNavigate, className, children, ...rest }) {
   if (onNavigate) {
     return (
@@ -47,17 +49,17 @@ export function PublicLayout({
     <div className="flex min-h-screen flex-col bg-surface-subtle text-ink">
       <SkipLink />
 
-      <header className="sticky top-0 z-30 border-b border-surface-border bg-surface/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-surface-border bg-surface-subtle/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
           <LinkComponent
             href="/"
             onNavigate={onNavigate}
             className="order-1 flex shrink-0 items-center gap-2 whitespace-nowrap rounded-control text-base font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary-600 sm:gap-2.5 sm:text-lg"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-primary-600 text-white sm:h-9 sm:w-9">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-700 text-[#f8f4ed] sm:h-9 sm:w-9">
               <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
             </span>
-            <span>Capacity Connect</span>
+            <span>{APP_NAME}</span>
           </LinkComponent>
 
           <nav
@@ -96,7 +98,7 @@ export function PublicLayout({
               <LinkComponent
                 href="/signup"
                 onNavigate={onNavigate}
-                className="whitespace-nowrap rounded-control bg-primary-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
+                className="cc-btn-primary whitespace-nowrap rounded-control px-3.5 py-2 text-sm font-medium text-[#f8f4ed] transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
               >
                 Sign up
               </LinkComponent>
@@ -109,9 +111,9 @@ export function PublicLayout({
         {children}
       </main>
 
-      <footer className="border-t border-surface-border bg-surface py-6 text-center text-xs text-ink-subtle">
+      <footer className="border-t border-surface-border bg-surface/65 py-6 text-center text-xs text-ink-subtle backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          Capacity Connect — Digital Capacity Building and Learning Management Portal
+          {APP_NAME} — Digital Capacity Building and Learning Management Portal
         </div>
       </footer>
     </div>

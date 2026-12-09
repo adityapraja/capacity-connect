@@ -31,12 +31,9 @@
     "test:client": "npm test --workspace=client",
     "test:load": "node scripts/load-test.mjs --local",
     "test:e2e": "playwright test",
-    "seed": "npm run seed --workspace=server",
-    "prepare": "husky"
+    "seed": "npm run seed --workspace=server"
   },
   "devDependencies": {
-    "@commitlint/cli": "^19.6.0",
-    "@commitlint/config-conventional": "^19.6.0",
     "@eslint/js": "^9.15.0",
     "@playwright/test": "^1.65.2",
     "eslint": "^9.15.0",
@@ -44,7 +41,6 @@
     "eslint-plugin-react": "^7.37.2",
     "eslint-plugin-react-hooks": "^5.0.0",
     "globals": "^15.13.0",
-    "husky": "^9.1.7",
     "prettier": "^3.4.2"
   }
 }

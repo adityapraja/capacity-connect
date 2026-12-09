@@ -26,6 +26,8 @@ import { Badge } from '@/components';
 import { SkipLink } from '@/components/a11y';
 import { getNavItemsForRole } from './navConfig';
 
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'Capacity Connect';
+
 const ICON_MAP = {
   home: Home,
   book: BookOpen,
@@ -135,13 +137,13 @@ export function DashboardLayout({
       {/* Desktop sidebar */}
       <aside
         aria-label="Sidebar"
-        className="hidden w-64 shrink-0 flex-col border-r border-surface-border bg-surface lg:flex"
+        className="hidden w-64 shrink-0 flex-col border-r border-surface-border bg-surface/85 backdrop-blur-md lg:flex"
       >
         <div className="flex h-16 items-center gap-2.5 border-b border-surface-border px-5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-control bg-primary-600 text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-700 text-[#f8f4ed]">
             <GraduationCap className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="font-bold text-ink">Capacity Connect</span>
+          <span className="font-bold text-ink">{APP_NAME}</span>
         </div>
         {renderNavList()}
         <div className="border-t border-surface-border p-4">
@@ -176,7 +178,7 @@ export function DashboardLayout({
           />
           <div className="relative z-50 flex w-72 max-w-[85vw] flex-col bg-surface shadow-modal">
             <div className="flex h-16 items-center justify-between border-b border-surface-border px-4">
-              <span className="font-bold text-ink">Capacity Connect</span>
+              <span className="font-bold text-ink">{APP_NAME}</span>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
@@ -193,7 +195,7 @@ export function DashboardLayout({
 
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-surface-border bg-surface px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-surface-border bg-surface-subtle/80 px-4 backdrop-blur-xl sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"

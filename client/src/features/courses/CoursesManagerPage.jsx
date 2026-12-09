@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search, Sparkles, Star } from 'lucide-react';
 import { Badge, Button, Input, Modal, Pagination, Select, Table, useToast } from '@/components';
-import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
 import { adminUsersApi } from '@/features/admin-users';
 import { competencyApi } from '@/features/competency';
 import { subjectsApi } from '@/features/subjects';

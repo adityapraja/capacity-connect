@@ -14,7 +14,6 @@ export default [
       '**/coverage/**',
       'playwright-report/**',
       'test-results/**',
-      'client-legacy/**',
       '.agents/**',
       'skills/**',
       'docs/**',
@@ -40,7 +39,6 @@ export default [
     files: [
       'server/**/*.js',
       'scripts/**/*.{js,mjs}',
-      'commitlint.config.js',
       'eslint.config.js',
       'playwright.config.js',
       'client/next.config.mjs',
@@ -73,7 +71,7 @@ export default [
     },
   },
   {
-    files: ['client/src/**/*.{js,jsx}', 'client/middleware.js'],
+    files: ['client/src/**/*.{js,jsx}', 'client/src/middleware.js'],
     plugins: {
       react: reactPlugin,
       'react-hooks': reactHooksPlugin,

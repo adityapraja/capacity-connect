@@ -1,9 +1,5 @@
-import { QuestionnaireBuilder } from '@/features/questionnaires';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'New Questionnaire',
-};
-
-export default function NewQuestionnairePage() {
-  return <QuestionnaireBuilder />;
+export default function NewQuestionnaireRedirectPage() {
+  redirect('/trainer/questionnaires/create');
 }

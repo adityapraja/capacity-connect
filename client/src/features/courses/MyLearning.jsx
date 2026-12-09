@@ -5,7 +5,16 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { AlertTriangle, Calendar, CheckCircle, Loader2, Play, XCircle } from 'lucide-react';
-import { Badge, Button, Card, CardContent, EmptyState, Pagination, Skeleton } from '@/components';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  EmptyState,
+  Pagination,
+  Progress,
+  Skeleton,
+} from '@/components';
 import { enrollmentsApi } from './enrollments.api';
 
 const STATUS_CONFIG = {
@@ -23,21 +32,6 @@ function StatusBadge({ status }) {
       {Icon && <Icon className="h-3 w-3" />}
       {config.label}
     </Badge>
-  );
-}
-
-function ProgressBar({ percent }) {
-  return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-surface-subtle">
-      <div
-        className="h-full bg-primary-600 transition-all duration-300"
-        style={{ width: `${percent}%` }}
-        role="progressbar"
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      />
-    </div>
   );
 }
 
@@ -169,7 +163,7 @@ export function MyLearning() {
                       </span>
                       {enrollment.progressPercent !== undefined && (
                         <div className="flex w-48 items-center gap-2">
-                          <ProgressBar percent={enrollment.progressPercent} />
+                          <Progress value={enrollment.progressPercent} label="Course progress" />
                           <span className="w-10 text-right font-mono text-xs">
                             {enrollment.progressPercent}%
                           </span>
