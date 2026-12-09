@@ -1,3 +1,5 @@
+'use client';
+
 import { useId, useState } from 'react';
 import { FileText, Trash2, UploadCloud } from 'lucide-react';
 

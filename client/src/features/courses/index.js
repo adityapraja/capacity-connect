@@ -1,9 +1,10 @@
-export { coursesApi } from './api.js';
+export { CourseCatalogView, CourseCatalogView as CourseCatalogPage } from './CourseCatalogView.jsx';
+export { CourseDetailView, CourseDetailView as CourseDetailPage } from './CourseDetailView.jsx';
 export { CoursesManagerPage } from './CoursesManagerPage.jsx';
-export { CourseCatalogPage } from './CourseCatalogPage.jsx';
-export { CourseDetailPage } from './CourseDetailPage.jsx';
-export { enrollmentsApi } from './enrollments.api.js';
-export { MyLearning } from './MyLearning.jsx';
 export { EnrollmentActions } from './EnrollmentActions.jsx';
-export { ParticipantsList } from './ParticipantsList.jsx';
+export { MyLearning } from './MyLearning.jsx';
 export { ProgressUpdater } from './ProgressUpdater.jsx';
+export { ParticipantsList } from './ParticipantsList.jsx';
+export { coursesApi } from './api.js';
+export { enrollmentsApi } from './enrollments.api.js';
+export { courseSchema } from './schemas.js';

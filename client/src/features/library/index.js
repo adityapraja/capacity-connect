@@ -1,2 +1,2 @@
-export { libraryApi } from './api.js';
-export { LibraryPage } from './LibraryPage.jsx';
+export { libraryApi } from './api';
+export { LibraryPage } from './LibraryPage';

@@ -1,6 +1,8 @@
+'use client';
+
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Bell, Check, CheckCheck } from 'lucide-react';
 import {
   Badge,
@@ -11,8 +13,9 @@ import {
   Pagination,
   SkeletonCard,
   useToast,
-} from '../../components/index.js';
-import { notificationsApi } from './api.js';
+} from '@/components';
+import { getSafeRedirectPath } from '@/lib/redirect';
+import { notificationsApi } from './api';
 
 const TYPE_META = {
   account: { label: 'Account', variant: 'primary' },
@@ -28,14 +31,21 @@ const TYPE_META = {
 function formatDate(value) {
   if (!value) return '';
   try {
-    return new Date(value).toLocaleString();
+    return new Date(value).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'UTC',
+    });
   } catch {
     return String(value);
   }
 }
 
 export function NotificationsPage() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [filter, setFilter] = useState('all');
@@ -87,7 +97,8 @@ export function NotificationsPage() {
       markReadMutation.mutate(item.id);
     }
     if (item.link) {
-      navigate(item.link);
+      const target = getSafeRedirectPath(item.link, '');
+      if (target) router.push(target);
     }
   };
 

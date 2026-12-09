@@ -1,4 +1,4 @@
-import api from '../../services/api.js';
+import { api } from '@/lib/apiClient';
 
 export const libraryApi = {
   list: params => api.get('/library-items', { params }).then(res => res.data),

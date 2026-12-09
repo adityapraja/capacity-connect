@@ -1,8 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+'use client';
+
 import { useState } from 'react';
-import { enrollmentsApi } from './enrollments.api.js';
-import { Badge, useToast } from '../../components/index.js';
-import { CheckCircle, Loader2, AlertCircle, BookOpen, Video, FileText } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { AlertCircle, BookOpen, CheckCircle, FileText, Loader2, Video } from 'lucide-react';
+import { Badge, useToast } from '@/components';
+import { enrollmentsApi } from './enrollments.api';
 
 const RESOURCE_TYPE_ICONS = {
   video: Video,
@@ -17,8 +19,8 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
   const [updating, setUpdating] = useState(new Set());
 
   const updateMutation = useMutation({
-    mutationFn: ({ enrollmentId, data }) => enrollmentsApi.updateProgress(enrollmentId, data),
-    onMutate: async ({ enrollmentId, data }) => {
+    mutationFn: ({ enrollmentId: eId, data }) => enrollmentsApi.updateProgress(eId, data),
+    onMutate: async ({ enrollmentId: eId, data }) => {
       await queryClient.cancelQueries({ queryKey: ['my-enrollments'] });
       const previous = queryClient.getQueryData(['my-enrollments']);
       queryClient.setQueryData(['my-enrollments'], old => {
@@ -26,7 +28,7 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
         return {
           ...old,
           data: old.data.map(e =>
-            e.id === enrollmentId
+            e.id === eId
               ? {
                   ...e,
                   progressPercent: data.progressPercent ?? e.progressPercent,
@@ -51,7 +53,7 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
       queryClient.invalidateQueries({ queryKey: ['my-enrollments'] });
       onProgressChange?.();
     },
-    onSettled: ({ enrollmentId: eId }) => {
+    onSettled: (_data, _err, { enrollmentId: eId }) => {
       setUpdating(prev => {
         const next = new Set(prev);
         next.delete(eId);
@@ -84,7 +86,7 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
 
   return (
     <div className="space-y-3">
-      <h4 className="font-medium text-sm text-foreground">Learning Resources</h4>
+      <h4 className="text-sm font-medium text-ink">Learning Resources</h4>
       <div className="space-y-2" role="list" aria-label="Course resources">
         {resources.map(resource => {
           const isCompleted = resources.some(r => r.id === resource.id);
@@ -94,22 +96,22 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
           return (
             <div
               key={resource.id}
-              className="flex items-center justify-between p-3 bg-surface rounded-lg border border-border transition-colors hover:border-primary/50"
+              className="flex items-center justify-between rounded-lg border border-surface-border bg-surface p-3 transition-colors hover:border-primary-500"
               role="listitem"
             >
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <Icon className="h-4 w-4 text-primary" />
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50">
+                  <Icon className="h-4 w-4 text-primary-700" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-medium truncate">{resource.title}</p>
-                  <p className="text-xs text-muted-foreground capitalize">{resource.type}</p>
+                  <p className="truncate font-medium">{resource.title}</p>
+                  <p className="text-xs capitalize text-ink-muted">{resource.type}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Badge
                   variant={isCompleted ? 'success' : 'outline'}
-                  className="gap-1 cursor-pointer transition-colors"
+                  className="cursor-pointer gap-1 transition-colors"
                   onClick={() => !isUpdatingResource && toggleResource(resource)}
                 >
                   {isCompleted ? (
@@ -119,16 +121,14 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
                   )}
                   {isCompleted ? 'Completed' : 'Mark Complete'}
                 </Badge>
-                {isUpdatingResource && (
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                )}
+                {isUpdatingResource && <Loader2 className="h-4 w-4 animate-spin text-ink-muted" />}
               </div>
             </div>
           );
         })}
       </div>
-      <div className="pt-2 border-t border-border">
-        <label className="block text-sm font-medium mb-2">Overall Progress</label>
+      <div className="border-t border-surface-border pt-2">
+        <label className="mb-2 block text-sm font-medium">Overall Progress</label>
         <div className="flex items-center gap-3">
           <input
             type="range"
@@ -143,11 +143,11 @@ export function ProgressUpdater({ enrollmentId, resources = [], onProgressChange
                   )
                 : 0
             }
-            onChange={e => updateProgressPercent(parseInt(e.target.value))}
+            onChange={e => updateProgressPercent(parseInt(e.target.value, 10))}
             disabled={updating.has(enrollmentId)}
-            className="flex-1 h-2 bg-surface-subtle rounded-lg appearance-none accent-primary cursor-pointer"
+            className="h-2 flex-1 cursor-pointer appearance-none rounded-lg bg-surface-subtle accent-primary-600"
           />
-          <span className="text-sm font-mono text-muted-foreground w-10 text-right">
+          <span className="w-10 text-right font-mono text-sm text-ink-muted">
             {resources.length
               ? Math.round(
                   (resources.filter(r => resources.some(c => c.id === r.id)).length /

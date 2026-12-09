@@ -1,12 +1,17 @@
+'use client';
+
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams, useRouter } from 'next/navigation';
 import {
-  useStartAttempt,
-  useAutosave as useAutosaveMutation,
-  useSubmitAttempt,
-  useAttemptTimer,
-} from './attempts.hooks.js';
-import { useAutosave as useDebouncedAutosave } from './useAutosave.js';
+  AlertCircle,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Loader2,
+  Save,
+  Send,
+} from 'lucide-react';
 import {
   Badge,
   Button,
@@ -16,17 +21,14 @@ import {
   Modal,
   Progress,
   useToast,
-} from '../../components/index.js';
+} from '@/components';
 import {
-  Loader2,
-  Save,
-  Send,
-  ChevronLeft,
-  ChevronRight,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-} from 'lucide-react';
+  useAttemptTimer,
+  useAutosave as useAutosaveMutation,
+  useStartAttempt,
+  useSubmitAttempt,
+} from './attempts.hooks';
+import { useAutosave as useDebouncedAutosave } from './useAutosave';
 
 const STATUS_CONFIG = {
   in_progress: { label: 'In Progress', variant: 'warning', icon: Loader2 },
@@ -46,10 +48,12 @@ function StatusBadge({ status }) {
   );
 }
 
-function AttemptScreen() {
+export function AttemptScreen() {
   const { id: questionnaireId } = useParams();
-  const navigate = useNavigate();
+  const router = useRouter();
   const toast = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -91,9 +95,9 @@ function AttemptScreen() {
       await autosave.flush();
       await submitMutation.mutateAsync();
       setShowSubmitConfirm(false);
-      navigate(`/trainee/results/${attemptId}`);
+      router.push(`/trainee/results/${attemptId}`);
     } catch (err) {
-      toast.error(
+      toastRef.current.error(
         'Submission Failed',
         err.response?.data?.error?.message ||
           'We could not submit your attempt. Please check your connection and try again.'
@@ -101,7 +105,18 @@ function AttemptScreen() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [isSubmitting, attemptId, autosave, submitMutation, toast, navigate]);
+  }, [isSubmitting, attemptId, autosave, submitMutation, router]);
+
+  // Warn before accidental unload/refresh while an attempt is in progress
+  useEffect(() => {
+    if (!attemptId || isSubmitting || typeof window === 'undefined') return undefined;
+    const handleBeforeUnload = e => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [attemptId, isSubmitting]);
 
   // Start attempt once on mount
   useEffect(() => {
@@ -122,16 +137,16 @@ function AttemptScreen() {
           }
         },
         onError: err => {
-          toast.error(
+          toastRef.current.error(
             'Unable to Start Assessment',
             err.response?.data?.error?.message ||
               'This assessment is unavailable or you have reached the maximum attempts.'
           );
-          navigate('/trainee/assessments');
+          router.push('/trainee/assessments');
         },
       });
     }
-  }, [questionnaireId, startMutation, navigate, toast]);
+  }, [questionnaireId, startMutation, router]);
 
   // Handle auto-expiry
   useEffect(() => {
@@ -199,11 +214,11 @@ function AttemptScreen() {
   if (startMutation.isPending) {
     return (
       <div
-        className="flex flex-col items-center justify-center min-h-[400px] gap-3"
+        className="flex min-h-[400px] flex-col items-center justify-center gap-3"
         role="status"
         aria-live="polite"
       >
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary-600" />
         <p className="text-sm text-ink-muted">Preparing your assessment...</p>
       </div>
     );
@@ -211,15 +226,15 @@ function AttemptScreen() {
 
   if (!questions.length) {
     return (
-      <div className="flex items-center justify-center min-h-[400px] px-4 text-center">
+      <div className="flex min-h-[400px] items-center justify-center px-4 text-center">
         <div className="space-y-4">
-          <AlertCircle className="h-12 w-12 text-ink-muted mx-auto" aria-hidden="true" />
+          <AlertCircle className="mx-auto h-12 w-12 text-ink-muted" aria-hidden="true" />
           <h1 className="text-lg font-semibold text-ink">No questions available</h1>
           <p className="text-sm text-ink-muted">
             This assessment does not have any published questions yet.
           </p>
           <Button
-            onClick={() => navigate('/trainee/assessments')}
+            onClick={() => router.push('/trainee/assessments')}
             variant="outline"
             className="mt-2 min-h-[44px]"
           >
@@ -247,7 +262,7 @@ function AttemptScreen() {
   return (
     <div className="min-h-screen bg-surface-subtle pb-28 sm:pb-24">
       {/* Top Timer Progress Strip */}
-      <div aria-hidden="true" className="fixed top-0 left-0 right-0 h-1.5 z-50 bg-surface-muted">
+      <div aria-hidden="true" className="fixed left-0 right-0 top-0 z-50 h-1.5 bg-surface-muted">
         <div
           className={`h-full transition-all duration-1000 ${
             isExpired ? 'bg-danger-600' : timeRemaining < 300 ? 'bg-warning-600' : 'bg-primary-600'
@@ -257,18 +272,18 @@ function AttemptScreen() {
       </div>
 
       {/* Sticky Header with Visible Mobile Timer & Autosave Indicator */}
-      <header className="sticky top-1.5 z-40 bg-surface/95 backdrop-blur-sm border-b border-surface-border">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-base sm:text-lg font-semibold text-ink truncate">
+      <header className="sticky top-1.5 z-40 border-b border-surface-border bg-surface/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <h1 className="truncate text-base font-semibold text-ink sm:text-lg">
                 {attemptMeta?.title || 'Assessment'}
               </h1>
               <StatusBadge status="in_progress" />
             </div>
             {/* Mobile compact timer */}
             <div
-              className={`flex sm:hidden items-center gap-1.5 rounded-control px-2.5 py-1 text-sm font-mono font-semibold border ${
+              className={`flex items-center gap-1.5 rounded-control border px-2.5 py-1 font-mono text-sm font-semibold sm:hidden ${
                 isExpired
                   ? 'border-danger-200 bg-danger-50 text-danger-700'
                   : timeRemaining < 300
@@ -282,7 +297,7 @@ function AttemptScreen() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-3 text-xs sm:text-sm">
+          <div className="flex items-center justify-between gap-3 text-xs sm:justify-end sm:text-sm">
             <span
               role="status"
               aria-live="polite"
@@ -298,7 +313,7 @@ function AttemptScreen() {
               <span>{autosaveLabel}</span>
             </span>
 
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden items-center gap-2 sm:flex">
               <Clock className="h-4 w-4 text-ink-muted" aria-hidden="true" />
               <span
                 className={`font-mono font-semibold ${
@@ -314,30 +329,30 @@ function AttemptScreen() {
               </span>
             </div>
 
-            <div className="hidden md:block w-36">
+            <div className="hidden w-36 md:block">
               <Progress value={progress} label="Assessment completion progress" />
             </div>
 
-            <span className="font-mono text-ink-muted tabular-nums">
+            <span className="font-mono tabular-nums text-ink-muted">
               {answeredCount}/{questions.length}
             </span>
           </div>
         </div>
       </header>
 
-      <main id="assessment-main" className="max-w-5xl mx-auto px-4 py-5 space-y-5">
+      <main id="assessment-main" className="mx-auto max-w-5xl space-y-5 px-4 py-5">
         {/* Question Navigator */}
         <nav
           aria-label="Question navigator"
-          className="p-3 sm:p-4 bg-surface rounded-card border border-surface-border"
+          className="rounded-card border border-surface-border bg-surface p-3 sm:p-4"
         >
-          <div className="flex items-center justify-between mb-3">
+          <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-ink">Question Navigator</h2>
-            <span className="text-xs sm:text-sm text-ink-muted">
+            <span className="text-xs text-ink-muted sm:text-sm">
               {answeredCount} of {questions.length} answered
             </span>
           </div>
-          <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2" role="list">
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-10" role="list">
             {questions.map((q, idx) => {
               const isAnswered = (answers[q._id] || []).length > 0;
               const isCurrent = idx === currentQuestionIndex;
@@ -346,7 +361,7 @@ function AttemptScreen() {
                   key={q._id}
                   type="button"
                   onClick={() => goToQuestion(idx)}
-                  className={`min-h-[44px] min-w-[44px] p-2 rounded-control border-2 transition-colors text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700 focus-visible:ring-offset-1 ${
+                  className={`min-h-[44px] min-w-[44px] rounded-control border-2 p-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700 focus-visible:ring-offset-1 ${
                     isCurrent
                       ? 'border-primary-700 bg-primary-50 text-primary-900'
                       : isAnswered
@@ -381,7 +396,7 @@ function AttemptScreen() {
                     {isMultipleChoice ? 'Multiple Choice' : 'Single Choice'}
                   </Badge>
                 </div>
-                <span className="text-sm font-mono text-ink-muted">
+                <span className="font-mono text-sm text-ink-muted">
                   {currentQuestion.marks || 1} mark{(currentQuestion.marks || 1) > 1 ? 's' : ''}
                   {currentQuestion.negativeMarks > 0 &&
                     ` (−${currentQuestion.negativeMarks} penalty)`}
@@ -389,7 +404,7 @@ function AttemptScreen() {
               </div>
             </CardHeader>
             <CardContent className="space-y-5 pt-5">
-              <p className="text-base sm:text-lg font-medium text-ink">{currentQuestion.text}</p>
+              <p className="text-base font-medium text-ink sm:text-lg">{currentQuestion.text}</p>
 
               <div
                 className="space-y-3"
@@ -401,7 +416,7 @@ function AttemptScreen() {
                   return (
                     <label
                       key={option.id}
-                      className={`flex items-center gap-3 min-h-[48px] p-3.5 sm:p-4 rounded-card border-2 transition-colors cursor-pointer select-none focus-within:ring-2 focus-within:ring-primary-700 ${
+                      className={`flex min-h-[48px] cursor-pointer select-none items-center gap-3 rounded-card border-2 p-3.5 transition-colors focus-within:ring-2 focus-within:ring-primary-700 sm:p-4 ${
                         isSelected
                           ? 'border-primary-700 bg-primary-50/70'
                           : 'border-surface-border bg-surface hover:border-primary-400 hover:bg-surface-subtle'
@@ -429,7 +444,7 @@ function AttemptScreen() {
                         }}
                         className="h-5 w-5 shrink-0 text-primary-700 focus:ring-2 focus:ring-primary-700"
                       />
-                      <span className="flex-1 text-sm sm:text-base text-ink">{option.text}</span>
+                      <span className="flex-1 text-sm text-ink sm:text-base">{option.text}</span>
                       {isSelected && (
                         <CheckCircle
                           className="h-5 w-5 shrink-0 text-primary-700"
@@ -446,8 +461,8 @@ function AttemptScreen() {
       </main>
 
       {/* Touch-friendly Sticky Bottom Action Bar */}
-      <footer className="fixed bottom-0 left-0 right-0 bg-surface/95 backdrop-blur-sm border-t border-surface-border px-4 py-3 z-40">
-        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <footer className="fixed bottom-0 left-0 right-0 z-40 border-t border-surface-border bg-surface/95 px-4 py-3 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -455,7 +470,7 @@ function AttemptScreen() {
               disabled={currentQuestionIndex === 0}
               className="min-h-[44px] whitespace-nowrap"
             >
-              <ChevronLeft className="h-4 w-4 mr-1" aria-hidden="true" />
+              <ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />
               Previous
             </Button>
             <Button
@@ -465,18 +480,18 @@ function AttemptScreen() {
               className="min-h-[44px] whitespace-nowrap"
             >
               Next
-              <ChevronRight className="h-4 w-4 ml-1" aria-hidden="true" />
+              <ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
 
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="ml-auto flex items-center gap-2">
             <Button
               variant="outline"
               onClick={() => autosave.flush()}
               disabled={isSubmitting || autosaveState === 'saving'}
               className="min-h-[44px] whitespace-nowrap"
             >
-              <Save className="h-4 w-4 mr-1" aria-hidden="true" />
+              <Save className="mr-1 h-4 w-4" aria-hidden="true" />
               Save Now
             </Button>
             <Button
@@ -486,7 +501,7 @@ function AttemptScreen() {
               loading={isSubmitting}
               className="min-h-[44px] whitespace-nowrap"
             >
-              <Send className="h-4 w-4 mr-1" aria-hidden="true" />
+              <Send className="mr-1 h-4 w-4" aria-hidden="true" />
               Submit Attempt
             </Button>
           </div>
@@ -505,7 +520,7 @@ function AttemptScreen() {
             <Button
               variant="outline"
               onClick={() => setShowSubmitConfirm(false)}
-              className="w-full sm:w-auto min-h-[44px]"
+              className="min-h-[44px] w-full sm:w-auto"
             >
               Review Answers
             </Button>
@@ -513,7 +528,7 @@ function AttemptScreen() {
               onClick={handleSubmit}
               disabled={isSubmitting}
               loading={isSubmitting}
-              className="w-full sm:w-auto min-h-[44px]"
+              className="min-h-[44px] w-full sm:w-auto"
             >
               Confirm Submit
             </Button>
@@ -531,7 +546,7 @@ function AttemptScreen() {
               marks.
             </div>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             <div className="rounded-control bg-surface-subtle p-3">
               <span className="text-ink-muted">Questions answered</span>
               <div className="mt-0.5 font-semibold text-ink">
@@ -549,5 +564,4 @@ function AttemptScreen() {
   );
 }
 
-export { AttemptScreen };
 export default AttemptScreen;

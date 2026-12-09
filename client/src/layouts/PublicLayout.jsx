@@ -1,17 +1,29 @@
-import { GraduationCap } from 'lucide-react';
-import { SkipLink } from '../components/a11y/index.js';
+'use client';
 
-function DefaultLink({ href, onNavigate, className, children, ...rest }) {
-  const handleClick = e => {
-    if (onNavigate) {
-      e.preventDefault();
-      onNavigate(href);
-    }
-  };
+import Link from 'next/link';
+import { GraduationCap } from 'lucide-react';
+import { SkipLink } from '@/components/a11y';
+
+function NextOrCallbackLink({ href, onNavigate, className, children, ...rest }) {
+  if (onNavigate) {
+    return (
+      <a
+        href={href}
+        onClick={e => {
+          e.preventDefault();
+          onNavigate(href);
+        }}
+        className={className}
+        {...rest}
+      >
+        {children}
+      </a>
+    );
+  }
   return (
-    <a href={href} onClick={handleClick} className={className} {...rest}>
+    <Link href={href} className={className} {...rest}>
       {children}
-    </a>
+    </Link>
   );
 }
 
@@ -22,7 +34,7 @@ export function PublicLayout({
   renderLink,
   showAuthActions = true,
 }) {
-  const LinkComponent = renderLink || DefaultLink;
+  const LinkComponent = renderLink || NextOrCallbackLink;
 
   const navLinks = [
     { label: 'Home', href: '/' },
@@ -53,7 +65,9 @@ export function PublicLayout({
             className="order-3 flex w-full items-center gap-3 overflow-x-auto border-t border-surface-border pt-2 md:order-2 md:w-auto md:gap-6 md:border-t-0 md:pt-0"
           >
             {navLinks.map(item => {
-              const active = currentPath === item.href;
+              const active =
+                currentPath === item.href ||
+                (item.href !== '/' && currentPath.startsWith(`${item.href}/`));
               return (
                 <LinkComponent
                   key={item.href}

@@ -1,6 +1,8 @@
+'use client';
+
 import { useState } from 'react';
+import Link from 'next/link';
 import { useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
 import { Bell, ShieldCheck, User } from 'lucide-react';
 import {
   Badge,
@@ -12,12 +14,12 @@ import {
   CardTitle,
   Input,
   useToast,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { selectAuth } from './authSlice.js';
-import { authApi } from './api.js';
-import { PasswordStrengthMeter } from './PasswordStrengthMeter.jsx';
-import { changePasswordSchema } from './schemas.js';
+} from '@/components';
+import { selectAuth } from '@/store/authSlice';
+import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { authApi } from './api';
+import { PasswordStrengthMeter } from './PasswordStrengthMeter';
+import { changePasswordSchema } from './schemas';
 
 export function AccountSettingsPage() {
   const toast = useToast();
@@ -119,12 +121,12 @@ export function AccountSettingsPage() {
           </dl>
 
           <div className="flex flex-wrap gap-2 border-t border-surface-border pt-4">
-            <Link to="/profile">
+            <Link href="/profile">
               <Button variant="outline" size="sm" leftIcon={<User className="h-4 w-4" />}>
                 Edit Profile
               </Button>
             </Link>
-            <Link to="/notifications">
+            <Link href="/notifications">
               <Button variant="ghost" size="sm" leftIcon={<Bell className="h-4 w-4" />}>
                 Notifications
               </Button>

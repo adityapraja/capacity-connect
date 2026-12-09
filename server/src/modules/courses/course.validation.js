@@ -25,28 +25,40 @@ export const idParamSchema = {
   params: z.object({ id: objectIdSchema }).strict(),
 };
 
+export const publicIdOrSlugParamSchema = {
+  params: z.object({ idOrSlug: z.string().trim().min(1).max(200) }).strict(),
+};
+
+const baseCatalogQueryShape = {
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  sort: z
+    .string()
+    .trim()
+    .default('-createdAt')
+    .refine(
+      val =>
+        val
+          .split(',')
+          .filter(Boolean)
+          .every(part => ALLOWED_SORT_FIELDS.has(part.replace(/^-/, ''))),
+      'Invalid sort field'
+    ),
+  subject: objectIdSchema.optional(),
+  level: z.enum(COURSE_LEVEL).optional(),
+  trainer: objectIdSchema.optional(),
+  isFeatured: booleanQuerySchema,
+  q: z.string().trim().max(100).optional(),
+};
+
+export const listPublicCoursesQuerySchema = {
+  query: z.object(baseCatalogQueryShape),
+};
+
 export const listCoursesQuerySchema = {
   query: z.object({
-    page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(20),
-    sort: z
-      .string()
-      .trim()
-      .default('-createdAt')
-      .refine(
-        val =>
-          val
-            .split(',')
-            .filter(Boolean)
-            .every(part => ALLOWED_SORT_FIELDS.has(part.replace(/^-/, ''))),
-        'Invalid sort field'
-      ),
-    subject: objectIdSchema.optional(),
-    level: z.enum(COURSE_LEVEL).optional(),
-    trainer: objectIdSchema.optional(),
+    ...baseCatalogQueryShape,
     status: z.enum(COURSE_STATUS).optional(),
-    isFeatured: booleanQuerySchema,
-    q: z.string().trim().max(100).optional(),
     fields: z.string().trim().max(200).optional(),
   }),
 };

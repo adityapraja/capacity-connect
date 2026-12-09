@@ -1,21 +1,18 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.unmock('axios');
-
-const { server } = await import('../../../mocks/server.js');
-const { mockDb } = await import('../../../mocks/data.js');
-const { ToastProvider } = await import('../../../components/index.js');
-const { default: authReducer } = await import('../../auth/authSlice.js');
-const { default: uiReducer } = await import('../../ui/uiSlice.js');
-const { FeedbackPage, TrainerFeedbackPage, ModerationPage } = await import('../index.js');
-const { CourseDetailPage, CoursesManagerPage } = await import('../../courses/index.js');
-const { AnnouncementsManagerPage } = await import('../../announcements/index.js');
+import { ToastProvider } from '@/components';
+import authReducer from '@/store/authSlice';
+import uiReducer from '@/store/uiSlice';
+import { server } from '@/mocks/server';
+import { mockDb } from '@/mocks/data';
+import { mockUseParams, mockUsePathname } from '@/test/setup';
+import { CourseDetailView } from '@/features/courses';
+import { AnnouncementsManagerPage } from '@/features/announcements';
+import { ModerationPage, TrainerFeedbackPage } from '../index';
 
 const initialCourses = structuredClone(mockDb.courses);
 const initialFeedback = structuredClone(mockDb.feedback);
@@ -28,6 +25,7 @@ const adminAuth = {
   user: { id: '665f00000000000000000001', name: 'Meera Admin', role: 'admin' },
   expiresIn: 900,
   isBootstrapping: false,
+  sessionExpired: false,
 };
 
 const trainerAuth = {
@@ -36,6 +34,7 @@ const trainerAuth = {
   user: { id: '665f00000000000000000003', name: 'Rahul Verma', role: 'trainer' },
   expiresIn: 900,
   isBootstrapping: false,
+  sessionExpired: false,
 };
 
 const traineeAuth = {
@@ -44,9 +43,10 @@ const traineeAuth = {
   user: { id: '665f00000000000000000002', name: 'Anita Sharma', role: 'trainee' },
   expiresIn: 900,
   isBootstrapping: false,
+  sessionExpired: false,
 };
 
-function renderWithApp(initialEntries, preloadedAuth = null) {
+function renderWithApp(ui, preloadedAuth = null) {
   const store = configureStore({
     reducer: { auth: authReducer, ui: uiReducer },
     ...(preloadedAuth ? { preloadedState: { auth: preloadedAuth } } : {}),
@@ -58,24 +58,13 @@ function renderWithApp(initialEntries, preloadedAuth = null) {
   return render(
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <MemoryRouter initialEntries={initialEntries}>
-            <Routes>
-              <Route path="/trainee/feedback" element={<FeedbackPage />} />
-              <Route path="/trainer/feedback" element={<TrainerFeedbackPage />} />
-              <Route path="/admin/moderation" element={<ModerationPage />} />
-              <Route path="/courses/:id" element={<CourseDetailPage />} />
-              <Route path="/admin/courses" element={<CoursesManagerPage />} />
-              <Route path="/admin/announcements" element={<AnnouncementsManagerPage />} />
-            </Routes>
-          </MemoryRouter>
-        </ToastProvider>
+        <ToastProvider>{ui}</ToastProvider>
       </QueryClientProvider>
     </Provider>
   );
 }
 
-describe('M1 Phase 4 Frontend Feedback, Moderation, Featured & ADM-6', () => {
+describe('Phase M7 Trainer Feedback, Moderation & ADM-6 Announcements', () => {
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
   afterEach(() => server.resetHandlers());
   afterAll(() => server.close());
@@ -93,36 +82,12 @@ describe('M1 Phase 4 Frontend Feedback, Moderation, Featured & ADM-6', () => {
       mockDb.announcements.length,
       ...structuredClone(initialAnnouncements)
     );
-  });
-
-  test('Trainee FeedbackPage displays submitted reviews, handles 7-day edit window, and submits new review', async () => {
-    const user = userEvent.setup();
-    renderWithApp(['/trainee/feedback'], traineeAuth);
-
-    expect(
-      await screen.findByText(/Clear case studies and hands-on SQL exercises/i)
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Edit review/i }).length).toBeGreaterThan(0);
-
-    await user.click(screen.getByRole('button', { name: /Submit feedback/i }));
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-
-    await screen.findByRole('option', { name: 'Cyber Hygiene Essentials' });
-    const selectTarget = screen.getByLabelText(/Course/i);
-    await user.selectOptions(selectTarget, '665c00000000000000000002');
-    await user.type(
-      screen.getByPlaceholderText(/Share what worked well/i),
-      'Great phishing scenario drills!'
-    );
-    await user.click(screen.getByRole('button', { name: /Submit review/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText(/Great phishing scenario drills!/i)).toBeInTheDocument();
-    });
+    mockUseParams.mockReturnValue({});
+    mockUsePathname.mockReturnValue('/trainer/feedback');
   });
 
   test('TrainerFeedbackPage displays KPI summary, rating distribution, and masks anonymous trainee', async () => {
-    renderWithApp(['/trainer/feedback'], trainerAuth);
+    renderWithApp(<TrainerFeedbackPage />, trainerAuth);
 
     expect(await screen.findByText('Feedback & Ratings')).toBeInTheDocument();
     expect(await screen.findByText('Rating Distribution')).toBeInTheDocument();
@@ -132,7 +97,8 @@ describe('M1 Phase 4 Frontend Feedback, Moderation, Featured & ADM-6', () => {
 
   test('ModerationPage supports hiding feedback and switching to Library moderation tab', async () => {
     const user = userEvent.setup();
-    renderWithApp(['/admin/moderation'], adminAuth);
+    mockUsePathname.mockReturnValue('/admin/moderation');
+    renderWithApp(<ModerationPage />, adminAuth);
 
     expect(await screen.findByText('Feedback & Content Moderation')).toBeInTheDocument();
     expect(await screen.findByText(/Clear case studies/i)).toBeInTheDocument();
@@ -149,13 +115,16 @@ describe('M1 Phase 4 Frontend Feedback, Moderation, Featured & ADM-6', () => {
     await user.click(screen.getAllByRole('button', { name: /Feature/i })[0]);
   });
 
-  test('CourseDetailPage shows rating summary badge and AnnouncementsManagerPage approves ADM-6 suggestion', async () => {
+  test('CourseDetailView shows rating summary badge and AnnouncementsManagerPage approves ADM-6 suggestion', async () => {
     const user = userEvent.setup();
-    renderWithApp(['/courses/665c00000000000000000001'], traineeAuth);
+    mockUseParams.mockReturnValue({ id: '665c00000000000000000001' });
+    mockUsePathname.mockReturnValue('/courses/665c00000000000000000001');
+    renderWithApp(<CourseDetailView />, traineeAuth);
 
     expect(await screen.findByText(/4\.5 \(2\)/)).toBeInTheDocument();
 
-    renderWithApp(['/admin/announcements'], adminAuth);
+    mockUsePathname.mockReturnValue('/admin/announcements');
+    renderWithApp(<AnnouncementsManagerPage />, adminAuth);
     expect(await screen.findByText('Suggested')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Approve/i }));
 

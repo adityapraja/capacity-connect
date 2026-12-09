@@ -2,9 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router-dom';
-import authReducer from '../../auth/authSlice.js';
-import { HelpGuidePage } from '../HelpGuidePage.jsx';
+import authReducer from '@/store/authSlice';
+import { HelpGuideView } from '../HelpGuideView.jsx';
 
 function renderWithAuth(preloadedAuth = {}) {
   const store = configureStore({
@@ -13,9 +12,8 @@ function renderWithAuth(preloadedAuth = {}) {
       auth: {
         accessToken: null,
         user: null,
-        expiresIn: 0,
         isAuthenticated: false,
-        isBootstrapping: false,
+        bootstrapped: true,
         sessionExpired: false,
         ...preloadedAuth,
       },
@@ -24,14 +22,12 @@ function renderWithAuth(preloadedAuth = {}) {
 
   return render(
     <Provider store={store}>
-      <MemoryRouter>
-        <HelpGuidePage />
-      </MemoryRouter>
+      <HelpGuideView />
     </Provider>
   );
 }
 
-describe('Phase 6 M2 - HelpGuidePage', () => {
+describe('Phase M4 - HelpGuideView', () => {
   it('defaults to Trainee Guide for unauthenticated visitors and allows switching tabs', () => {
     renderWithAuth();
 

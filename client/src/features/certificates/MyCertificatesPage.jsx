@@ -1,7 +1,9 @@
+'use client';
+
 import { useState } from 'react';
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { Download, Eye, Award } from 'lucide-react';
+import { Award, Download, Eye } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -16,8 +18,8 @@ import {
   SkeletonCard,
   Table,
   useToast,
-} from '../../components/index.js';
-import { certificatesApi } from './api.js';
+} from '@/components';
+import { certificatesApi } from './api';
 
 function formatDate(iso) {
   if (!iso) return '—';
@@ -25,6 +27,7 @@ function formatDate(iso) {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: 'UTC',
   });
 }
 
@@ -104,8 +107,8 @@ export function MyCertificatesPage() {
       header: 'Certificate',
       render: cert => (
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-primary-50 rounded-control text-primary-700 shrink-0">
-            <Award className="w-5 h-5" aria-hidden="true" />
+          <div className="shrink-0 rounded-control bg-primary-50 p-2 text-primary-700">
+            <Award className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
             <p className="font-medium text-ink">{cert.certificateNo}</p>
@@ -158,7 +161,7 @@ export function MyCertificatesPage() {
               size="sm"
               onClick={() => handleDownload(cert)}
               disabled={downloading === certId}
-              leftIcon={<Download className="w-4 h-4" />}
+              leftIcon={<Download className="h-4 w-4" />}
             >
               {downloading === certId ? 'Downloading...' : 'Download'}
             </Button>
@@ -166,7 +169,7 @@ export function MyCertificatesPage() {
               variant="outline"
               size="sm"
               onClick={() => handleVerify(cert)}
-              leftIcon={<Eye className="w-4 h-4" />}
+              leftIcon={<Eye className="h-4 w-4" />}
             >
               Verify
             </Button>
@@ -195,9 +198,9 @@ export function MyCertificatesPage() {
             <EmptyState
               title="No certificates yet"
               description="Complete an enrolled course and pass all assessments to earn your first certificate."
-              icon={<Award className="w-8 h-8" aria-hidden="true" />}
+              icon={<Award className="h-8 w-8" aria-hidden="true" />}
               action={
-                <Link to="/trainee/courses">
+                <Link href="/trainee/courses">
                   <Button className="min-h-[44px]">Browse Courses</Button>
                 </Link>
               }
@@ -210,17 +213,17 @@ export function MyCertificatesPage() {
                   const certId = certificate.id || certificate._id;
                   return (
                     <Card key={certId} role="listitem" className="border border-surface-border">
-                      <CardContent className="p-4 space-y-3">
+                      <CardContent className="space-y-3 p-4">
                         <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="p-2 bg-primary-50 rounded-control text-primary-700 shrink-0">
-                              <Award className="w-5 h-5" aria-hidden="true" />
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="shrink-0 rounded-control bg-primary-50 p-2 text-primary-700">
+                              <Award className="h-5 w-5" aria-hidden="true" />
                             </div>
                             <div className="min-w-0">
-                              <p className="font-semibold text-ink truncate">
+                              <p className="truncate font-semibold text-ink">
                                 {certificate.certificateNo}
                               </p>
-                              <p className="text-sm text-ink-muted truncate">
+                              <p className="truncate text-sm text-ink-muted">
                                 {certificate.course?.title || 'Unknown Course'}
                               </p>
                             </div>
@@ -230,7 +233,7 @@ export function MyCertificatesPage() {
                           </Badge>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 text-xs text-ink-muted bg-surface-subtle rounded-control p-2.5">
+                        <div className="grid grid-cols-2 gap-2 rounded-control bg-surface-subtle p-2.5 text-xs text-ink-muted">
                           <div>
                             <span className="block">Issued</span>
                             <span className="font-medium text-ink">
@@ -239,7 +242,7 @@ export function MyCertificatesPage() {
                           </div>
                           <div>
                             <span className="block">Score</span>
-                            <span className="font-medium text-ink tabular-nums">
+                            <span className="font-medium tabular-nums text-ink">
                               {certificate.scorePercent !== null &&
                               certificate.scorePercent !== undefined
                                 ? `${certificate.scorePercent.toFixed(1)}%`
@@ -253,16 +256,16 @@ export function MyCertificatesPage() {
                             variant="primary"
                             onClick={() => handleDownload(certificate)}
                             disabled={downloading === certId}
-                            leftIcon={<Download className="w-4 h-4" />}
-                            className="w-full min-h-[44px]"
+                            leftIcon={<Download className="h-4 w-4" />}
+                            className="min-h-[44px] w-full"
                           >
                             {downloading === certId ? 'Downloading...' : 'Download PDF'}
                           </Button>
                           <Button
                             variant="outline"
                             onClick={() => handleVerify(certificate)}
-                            leftIcon={<Eye className="w-4 h-4" />}
-                            className="w-full min-h-[44px]"
+                            leftIcon={<Eye className="h-4 w-4" />}
+                            className="min-h-[44px] w-full"
                           >
                             Verify Details
                           </Button>
@@ -308,15 +311,15 @@ export function MyCertificatesPage() {
               <Button
                 variant="outline"
                 onClick={closeModal}
-                className="w-full sm:w-auto min-h-[44px]"
+                className="min-h-[44px] w-full sm:w-auto"
               >
                 Close
               </Button>
               <Button
                 onClick={() => handleDownload(viewingCertificate)}
                 disabled={downloading === (viewingCertificate.id || viewingCertificate._id)}
-                leftIcon={<Download className="w-4 h-4" />}
-                className="w-full sm:w-auto min-h-[44px]"
+                leftIcon={<Download className="h-4 w-4" />}
+                className="min-h-[44px] w-full sm:w-auto"
               >
                 Download PDF
               </Button>
@@ -324,16 +327,16 @@ export function MyCertificatesPage() {
           }
         >
           <div className="space-y-4">
-            <div className="p-4 bg-primary-50 rounded-card border border-primary-200">
+            <div className="rounded-card border border-primary-200 bg-primary-50 p-4">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary-100 rounded-control text-primary-700 shrink-0">
-                  <Award className="w-6 h-6" aria-hidden="true" />
+                <div className="shrink-0 rounded-control bg-primary-100 p-2 text-primary-700">
+                  <Award className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-semibold text-lg text-ink truncate">
+                  <p className="truncate text-lg font-semibold text-ink">
                     {viewingCertificate.certificateNo}
                   </p>
-                  <p className="text-sm text-ink-muted truncate">
+                  <p className="truncate text-sm text-ink-muted">
                     {viewingCertificate.course?.title || 'Unknown Course'}
                   </p>
                 </div>
@@ -341,30 +344,30 @@ export function MyCertificatesPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="p-3 bg-surface-subtle rounded-control">
+              <div className="rounded-control bg-surface-subtle p-3">
                 <p className="text-xs text-ink-muted">Course</p>
                 <p className="font-medium text-ink">{viewingCertificate.course?.title || '—'}</p>
               </div>
-              <div className="p-3 bg-surface-subtle rounded-control">
+              <div className="rounded-control bg-surface-subtle p-3">
                 <p className="text-xs text-ink-muted">Issued Date</p>
                 <p className="font-medium text-ink">{formatDate(viewingCertificate.issuedAt)}</p>
               </div>
-              <div className="p-3 bg-surface-subtle rounded-control">
+              <div className="rounded-control bg-surface-subtle p-3">
                 <p className="text-xs text-ink-muted">Score</p>
-                <p className="font-medium text-ink tabular-nums">
+                <p className="font-medium tabular-nums text-ink">
                   {viewingCertificate.scorePercent !== null &&
                   viewingCertificate.scorePercent !== undefined
                     ? `${viewingCertificate.scorePercent.toFixed(1)}%`
                     : '—'}
                 </p>
               </div>
-              <div className="p-3 bg-surface-subtle rounded-control">
+              <div className="rounded-control bg-surface-subtle p-3">
                 <p className="text-xs text-ink-muted">Verification Code</p>
                 <p className="font-mono font-medium text-ink">
                   {viewingCertificate.verificationCode}
                 </p>
               </div>
-              <div className="p-3 bg-surface-subtle rounded-control sm:col-span-2 flex items-center justify-between">
+              <div className="flex items-center justify-between rounded-control bg-surface-subtle p-3 sm:col-span-2">
                 <span className="text-xs text-ink-muted">Status</span>
                 <Badge variant={viewingCertificate.revokedAt ? 'danger' : 'success'}>
                   {viewingCertificate.revokedAt ? 'Revoked' : 'Valid'}
@@ -372,10 +375,10 @@ export function MyCertificatesPage() {
               </div>
             </div>
 
-            <div className="p-3.5 bg-success-50 border border-success-200 rounded-control">
+            <div className="rounded-control border border-success-200 bg-success-50 p-3.5">
               <p className="text-xs text-success-900">
                 <strong>Public Verification Link:</strong>
-                <span className="font-mono block mt-1 break-all">
+                <span className="mt-1 block break-all font-mono">
                   {typeof window !== 'undefined'
                     ? `${window.location.origin}/certificates/verify/${viewingCertificate.verificationCode}`
                     : `/certificates/verify/${viewingCertificate.verificationCode}`}

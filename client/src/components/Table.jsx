@@ -1,3 +1,5 @@
+'use client';
+
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { EmptyState } from './EmptyState.jsx';
 import { SkeletonTable } from './Skeleton.jsx';

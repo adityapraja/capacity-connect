@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cc-primary: #1d4ed8;
+  --cc-primary-hover: #1e40af;
+  --cc-surface: #ffffff;
+  --cc-surface-subtle: #f8fafc;
+  --cc-border: #e2e8f0;
+  --cc-ink: #0f172a;
+  --cc-ink-muted: #475569;
+  --cc-radius-control: 0.5rem;
+  --cc-radius-card: 0.75rem;
+}
+
+@layer base {
+  body {
+    font-family: theme('fontFamily.sans');
+    color: var(--cc-ink);
+    background-color: var(--cc-surface-subtle);
+  }
+
+  *:focus-visible {
+    outline: 2px solid theme('colors.primary.700');
+    outline-offset: 2px;
+  }
+}

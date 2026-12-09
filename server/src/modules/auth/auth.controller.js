@@ -6,6 +6,8 @@ import { generateOpaqueToken } from './auth.utils.js';
 
 const REFRESH_COOKIE_NAME = 'refreshToken';
 const CSRF_COOKIE_NAME = 'cc_csrf';
+const AUTH_HINT_COOKIE_NAME = 'cc_auth';
+const ROLE_HINT_COOKIE_NAME = 'cc_role';
 const REFRESH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function getCookieBaseOptions() {
@@ -25,7 +27,7 @@ function getRefreshCookieOptions() {
   };
 }
 
-function getCsrfCookieOptions() {
+function getPublicCookieOptions() {
   return {
     ...getCookieBaseOptions(),
     httpOnly: false,
@@ -33,21 +35,34 @@ function getCsrfCookieOptions() {
   };
 }
 
-function setSessionCookies(res, refreshToken) {
+function setSessionCookies(res, refreshToken, role) {
   const csrfToken = generateOpaqueToken(16);
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
     ...getRefreshCookieOptions(),
     maxAge: REFRESH_MAX_AGE_MS,
   });
   res.cookie(CSRF_COOKIE_NAME, csrfToken, {
-    ...getCsrfCookieOptions(),
+    ...getPublicCookieOptions(),
     maxAge: REFRESH_MAX_AGE_MS,
   });
+  res.cookie(AUTH_HINT_COOKIE_NAME, '1', {
+    ...getPublicCookieOptions(),
+    maxAge: REFRESH_MAX_AGE_MS,
+  });
+  if (role) {
+    res.cookie(ROLE_HINT_COOKIE_NAME, String(role), {
+      ...getPublicCookieOptions(),
+      maxAge: REFRESH_MAX_AGE_MS,
+    });
+  }
 }
 
 function clearSessionCookies(res) {
+  const publicOpts = getPublicCookieOptions();
   res.clearCookie(REFRESH_COOKIE_NAME, getRefreshCookieOptions());
-  res.clearCookie(CSRF_COOKIE_NAME, getCsrfCookieOptions());
+  res.clearCookie(CSRF_COOKIE_NAME, publicOpts);
+  res.clearCookie(AUTH_HINT_COOKIE_NAME, publicOpts);
+  res.clearCookie(ROLE_HINT_COOKIE_NAME, publicOpts);
 }
 
 function verifyCsrfToken(req) {
@@ -70,7 +85,7 @@ export async function login(req, res) {
     userAgent: req.get('user-agent'),
     ip: req.ip,
   });
-  setSessionCookies(res, result.refreshToken);
+  setSessionCookies(res, result.refreshToken, result.user?.role);
   return ApiResponse.ok(res, {
     accessToken: result.accessToken,
     expiresIn: result.expiresIn,
@@ -89,7 +104,7 @@ export async function refresh(req, res) {
       userAgent: req.get('user-agent'),
       ip: req.ip,
     });
-    setSessionCookies(res, result.refreshToken);
+    setSessionCookies(res, result.refreshToken, result.user?.role);
     return ApiResponse.ok(res, {
       accessToken: result.accessToken,
       expiresIn: result.expiresIn,

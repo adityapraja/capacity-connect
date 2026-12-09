@@ -19,7 +19,7 @@ import {
   ToastProvider,
   useToast,
 } from '../index.js';
-import { ComponentDemoPage } from '../../pages/ComponentDemoPage.jsx';
+import { ComponentDemoPage } from '../../features/demo/ComponentDemoPage.jsx';
 
 function ToastTester() {
   const toast = useToast();

@@ -1,2 +1,2 @@
-export { NotFoundPage } from './NotFoundPage.jsx';
-export { ServerErrorPage } from './ServerErrorPage.jsx';
+export { NotFoundPage } from './NotFoundPage';
+export { ServerErrorPage } from './ServerErrorPage';

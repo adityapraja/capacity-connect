@@ -1,17 +1,10 @@
+'use client';
+
 import { useState } from 'react';
+import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import {
-  Badge,
-  Button,
-  Input,
-  Modal,
-  Pagination,
-  Select,
-  Table,
-  useToast,
-} from '../../components/index.js';
-import { adminUsersApi } from './api.js';
+import { Badge, Button, Input, Modal, Pagination, Select, Table, useToast } from '@/components';
+import { adminUsersApi } from './api';
 
 const ROLE_FILTER_OPTIONS = [
   { value: 'trainee', label: 'Trainee' },
@@ -177,7 +170,7 @@ export function UserManagementPage() {
           </p>
         </div>
         <Link
-          to="/admin/users/pending"
+          href="/admin/users/pending"
           className="rounded-control bg-primary-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-primary-700"
         >
           Pending approvals

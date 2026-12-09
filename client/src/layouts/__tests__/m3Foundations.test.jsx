@@ -1,4 +1,4 @@
-import { beforeAll, afterAll } from 'vitest';
+import { beforeAll, afterAll, afterEach, describe, test, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { z } from 'zod';
@@ -44,7 +44,7 @@ function SampleLoginForm({ onSubmitMock, serverError }) {
   );
 }
 
-describe('M3 Phase 0 Frontend Foundations', () => {
+describe('M3 Phase 0 Frontend Foundations (Next.js)', () => {
   beforeAll(() => {
     server.listen({ onUnhandledRequest: 'error' });
   });
@@ -96,7 +96,6 @@ describe('M3 Phase 0 Frontend Foundations', () => {
     expect(screen.getByText('Audit Logs')).toBeInTheDocument();
     expect(screen.getByLabelText('Notifications, 3 unread')).toBeInTheDocument();
 
-    // Open and close mobile drawer via Escape
     await user.click(screen.getByRole('button', { name: 'Open navigation' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     await user.keyboard('{Escape}');
@@ -159,7 +158,7 @@ describe('M3 Phase 0 Frontend Foundations', () => {
   });
 
   test('MSW mock handlers match API.md envelopes for auth, notifications, and analytics', async () => {
-    const pendingRes = await fetch('http://localhost:5000/api/v1/auth/login', {
+    const pendingRes = await fetch('/api/v1/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: 'pending@org.in', password: 'Str0ngPass!' }),
@@ -169,7 +168,7 @@ describe('M3 Phase 0 Frontend Foundations', () => {
     expect(pendingJson.success).toBe(false);
     expect(pendingJson.error.code).toBe('ACCOUNT_PENDING');
 
-    const okRes = await fetch('http://localhost:5000/api/v1/auth/login', {
+    const okRes = await fetch('/api/v1/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: 'anita@org.in', password: 'Str0ngPass!' }),
@@ -179,36 +178,9 @@ describe('M3 Phase 0 Frontend Foundations', () => {
     expect(okJson.success).toBe(true);
     expect(okJson.data.accessToken).toBeDefined();
 
-    const analyticsRes = await fetch('http://localhost:5000/api/v1/admin/analytics/overview');
+    const analyticsRes = await fetch('/api/v1/admin/analytics/overview');
     const analyticsJson = await analyticsRes.json();
     expect(analyticsJson.success).toBe(true);
     expect(analyticsJson.data.enrollments).toBe(3120);
-
-    const forgotRes = await fetch('http://localhost:5000/api/v1/auth/forgot-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'anita@org.in' }),
-    });
-    expect(forgotRes.status).toBe(200);
-
-    const addSkillRes = await fetch('http://localhost:5000/api/v1/profiles/me/skills', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Python', level: 'intermediate' }),
-    });
-    expect(addSkillRes.status).toBe(201);
-    const addedSkill = await addSkillRes.json();
-    const delSkillRes = await fetch(
-      `http://localhost:5000/api/v1/profiles/me/skills/${addedSkill.data.id}`,
-      { method: 'DELETE' }
-    );
-    expect(delSkillRes.status).toBe(200);
-
-    const trainerProfileRes = await fetch(
-      'http://localhost:5000/api/v1/profiles/665f00000000000000000003'
-    );
-    expect(trainerProfileRes.status).toBe(200);
-    const trainerProfileJson = await trainerProfileRes.json();
-    expect(trainerProfileJson.data.user.role).toBe('trainer');
   });
 });

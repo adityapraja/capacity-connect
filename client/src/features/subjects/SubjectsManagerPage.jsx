@@ -1,20 +1,13 @@
+'use client';
+
 import { useState } from 'react';
+import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import {
-  Badge,
-  Button,
-  Input,
-  Modal,
-  Pagination,
-  Select,
-  Table,
-  useToast,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { subjectsApi } from './api.js';
-import { subjectSchema } from './schemas.js';
+import { Badge, Button, Input, Modal, Pagination, Select, Table, useToast } from '@/components';
+import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { subjectsApi } from './api';
+import { subjectSchema } from './schemas';
 
 const STATUS_FILTER_OPTIONS = [
   { value: 'true', label: 'Active' },
@@ -27,7 +20,7 @@ export function SubjectsManagerPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [modalMode, setModalMode] = useState(null); // null | 'create' | 'edit'
+  const [modalMode, setModalMode] = useState(null);
   const [editingSubject, setEditingSubject] = useState(null);
   const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [formError, setFormError] = useState('');
@@ -218,7 +211,7 @@ export function SubjectsManagerPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to="/admin/courses"
+            href="/admin/courses"
             className="inline-flex h-10 items-center rounded-control border border-surface-border bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
           >
             Manage courses

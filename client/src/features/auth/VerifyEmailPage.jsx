@@ -1,5 +1,8 @@
+'use client';
+
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { CheckCircle2 } from 'lucide-react';
 import {
   Button,
@@ -9,13 +12,13 @@ import {
   CardHeader,
   CardTitle,
   Input,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { authApi } from './api.js';
-import { verifyEmailSchema } from './schemas.js';
+} from '@/components';
+import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { authApi } from './api';
+import { verifyEmailSchema } from './schemas';
 
 export function VerifyEmailPage() {
-  const [searchParams] = useSearchParams();
+  const searchParams = useSearchParams();
   const initialToken = searchParams.get('token') || '';
   const [verified, setVerified] = useState(false);
   const [formError, setFormError] = useState(null);
@@ -115,10 +118,10 @@ export function VerifyEmailPage() {
           )}
 
           <div className="flex items-center justify-between text-sm">
-            <Link to="/login" className="font-medium text-primary-700 hover:underline">
+            <Link href="/login" className="font-medium text-primary-700 hover:underline">
               Go to Sign in
             </Link>
-            <Link to="/settings" className="text-ink-muted hover:text-ink hover:underline">
+            <Link href="/settings" className="text-ink-muted hover:text-ink hover:underline">
               Account Settings
             </Link>
           </div>

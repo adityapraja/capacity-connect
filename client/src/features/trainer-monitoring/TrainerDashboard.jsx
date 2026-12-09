@@ -1,6 +1,8 @@
+'use client';
+
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import { BookOpen, Users, Award, Activity, Download } from 'lucide-react';
 import {
   Badge,
@@ -14,10 +16,10 @@ import {
   SkeletonCard,
   Table,
   useToast,
-} from '../../components/index.js';
-import { trainerMonitoringApi } from './api.js';
-import { ParticipationPage } from './ParticipationPage.jsx';
-import { PerformancePage } from './PerformancePage.jsx';
+} from '@/components';
+import { trainerMonitoringApi } from './api';
+import { ParticipationPage } from './ParticipationPage';
+import { PerformancePage } from './PerformancePage';
 
 function formatNumber(num) {
   if (num === null || num === undefined) return '—';
@@ -26,7 +28,7 @@ function formatNumber(num) {
 
 export function TrainerDashboard() {
   const toast = useToast();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [selectedQuestionnaireId, setSelectedQuestionnaireId] = useState(null);
 
   const summaryQuery = useQuery({
@@ -199,7 +201,6 @@ export function TrainerDashboard() {
         )}
       </div>
 
-      {/* KPI Cards - stacked on mobile */}
       <section
         aria-label="Key training metrics"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -222,7 +223,6 @@ export function TrainerDashboard() {
         ))}
       </section>
 
-      {/* Questionnaires Overview */}
       <Card>
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -240,7 +240,7 @@ export function TrainerDashboard() {
               description="Create your first assessment to start tracking trainee participation and scores."
               action={
                 <Button
-                  onClick={() => navigate('/trainer/questionnaires/create')}
+                  onClick={() => router.push('/trainer/questionnaires/create')}
                   className="min-h-[44px]"
                 >
                   Create Questionnaire
@@ -260,7 +260,6 @@ export function TrainerDashboard() {
         </CardContent>
       </Card>
 
-      {/* Detail View - Participation & Performance */}
       {selectedQuestionnaireId && (
         <section aria-label="Questionnaire analytics">
           <ParticipationPage questionnaireId={selectedQuestionnaireId} />

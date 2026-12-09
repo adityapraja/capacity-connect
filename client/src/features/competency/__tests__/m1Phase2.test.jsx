@@ -1,22 +1,19 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
-
-vi.unmock('axios');
-
-const { server } = await import('../../../mocks/server.js');
-const { mockDb } = await import('../../../mocks/data.js');
-const { ToastProvider } = await import('../../../components/index.js');
-const { default: authReducer } = await import('../../auth/authSlice.js');
-const { default: uiReducer } = await import('../../ui/uiSlice.js');
-const { CoursesManagerPage } = await import('../../courses/index.js');
-const { LibraryPage } = await import('../../library/index.js');
-const { CompetencyMatrixPage, TrainerCompetencyPage } = await import('../index.js');
+import { ToastProvider } from '@/components';
+import authReducer from '@/store/authSlice';
+import uiReducer from '@/store/uiSlice';
+import { server } from '@/mocks/server';
+import { mockDb } from '@/mocks/data';
+import { mockUseParams, mockUsePathname } from '@/test/setup';
+import { CoursesManagerPage } from '@/features/courses';
+import { LibraryPage } from '@/features/library';
+import { CompetencyMatrixPage, TrainerCompetencyPage } from '../index';
 
 const initialSubjects = structuredClone(mockDb.subjects);
 const initialCourses = structuredClone(mockDb.courses);
@@ -29,6 +26,7 @@ const adminAuth = {
   user: { id: '665f00000000000000000001', name: 'Meera Admin', role: 'admin' },
   expiresIn: 900,
   isBootstrapping: false,
+  sessionExpired: false,
 };
 
 const trainerAuth = {
@@ -37,9 +35,10 @@ const trainerAuth = {
   user: { id: '665f00000000000000000003', name: 'Rahul Verma', role: 'trainer' },
   expiresIn: 900,
   isBootstrapping: false,
+  sessionExpired: false,
 };
 
-function renderWithApp(initialEntries, preloadedAuth = adminAuth) {
+function renderWithApp(ui, preloadedAuth = adminAuth) {
   const store = configureStore({
     reducer: { auth: authReducer, ui: uiReducer },
     ...(preloadedAuth ? { preloadedState: { auth: preloadedAuth } } : {}),
@@ -51,23 +50,13 @@ function renderWithApp(initialEntries, preloadedAuth = adminAuth) {
   return render(
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <MemoryRouter initialEntries={initialEntries}>
-            <Routes>
-              <Route path="/trainer/competency" element={<TrainerCompetencyPage />} />
-              <Route path="/admin/competency" element={<CompetencyMatrixPage />} />
-              <Route path="/admin/courses" element={<CoursesManagerPage />} />
-              <Route path="/trainer/library" element={<LibraryPage />} />
-              <Route path="/library" element={<LibraryPage />} />
-            </Routes>
-          </MemoryRouter>
-        </ToastProvider>
+        <ToastProvider>{ui}</ToastProvider>
       </QueryClientProvider>
     </Provider>
   );
 }
 
-describe('M1 Phase 2 Competency, Uploads & Starter Library Frontend', () => {
+describe('Phase M7 Competency Matrix, Trainer Competency & Library', () => {
   beforeAll(() => {
     server.listen({ onUnhandledRequest: 'error' });
   });
@@ -85,6 +74,8 @@ describe('M1 Phase 2 Competency, Uploads & Starter Library Frontend', () => {
       mockDb.libraryItems.length,
       ...structuredClone(initialLibraryItems)
     );
+    mockUseParams.mockReturnValue({});
+    mockUsePathname.mockReturnValue('/trainer/competency');
   });
 
   afterEach(() => {
@@ -95,7 +86,7 @@ describe('M1 Phase 2 Competency, Uploads & Starter Library Frontend', () => {
     server.close();
   });
 
-  test('TrainerCompetencyPage lists, declares with presigned evidence, edits, and removes competency', async () => {
+  test('TrainerCompetencyPage lists, declares with presigned evidence, and reflects new pending record', async () => {
     const user = userEvent.setup();
     server.use(
       http.get('*/api/v1/competency', () => {
@@ -114,7 +105,7 @@ describe('M1 Phase 2 Competency, Uploads & Starter Library Frontend', () => {
       })
     );
 
-    renderWithApp(['/trainer/competency'], trainerAuth);
+    renderWithApp(<TrainerCompetencyPage />, trainerAuth);
 
     expect(await screen.findByText('Data Analytics')).toBeInTheDocument();
     expect(screen.getAllByText('Verified').length).toBeGreaterThanOrEqual(2);
@@ -139,7 +130,8 @@ describe('M1 Phase 2 Competency, Uploads & Starter Library Frontend', () => {
 
   test('CompetencyMatrixPage displays ranked matcher, coverage gaps, and verifies unverified cell', async () => {
     const user = userEvent.setup();
-    renderWithApp(['/admin/competency'], adminAuth);
+    mockUsePathname.mockReturnValue('/admin/competency');
+    renderWithApp(<CompetencyMatrixPage />, adminAuth);
 
     expect(await screen.findByText('Who Can Train X?')).toBeInTheDocument();
     await waitFor(() => {
@@ -148,7 +140,6 @@ describe('M1 Phase 2 Competency, Uploads & Starter Library Frontend', () => {
     expect(screen.getByText(/Subject Coverage Gaps \(1\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Unverified only/i)).toBeInTheDocument();
 
-    // Click Priya Nair's unverified Data Analytics cell ("Lv 3 · 4y") to verify
     await user.click(screen.getByRole('button', { name: 'Lv 3 · 4y' }));
     const dialog = screen.getByRole('dialog');
     await user.type(within(dialog).getByLabelText(/Verification notes/i), 'Approved dossier');
@@ -161,7 +152,8 @@ describe('M1 Phase 2 Competency, Uploads & Starter Library Frontend', () => {
 
   test('CoursesManagerPage displays matched trainer suggestions and 1-click assigns trainer', async () => {
     const user = userEvent.setup();
-    renderWithApp(['/admin/courses'], adminAuth);
+    mockUsePathname.mockReturnValue('/admin/courses');
+    renderWithApp(<CoursesManagerPage />, adminAuth);
 
     expect(await screen.findByText('Data Analytics 101')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Create course/i }));
@@ -174,9 +166,10 @@ describe('M1 Phase 2 Competency, Uploads & Starter Library Frontend', () => {
     expect(within(dialog).getByRole('checkbox', { name: /Rahul Verma/i })).toBeChecked();
   });
 
-  test('LibraryPage browses resources, uploads via presign, and publishes new item', async () => {
+  test('LibraryPage browses resources, uploads via presign, and publishes new item for trainer', async () => {
     const user = userEvent.setup();
-    renderWithApp(['/trainer/library'], trainerAuth);
+    mockUsePathname.mockReturnValue('/trainer/library');
+    renderWithApp(<LibraryPage />, trainerAuth);
 
     expect(await screen.findByText('Exploratory Data Analysis Workbook')).toBeInTheDocument();
     expect(screen.getByText('OWASP Endpoint Security Checklist')).toBeInTheDocument();

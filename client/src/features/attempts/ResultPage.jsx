@@ -1,29 +1,31 @@
-import { useNavigate, useParams } from 'react-router-dom';
-import { useAttempt } from './attempts.hooks.js';
-import { Card, CardContent, CardHeader, CardTitle, Badge, Button } from '../../components/index.js';
-import { formatDistanceToNow } from 'date-fns';
-import { AlertCircle, XCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
+'use client';
 
-function ResultPage() {
+import { useParams, useRouter } from 'next/navigation';
+import { formatDistanceToNow } from 'date-fns';
+import { AlertCircle, ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@/components';
+import { useAttempt } from './attempts.hooks';
+
+export function ResultPage() {
   const { id: attemptId } = useParams();
-  const navigate = useNavigate();
+  const router = useRouter();
 
   const { data: attempt, isLoading, error, refetch } = useAttempt(attemptId);
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12 text-center">
-        <AlertCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-        <h2 className="text-xl font-semibold mb-2">Failed to load result</h2>
-        <p className="text-muted-foreground mb-6">Please try again later.</p>
+      <div className="mx-auto max-w-2xl px-4 py-12 text-center">
+        <AlertCircle className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+        <h2 className="mb-2 text-xl font-semibold">Failed to load result</h2>
+        <p className="mb-6 text-muted-foreground">Please try again later.</p>
         <Button onClick={refetch} variant="outline">
           Retry
         </Button>
@@ -33,11 +35,11 @@ function ResultPage() {
 
   if (!attempt?.data) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12 text-center">
-        <AlertCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-        <h2 className="text-xl font-semibold mb-2">Result not found</h2>
-        <p className="text-muted-foreground mb-6">This attempt result could not be found.</p>
-        <Button onClick={() => navigate('/trainee/assessments')}>Back to Assessments</Button>
+      <div className="mx-auto max-w-2xl px-4 py-12 text-center">
+        <AlertCircle className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+        <h2 className="mb-2 text-xl font-semibold">Result not found</h2>
+        <p className="mb-6 text-muted-foreground">This attempt result could not be found.</p>
+        <Button onClick={() => router.push('/trainee/assessments')}>Back to Assessments</Button>
       </div>
     );
   }
@@ -49,10 +51,10 @@ function ResultPage() {
   const totalMarks = a.totalMarks ?? 0;
 
   return (
-    <div className="min-h-screen bg-surface-subtle py-8 px-4">
-      <div className="max-w-4xl mx-auto space-y-6">
+    <div className="min-h-screen bg-surface-subtle px-4 py-8">
+      <div className="mx-auto max-w-4xl space-y-6">
         {/* Header */}
-        <div className="text-center space-y-2">
+        <div className="space-y-2 text-center">
           <div className="flex items-center justify-center gap-2">
             <h1 className="text-3xl font-bold">{a.questionnaire?.title || 'Assessment Result'}</h1>
             <Badge variant={a.status === 'auto_submitted' ? 'warning' : 'default'}>
@@ -70,22 +72,22 @@ function ResultPage() {
         {/* Score Summary */}
         <Card className={`${isPassed ? 'ring-2 ring-success' : 'ring-2 ring-danger'}`}>
           <CardContent className="p-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+            <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-3">
               <div className="text-center">
-                <div className="text-5xl font-bold text-primary mb-2">{percentage.toFixed(1)}%</div>
+                <div className="mb-2 text-5xl font-bold text-primary">{percentage.toFixed(1)}%</div>
                 <div className="text-sm text-muted-foreground">
                   {isPassed ? 'Passed' : 'Failed'} · {isPassed ? 'Congratulations!' : 'Keep trying'}
                 </div>
               </div>
-              <div className="border-x border-border mx-4 my-4 md:mx-8 md:my-0" />
+              <div className="mx-4 my-4 border-x border-border md:mx-8 md:my-0" />
               <div className="text-center">
-                <div className="text-3xl font-bold text-muted-foreground mb-1">
+                <div className="mb-1 text-3xl font-bold text-muted-foreground">
                   {score} / {totalMarks}
                 </div>
                 <div className="text-sm text-muted-foreground">Score / Total Marks</div>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-muted-foreground mb-1">
+                <div className="mb-1 text-3xl font-bold text-muted-foreground">
                   {a.attemptNo || 1}
                 </div>
                 <div className="text-sm text-muted-foreground">Attempt Number</div>
@@ -113,11 +115,11 @@ function ResultPage() {
                   const correctIds = question.correctOptionIds || [];
 
                   return (
-                    <div key={question._id} className="border border-border rounded-lg p-4">
-                      <div className="flex items-start justify-between gap-4 mb-3">
+                    <div key={question._id} className="rounded-lg border border-border p-4">
+                      <div className="mb-3 flex items-start justify-between gap-4">
                         <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="font-medium text-lg">Q{idx + 1}</span>
+                          <div className="mb-1 flex items-center gap-2">
+                            <span className="text-lg font-medium">Q{idx + 1}</span>
                             <Badge variant={isCorrect ? 'success' : 'danger'}>
                               {isCorrect ? 'Correct' : 'Incorrect'}
                             </Badge>
@@ -150,11 +152,11 @@ function ResultPage() {
                           return (
                             <label
                               key={opt.id}
-                              className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
+                              className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
                                 isCorrectOption
-                                  ? 'bg-success/5 border-success'
+                                  ? 'border-success bg-success/5'
                                   : isSelected && !isCorrectOption
-                                    ? 'bg-danger/5 border-danger'
+                                    ? 'border-danger bg-danger/5'
                                     : 'border-border hover:bg-surface-subtle'
                               }`}
                             >
@@ -162,6 +164,7 @@ function ResultPage() {
                                 type={question.correctOptionIds?.length > 1 ? 'checkbox' : 'radio'}
                                 checked={isSelected || isCorrectOption}
                                 disabled
+                                readOnly
                                 className="h-4 w-4 text-primary"
                               />
                               <span className="flex-1">{opt.text}</span>
@@ -182,16 +185,16 @@ function ResultPage() {
         )}
 
         {/* Actions */}
-        <div className="flex flex-col sm:flex-row justify-center gap-3 pt-4">
+        <div className="flex flex-col justify-center gap-3 pt-4 sm:flex-row">
           <Button
             variant="outline"
-            onClick={() => navigate('/trainee/assessments')}
+            onClick={() => router.push('/trainee/assessments')}
             className="min-h-[44px]"
           >
-            <ArrowLeft className="h-4 w-4 mr-1" aria-hidden="true" />
+            <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
             Back to Assessments
           </Button>
-          <Button onClick={() => navigate('/trainee/results')} className="min-h-[44px]">
+          <Button onClick={() => router.push('/trainee/results')} className="min-h-[44px]">
             View All Results
           </Button>
         </div>
@@ -200,4 +203,4 @@ function ResultPage() {
   );
 }
 
-export { ResultPage };
+export default ResultPage;

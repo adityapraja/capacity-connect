@@ -1,9 +1,12 @@
 node_modules
 dist
 build
+.next
+out
 coverage
 package-lock.json
 skills-lock.json
+client-legacy
 .agents
 docs
 skills

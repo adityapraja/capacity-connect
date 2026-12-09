@@ -1,5 +1,5 @@
 import axios from 'axios';
-import api from '../../services/api.js';
+import api from '@/lib/apiClient';
 
 export const uploadsApi = {
   presign: payload => api.post('/uploads/presign', payload).then(res => res.data),

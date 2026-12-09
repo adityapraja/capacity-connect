@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Search, Sparkles } from 'lucide-react';
@@ -14,8 +16,8 @@ import {
   Select,
   SkeletonTable,
   useToast,
-} from '../../components/index.js';
-import { competencyApi } from './api.js';
+} from '@/components';
+import { competencyApi } from './api';
 
 export function CompetencyMatrixPage() {
   const queryClient = useQueryClient();

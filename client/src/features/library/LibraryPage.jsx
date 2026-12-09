@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
@@ -29,15 +31,14 @@ import {
   Select,
   SkeletonCard,
   useToast,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { selectAuth } from '../auth/authSlice.js';
-import { coursesApi } from '../courses/index.js';
-import { enrollmentsApi } from '../courses/enrollments.api.js';
-import { subjectsApi } from '../subjects/index.js';
-import { uploadFileWithPresign } from '../uploads/index.js';
-import { libraryApi } from './api.js';
-import { LIBRARY_TYPE_OPTIONS, VISIBILITY_OPTIONS, libraryItemSchema } from './schemas.js';
+} from '@/components';
+import { coursesApi, enrollmentsApi } from '@/features/courses';
+import { subjectsApi } from '@/features/subjects';
+import { uploadFileWithPresign } from '@/features/uploads';
+import { selectAuth } from '@/store/authSlice';
+import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { libraryApi } from './api';
+import { LIBRARY_TYPE_OPTIONS, VISIBILITY_OPTIONS, libraryItemSchema } from './schemas';
 
 const TYPE_META = {
   document: { label: 'Document', Icon: FileText },
@@ -210,7 +211,9 @@ export function LibraryPage() {
             prev ? { ...prev, downloads: payload.downloads ?? prev.downloads + 1 } : prev
           );
         }
-        window.open(payload.url, '_blank', 'noopener,noreferrer');
+        if (typeof window !== 'undefined') {
+          window.open(payload.url, '_blank', 'noopener,noreferrer');
+        }
       }
       invalidateLibrary();
     },

@@ -1,5 +1,8 @@
+'use client';
+
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Button,
   Card,
@@ -8,15 +11,15 @@ import {
   CardHeader,
   CardTitle,
   Input,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { authApi } from './api.js';
-import { PasswordStrengthMeter } from './PasswordStrengthMeter.jsx';
-import { resetPasswordSchema } from './schemas.js';
+} from '@/components';
+import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { authApi } from './api';
+import { PasswordStrengthMeter } from './PasswordStrengthMeter';
+import { resetPasswordSchema } from './schemas';
 
 export function ResetPasswordPage() {
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const [formError, setFormError] = useState(null);
 
   const {
@@ -34,7 +37,7 @@ export function ResetPasswordPage() {
     setFormError(null);
     try {
       await authApi.resetPassword(values);
-      navigate('/login', { replace: true });
+      router.replace('/login');
     } catch (err) {
       setFormError(applyServerValidationErrors(err, setError));
     }
@@ -77,7 +80,10 @@ export function ResetPasswordPage() {
             <Button type="submit" className="w-full" loading={isSubmitting}>
               Reset password
             </Button>
-            <Link to="/login" className="block text-center text-sm text-ink-muted hover:underline">
+            <Link
+              href="/login"
+              className="block text-center text-sm text-ink-muted hover:underline"
+            >
               Back to Sign in
             </Link>
           </form>

@@ -1,3 +1,5 @@
+'use client';
+
 import { useRef, useCallback, useEffect } from 'react';
 
 export function useAutosave(saveFn, deps = [], interval = 30000) {

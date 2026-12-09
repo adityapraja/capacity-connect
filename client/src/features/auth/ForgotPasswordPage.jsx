@@ -1,5 +1,7 @@
+'use client';
+
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import {
   Button,
   Card,
@@ -8,10 +10,10 @@ import {
   CardHeader,
   CardTitle,
   Input,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { authApi } from './api.js';
-import { forgotPasswordSchema } from './schemas.js';
+} from '@/components';
+import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { authApi } from './api';
+import { forgotPasswordSchema } from './schemas';
 
 export function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
@@ -53,7 +55,7 @@ export function ForgotPasswordPage() {
                 If an account exists for that email, a reset link has been sent.
               </p>
               <Link
-                to="/login"
+                href="/login"
                 className="block text-center font-medium text-primary-700 hover:underline"
               >
                 Return to Sign in
@@ -80,7 +82,7 @@ export function ForgotPasswordPage() {
                 Send reset link
               </Button>
               <Link
-                to="/login"
+                href="/login"
                 className="block text-center text-sm text-ink-muted hover:underline"
               >
                 Back to Sign in

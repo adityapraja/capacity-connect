@@ -1,5 +1,6 @@
-export { feedbackApi } from './api.js';
-export { FeedbackPage } from './FeedbackPage.jsx';
-export { TrainerFeedbackPage } from './TrainerFeedbackPage.jsx';
-export { ModerationPage } from './ModerationPage.jsx';
-export { StarDisplay, StarPicker, RatingDistributionBars } from './StarRating.jsx';
+export { feedbackApi } from './api';
+export { FeedbackPage } from './FeedbackPage';
+export { TrainerFeedbackPage } from './TrainerFeedbackPage';
+export { ModerationPage } from './ModerationPage';
+export { StarDisplay, StarPicker, RatingDistributionBars } from './StarRating';
+export { FEEDBACK_TARGET_OPTIONS, RATING_FILTER_OPTIONS, feedbackSchema } from './schemas';

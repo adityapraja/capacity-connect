@@ -1,4 +1,4 @@
-import api from '../../services/api.js';
+import api from '@/lib/apiClient';
 
 export const competencyApi = {
   list: params => api.get('/competency', { params }).then(res => res.data),
@@ -11,3 +11,5 @@ export const competencyApi = {
   recommendations: params =>
     api.get('/competency/recommendations', { params }).then(res => res.data),
 };
+
+export default competencyApi;

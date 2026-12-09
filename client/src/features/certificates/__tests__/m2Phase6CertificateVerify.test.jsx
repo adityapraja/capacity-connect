@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { ToastProvider } from '../../../components/index.js';
-import { CertificateVerificationPage } from '../CertificateVerificationPage.jsx';
+import { ToastProvider } from '@/components';
+import { CertificateVerificationView } from '../CertificateVerificationView.jsx';
 import { certificatesApi } from '../api.js';
 
 vi.mock('../api.js', () => ({
@@ -11,26 +10,21 @@ vi.mock('../api.js', () => ({
   },
 }));
 
-function renderVerify(initialEntry = '/certificates/verify') {
+function renderVerify(props = {}) {
   return render(
     <ToastProvider>
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <Routes>
-          <Route path="/certificates/verify" element={<CertificateVerificationPage />} />
-          <Route path="/certificates/verify/:code" element={<CertificateVerificationPage />} />
-        </Routes>
-      </MemoryRouter>
+      <CertificateVerificationView {...props} />
     </ToastProvider>
   );
 }
 
-describe('Phase 6 M2 Audit - Public Certificate Verification', () => {
+describe('Phase M4 - Public Certificate Verification', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it('renders /certificates/verify entry point and validates empty code submission', () => {
-    renderVerify('/certificates/verify');
+    renderVerify();
 
     expect(screen.getByRole('heading', { name: /verify certificate/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /verify certificate/i }));
@@ -41,7 +35,7 @@ describe('Phase 6 M2 Audit - Public Certificate Verification', () => {
     expect(certificatesApi.verify).not.toHaveBeenCalled();
   });
 
-  it('verifies a valid certificate via direct /certificates/verify/:code URL', async () => {
+  it('verifies a valid certificate via direct verification code prop', async () => {
     certificatesApi.verify.mockResolvedValueOnce({
       success: true,
       data: {
@@ -57,7 +51,7 @@ describe('Phase 6 M2 Audit - Public Certificate Verification', () => {
       },
     });
 
-    renderVerify('/certificates/verify/a1b2c3d4e5f6');
+    renderVerify({ initialCode: 'a1b2c3d4e5f6' });
 
     await waitFor(() => {
       expect(certificatesApi.verify).toHaveBeenCalledWith('A1B2C3D4E5F6');
@@ -80,7 +74,7 @@ describe('Phase 6 M2 Audit - Public Certificate Verification', () => {
         data: { valid: false, reason: 'Certificate not found or revoked' },
       });
 
-    renderVerify('/certificates/verify');
+    renderVerify();
     const input = screen.getByLabelText(/verification code/i);
     const submitBtn = screen.getByRole('button', { name: /verify certificate/i });
 

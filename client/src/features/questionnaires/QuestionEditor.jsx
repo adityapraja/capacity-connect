@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,7 +13,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-} from '../../components/index.js';
+} from '@/components';
 import { Plus, Trash2, Save, X } from 'lucide-react';
 
 const optionSchema = z.object({

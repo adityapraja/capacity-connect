@@ -1,6 +1,8 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
 import { AlertTriangle, Home, Mail, RefreshCw } from 'lucide-react';
-import { Button, Card, CardContent } from '../../components/index.js';
+import { Button, Card, CardContent } from '@/components';
 
 export function ServerErrorPage({ onRetry }) {
   const handleRetry = () => {
@@ -44,7 +46,7 @@ export function ServerErrorPage({ onRetry }) {
             >
               Try Again
             </Button>
-            <Link to="/" className="w-full sm:w-auto">
+            <Link href="/" className="w-full sm:w-auto">
               <Button
                 variant="outline"
                 leftIcon={<Home className="h-4 w-4" />}
@@ -59,7 +61,7 @@ export function ServerErrorPage({ onRetry }) {
             Need help?{' '}
             <a
               href="mailto:support@capacityconnect.org?subject=Capacity%20Connect%20Error%20Report"
-              className="inline-flex items-center gap-1 font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700 rounded"
+              className="inline-flex items-center gap-1 rounded font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700"
             >
               <Mail className="h-3.5 w-3.5" aria-hidden="true" />
               Contact Support

@@ -1,19 +1,12 @@
+'use client';
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react';
-import {
-  Badge,
-  Button,
-  Input,
-  Modal,
-  Pagination,
-  Select,
-  Table,
-  useToast,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { announcementsApi } from './api.js';
-import { ANNOUNCEMENT_TYPE_OPTIONS, announcementSchema } from './schemas.js';
+import { Badge, Button, Input, Modal, Pagination, Select, Table, useToast } from '@/components';
+import { applyServerValidationErrors, useZodForm } from '@/utils/form';
+import { announcementsApi } from './api';
+import { ANNOUNCEMENT_TYPE_OPTIONS, announcementSchema } from './schemas';
 
 const TYPE_VARIANT = {
   announcement: 'primary',
@@ -55,6 +48,7 @@ function formatDate(value) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'UTC',
   });
 }
 

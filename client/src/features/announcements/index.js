@@ -1,2 +1,3 @@
-export { AnnouncementsManagerPage } from './AnnouncementsManagerPage.jsx';
-export { announcementsApi } from './api.js';
+export { announcementsApi } from './api';
+export { ANNOUNCEMENT_TYPE_OPTIONS, announcementSchema } from './schemas';
+export { AnnouncementsManagerPage } from './AnnouncementsManagerPage';

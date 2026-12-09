@@ -1,4 +1,4 @@
-import api from '../../services/api.js';
+import api from '@/lib/apiClient';
 
 export const profileApi = {
   getMe: () => api.get('/profiles/me').then(res => res.data),

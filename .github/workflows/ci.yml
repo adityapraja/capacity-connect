@@ -46,7 +46,7 @@ jobs:
       - run: npm test --workspace=server -- --runInBand --cacheDirectory=.jest-cache
 
   client:
-    name: Client Test & Build
+    name: Next.js Client Test, Build & E2E
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,12 +56,18 @@ jobs:
           cache: npm
       - uses: actions/cache@v4
         with:
-          path: client/node_modules/.vite
-          key: vite-${{ runner.os }}-${{ hashFiles('client/package.json', 'package-lock.json') }}
-          restore-keys: vite-${{ runner.os }}-
+          path: client/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('client/package.json', 'package-lock.json') }}
+          restore-keys: nextjs-${{ runner.os }}-
       - run: npm ci
       - run: npm test --workspace=client
       - run: npm run build --workspace=client
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Next.js Playwright Hardening & RBAC Checks
+        env:
+          PLAYWRIGHT_WEB_COMMAND: npm run start --workspace=client
+        run: npx playwright test e2e/nextjs-hardening.spec.js
 
   docker:
     name: Docker Build & Image Scan
@@ -82,10 +88,26 @@ jobs:
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Trivy image vulnerability scan
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./client
+          tags: capacity-connect-web:ci
+          load: true
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trivy API image vulnerability scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: capacity-connect-api:ci
+          format: table
+          exit-code: '0'
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+      - name: Trivy Web image vulnerability scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: capacity-connect-web:ci
           format: table
           exit-code: '0'
           ignore-unfixed: true

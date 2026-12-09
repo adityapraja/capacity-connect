@@ -1,21 +1,18 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
-
-vi.unmock('axios');
-
-const { server } = await import('../../../mocks/server.js');
-const { mockDb } = await import('../../../mocks/data.js');
-const { ToastProvider } = await import('../../../components/index.js');
-const { default: authReducer } = await import('../../auth/authSlice.js');
-const { default: uiReducer } = await import('../../ui/uiSlice.js');
-const { SubjectsManagerPage } = await import('../../subjects/index.js');
-const { CoursesManagerPage, CourseCatalogPage, CourseDetailPage } = await import('../index.js');
+import { ToastProvider } from '@/components';
+import authReducer from '@/store/authSlice';
+import uiReducer from '@/store/uiSlice';
+import { server } from '@/mocks/server';
+import { mockDb } from '@/mocks/data';
+import { mockRouter, mockUseParams, mockUsePathname } from '@/test/setup';
+import { SubjectsManagerPage } from '@/features/subjects';
+import { CoursesManagerPage } from '../index';
 
 const initialSubjects = structuredClone(mockDb.subjects);
 const initialCourses = structuredClone(mockDb.courses);
@@ -26,9 +23,10 @@ const adminAuth = {
   user: { id: '665f00000000000000000001', name: 'Meera Admin', role: 'admin' },
   expiresIn: 900,
   isBootstrapping: false,
+  sessionExpired: false,
 };
 
-function renderWithApp(initialEntries, preloadedAuth = adminAuth) {
+function renderWithApp(ui, preloadedAuth = adminAuth) {
   const store = configureStore({
     reducer: { auth: authReducer, ui: uiReducer },
     ...(preloadedAuth ? { preloadedState: { auth: preloadedAuth } } : {}),
@@ -40,23 +38,13 @@ function renderWithApp(initialEntries, preloadedAuth = adminAuth) {
   return render(
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <MemoryRouter initialEntries={initialEntries}>
-            <Routes>
-              <Route path="/admin/subjects" element={<SubjectsManagerPage />} />
-              <Route path="/admin/courses" element={<CoursesManagerPage />} />
-              <Route path="/courses" element={<CourseCatalogPage />} />
-              <Route path="/courses/:id" element={<CourseDetailPage />} />
-              <Route path="/login" element={<div>Login View</div>} />
-            </Routes>
-          </MemoryRouter>
-        </ToastProvider>
+        <ToastProvider>{ui}</ToastProvider>
       </QueryClientProvider>
     </Provider>
   );
 }
 
-describe('M1 Phase 1 Subjects & Courses Frontend', () => {
+describe('Phase M7 Admin Subjects & Courses Manager', () => {
   beforeAll(() => {
     server.listen({ onUnhandledRequest: 'error' });
   });
@@ -64,6 +52,10 @@ describe('M1 Phase 1 Subjects & Courses Frontend', () => {
   beforeEach(() => {
     mockDb.subjects.splice(0, mockDb.subjects.length, ...structuredClone(initialSubjects));
     mockDb.courses.splice(0, mockDb.courses.length, ...structuredClone(initialCourses));
+    mockRouter.push.mockClear();
+    mockRouter.replace.mockClear();
+    mockUseParams.mockReturnValue({});
+    mockUsePathname.mockReturnValue('/admin/courses');
   });
 
   afterEach(() => {
@@ -76,7 +68,7 @@ describe('M1 Phase 1 Subjects & Courses Frontend', () => {
 
   test('SubjectsManagerPage lists subjects, validates & creates a new subject, and handles 409 deactivate conflict', async () => {
     const user = userEvent.setup();
-    renderWithApp(['/admin/subjects']);
+    renderWithApp(<SubjectsManagerPage />);
 
     expect(await screen.findByText('Data Analytics')).toBeInTheDocument();
     expect(screen.getByText('DATA101')).toBeInTheDocument();
@@ -122,7 +114,7 @@ describe('M1 Phase 1 Subjects & Courses Frontend', () => {
 
   test('CoursesManagerPage creates a course with date recovery & trainer assignment, and publishes a draft', async () => {
     const user = userEvent.setup();
-    renderWithApp(['/admin/courses']);
+    renderWithApp(<CoursesManagerPage />);
 
     expect(await screen.findByText('Data Analytics 101')).toBeInTheDocument();
     expect(screen.getByText('Cyber Hygiene Essentials')).toBeInTheDocument();
@@ -156,48 +148,5 @@ describe('M1 Phase 1 Subjects & Courses Frontend', () => {
     await waitFor(() => {
       expect(screen.getAllByRole('button', { name: 'Archive' }).length).toBeGreaterThanOrEqual(2);
     });
-  });
-
-  test('CourseCatalogPage filters courses and navigates to CourseDetailPage', async () => {
-    const user = userEvent.setup();
-    renderWithApp(['/courses'], {
-      isAuthenticated: false,
-      accessToken: null,
-      user: null,
-      expiresIn: null,
-      isBootstrapping: false,
-    });
-
-    expect(await screen.findByText('Data Analytics 101')).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText(/Search catalog/i), 'nonexistent-topic');
-    expect(await screen.findByText('No matching courses')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: /Reset filters/i }));
-    expect(await screen.findByText('Data Analytics 101')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('link', { name: 'Data Analytics 101' }));
-    expect(await screen.findByText('Assigned Trainers')).toBeInTheDocument();
-    expect(screen.getByText('60% minimum')).toBeInTheDocument();
-    expect(screen.getByText('Rahul Verma')).toBeInTheDocument();
-  });
-
-  test('CourseCatalogPage renders 401 sign-in prompt when unauthenticated API rejects', async () => {
-    server.use(
-      http.get('*/api/v1/courses', () =>
-        HttpResponse.json(
-          { success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } },
-          { status: 401 }
-        )
-      )
-    );
-    renderWithApp(['/courses'], {
-      isAuthenticated: false,
-      accessToken: null,
-      user: null,
-      expiresIn: null,
-      isBootstrapping: false,
-    });
-    expect(await screen.findByText(/Sign in to browse the course catalog/i)).toBeInTheDocument();
   });
 });

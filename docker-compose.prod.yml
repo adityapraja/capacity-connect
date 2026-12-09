@@ -50,6 +50,7 @@ services:
       MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017/capacity_connect_prod?replicaSet=rs0}
       REDIS_URL: ${REDIS_URL:-redis://:change-me-redis@redis:6379}
       CLIENT_URL: ${CLIENT_URL:-https://capacity-connect.example.org}
+      WEB_URL: ${WEB_URL:-https://capacity-connect.example.org}
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-replace-with-prod-access-secret-min-32-chars}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-replace-with-prod-refresh-secret-min-32-chars}
@@ -101,6 +102,7 @@ services:
       MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017/capacity_connect_prod?replicaSet=rs0}
       REDIS_URL: ${REDIS_URL:-redis://:change-me-redis@redis:6379}
       CLIENT_URL: ${CLIENT_URL:-https://capacity-connect.example.org}
+      WEB_URL: ${WEB_URL:-https://capacity-connect.example.org}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-replace-with-prod-access-secret-min-32-chars}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-replace-with-prod-refresh-secret-min-32-chars}
       SENTRY_DSN: ${SENTRY_DSN:-}
@@ -123,11 +125,38 @@ services:
     build:
       context: ./client
       dockerfile: Dockerfile
-      args:
-        VITE_API_URL: /api/v1
     image: ${WEB_IMAGE:-capacity-connect-prod-web:latest}
     container_name: cc-prod-web
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      INTERNAL_API_URL: http://api:5000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: cc-prod-nginx
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - '80:80'
       - '443:443'
@@ -136,6 +165,8 @@ services:
       - ${TLS_CERT_DIR:-./certs}:/etc/nginx/certs:ro
     depends_on:
       api:
+        condition: service_healthy
+      web:
         condition: service_healthy
     healthcheck:
       test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1/health || exit 1']

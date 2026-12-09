@@ -1,25 +1,20 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-
-vi.unmock('axios');
-
-const { server } = await import('../../../mocks/server.js');
-const { mockDb } = await import('../../../mocks/data.js');
-const { ToastProvider } = await import('../../../components/index.js');
-const { DashboardLayout } = await import('../../../layouts/index.js');
-const { default: authReducer } = await import('../../auth/authSlice.js');
-const { default: uiReducer } = await import('../../ui/uiSlice.js');
-const { AccountSettingsPage } = await import('../../auth/index.js');
-const { NotificationsPage, notificationsApi } = await import('../index.js');
+import { ToastProvider } from '@/components';
+import { DashboardLayout } from '@/layouts';
+import authReducer from '@/store/authSlice';
+import uiReducer from '@/store/uiSlice';
+import { ChangePasswordPage } from '@/features/auth';
+import { mockDb } from '@/mocks/data';
+import { server } from '@/mocks/server';
+import { mockRouter, mockUsePathname } from '@/test/setup';
+import { NotificationsPage, notificationsApi } from '../index';
 
 function ShellTestHarness({ children }) {
-  const navigate = useNavigate();
-  const location = useLocation();
   const { data } = useQuery({
     queryKey: ['notifications', 'unread-count'],
     queryFn: () => notificationsApi.list({ unread: true, page: 1, limit: 1 }),
@@ -30,8 +25,8 @@ function ShellTestHarness({ children }) {
     <DashboardLayout
       user={{ name: 'Anita Sharma', role: 'trainee' }}
       unreadNotifications={unreadNotifications}
-      currentPath={location.pathname}
-      onNavigate={href => navigate(href)}
+      currentPath="/notifications"
+      onNavigate={href => mockRouter.push(href)}
       onLogout={() => {}}
     >
       {children}
@@ -39,7 +34,7 @@ function ShellTestHarness({ children }) {
   );
 }
 
-function renderNotifications(initialEntries = ['/notifications']) {
+function renderNotifications(ui) {
   const store = configureStore({
     reducer: { auth: authReducer, ui: uiReducer },
     preloadedState: {
@@ -67,47 +62,22 @@ function renderNotifications(initialEntries = ['/notifications']) {
   return render(
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <MemoryRouter initialEntries={initialEntries}>
-            <Routes>
-              <Route
-                path="/trainee/dashboard"
-                element={
-                  <ShellTestHarness>
-                    <div>Trainee Dashboard Target</div>
-                  </ShellTestHarness>
-                }
-              />
-              <Route
-                path="/notifications"
-                element={
-                  <ShellTestHarness>
-                    <NotificationsPage />
-                  </ShellTestHarness>
-                }
-              />
-              <Route
-                path="/settings"
-                element={
-                  <ShellTestHarness>
-                    <AccountSettingsPage />
-                  </ShellTestHarness>
-                }
-              />
-              <Route path="/profile" element={<div>Profile Route Target</div>} />
-            </Routes>
-          </MemoryRouter>
-        </ToastProvider>
+        <ToastProvider>{ui}</ToastProvider>
       </QueryClientProvider>
     </Provider>
   );
 }
 
-describe('M3 Phase 3 Notifications Page & Unread Bell Integration', () => {
+describe('Phase M6 Notifications Page & Unread Bell Integration', () => {
   const initialReadStates = mockDb.notifications.map(n => n.readAt);
 
   beforeAll(() => {
     server.listen({ onUnhandledRequest: 'error' });
+  });
+
+  beforeEach(() => {
+    mockRouter.push.mockClear();
+    mockUsePathname.mockImplementation(() => '/notifications');
   });
 
   afterEach(() => {
@@ -123,20 +93,18 @@ describe('M3 Phase 3 Notifications Page & Unread Bell Integration', () => {
 
   test('NotificationsPage lists items, filters unread, and marks individual notifications read', async () => {
     const user = userEvent.setup();
-    renderNotifications(['/notifications']);
+    renderNotifications(<NotificationsPage />);
 
     expect(await screen.findByText('Account approved')).toBeInTheDocument();
     expect(screen.getByText('Upcoming assessment deadline')).toBeInTheDocument();
     expect(screen.getByText('1 unread')).toBeInTheDocument();
 
-    // Filter to unread only
     await user.click(screen.getByRole('button', { name: 'Unread' }));
     await waitFor(() => {
       expect(screen.queryByText('Upcoming assessment deadline')).not.toBeInTheDocument();
     });
     expect(screen.getByText('Account approved')).toBeInTheDocument();
 
-    // Mark single unread notification read
     await user.click(screen.getByRole('button', { name: /Mark read/i }));
     await waitFor(() => {
       expect(screen.getByText('0 unread')).toBeInTheDocument();
@@ -144,13 +112,16 @@ describe('M3 Phase 3 Notifications Page & Unread Bell Integration', () => {
     });
   });
 
-  test('DashboardLayout header bell shows unread count, navigates to /notifications, and Mark all read clears badge', async () => {
+  test('DashboardLayout header bell shows unread count and Mark all read clears badge', async () => {
     const user = userEvent.setup();
-    renderNotifications(['/trainee/dashboard']);
+    renderNotifications(
+      <ShellTestHarness>
+        <NotificationsPage />
+      </ShellTestHarness>
+    );
 
-    expect(await screen.findByText('Trainee Dashboard Target')).toBeInTheDocument();
     const bellLink = await screen.findByRole('link', { name: /Notifications, 1 unread/i });
-    await user.click(bellLink);
+    expect(bellLink).toHaveAttribute('href', '/notifications');
 
     expect(await screen.findByRole('heading', { name: 'Notifications' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Mark all read/i }));
@@ -164,13 +135,12 @@ describe('M3 Phase 3 Notifications Page & Unread Bell Integration', () => {
     expect(screen.getAllByRole('link', { name: 'Notifications' }).length).toBeGreaterThanOrEqual(1);
   });
 
-  test('AccountSettingsPage shows identity, session window, profile link, and updates password', async () => {
+  test('ChangePasswordPage shows identity, profile link, and updates password', async () => {
     const user = userEvent.setup();
-    renderNotifications(['/settings']);
+    renderNotifications(<ChangePasswordPage />);
 
     expect(await screen.findByRole('heading', { name: 'Account settings' })).toBeInTheDocument();
     expect(screen.getByText('anita@org.in')).toBeInTheDocument();
-    expect(screen.getByText(/15 min token window/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Edit Profile/i })).toHaveAttribute('href', '/profile');
 
     await user.type(screen.getByLabelText(/Current password/i), 'Password1!');

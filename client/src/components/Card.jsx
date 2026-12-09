@@ -17,11 +17,11 @@ export function CardHeader({ children, className = '', ...props }) {
   );
 }
 
-export function CardTitle({ children, className = '', ...props }) {
+export function CardTitle({ as: Tag = 'h3', children, className = '', ...props }) {
   return (
-    <h3 className={`text-base font-semibold text-ink ${className}`} {...props}>
+    <Tag className={`text-base font-semibold text-ink ${className}`} {...props}>
       {children}
-    </h3>
+    </Tag>
   );
 }
 

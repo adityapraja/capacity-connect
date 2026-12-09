@@ -1,3 +1,6 @@
+'use client';
+
+import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart2 } from 'lucide-react';
 import {
@@ -9,9 +12,9 @@ import {
   EmptyState,
   SkeletonCard,
   Table,
-} from '../../components/index.js';
-import { ChartCard, DistributionBarChart } from '../../components/charts/index.js';
-import { trainerMonitoringApi } from './api.js';
+} from '@/components';
+import { ChartCard, DistributionBarChart } from '@/components/charts';
+import { trainerMonitoringApi } from './api';
 
 function formatNumber(num) {
   if (num === null || num === undefined) return '—';
@@ -45,10 +48,13 @@ function PerformanceStats({ data }) {
 }
 
 export function PerformancePage({ questionnaireId }) {
+  const params = useParams();
+  const effectiveId = questionnaireId || params?.id;
+
   const query = useQuery({
-    queryKey: ['trainer-monitoring', 'performance', questionnaireId],
-    queryFn: () => trainerMonitoringApi.getPerformance(questionnaireId),
-    enabled: !!questionnaireId,
+    queryKey: ['trainer-monitoring', 'performance', effectiveId],
+    queryFn: () => trainerMonitoringApi.getPerformance(effectiveId),
+    enabled: !!effectiveId,
   });
 
   if (query.isLoading) {

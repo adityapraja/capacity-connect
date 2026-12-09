@@ -1,4 +1,7 @@
+'use client';
+
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Award,
   BarChart3,
@@ -19,9 +22,9 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Badge } from '../components/index.js';
-import { SkipLink } from '../components/a11y/index.js';
-import { getNavItemsForRole } from './navConfig.js';
+import { Badge } from '@/components';
+import { SkipLink } from '@/components/a11y';
+import { getNavItemsForRole } from './navConfig';
 
 const ICON_MAP = {
   home: Home,
@@ -41,17 +44,26 @@ const ICON_MAP = {
   helpCircle: HelpCircle,
 };
 
-function DefaultLink({ href, onNavigate, className, children, ...rest }) {
-  const handleClick = e => {
-    if (onNavigate) {
-      e.preventDefault();
-      onNavigate(href);
-    }
-  };
+function NextOrCallbackLink({ href, onNavigate, className, children, ...rest }) {
+  if (onNavigate) {
+    return (
+      <a
+        href={href}
+        onClick={e => {
+          e.preventDefault();
+          onNavigate(href);
+        }}
+        className={className}
+        {...rest}
+      >
+        {children}
+      </a>
+    );
+  }
   return (
-    <a href={href} onClick={handleClick} className={className} {...rest}>
+    <Link href={href} className={className} {...rest}>
       {children}
-    </a>
+    </Link>
   );
 }
 
@@ -66,7 +78,7 @@ export function DashboardLayout({
   headerActions,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const LinkComponent = renderLink || DefaultLink;
+  const LinkComponent = renderLink || NextOrCallbackLink;
   const navItems = getNavItemsForRole(user?.role);
 
   useEffect(() => {
@@ -94,7 +106,8 @@ export function DashboardLayout({
           <LinkComponent
             key={item.href}
             href={item.href}
-            onNavigate={handleNavClick}
+            onNavigate={onNavigate ? handleNavClick : undefined}
+            onClick={() => setMobileOpen(false)}
             aria-current={active ? 'page' : undefined}
             className={`flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 ${
               active
@@ -200,7 +213,7 @@ export function DashboardLayout({
             {headerActions}
             <LinkComponent
               href="/notifications"
-              onNavigate={handleNavClick}
+              onNavigate={onNavigate ? handleNavClick : undefined}
               aria-label={`Notifications${unreadNotifications > 0 ? `, ${unreadNotifications} unread` : ''}`}
               className="relative rounded-control p-2 text-ink-muted hover:bg-surface-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary-600"
             >

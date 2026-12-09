@@ -1,5 +1,8 @@
+'use client';
+
+import Image from 'next/image';
+import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
 import { Award, MapPin } from 'lucide-react';
 import {
   Badge,
@@ -9,8 +12,8 @@ import {
   CardTitle,
   EmptyState,
   SkeletonCard,
-} from '../../components/index.js';
-import { profileApi } from './api.js';
+} from '@/components';
+import { profileApi } from './api';
 
 export function PublicProfilePage() {
   const { userId } = useParams();
@@ -43,11 +46,13 @@ export function PublicProfilePage() {
       <Card>
         <CardContent className="flex flex-wrap items-center gap-4 pt-6">
           {profile?.avatarUrl && (
-            <img
+            <Image
               src={profile.avatarUrl}
               alt={user?.name || 'User avatar'}
+              width={64}
+              height={64}
+              unoptimized
               loading="lazy"
-              decoding="async"
               className="h-16 w-16 rounded-full border border-surface-border object-cover"
             />
           )}
@@ -80,7 +85,7 @@ export function PublicProfilePage() {
             <CardTitle>About</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-ink-muted whitespace-pre-line">{profile.bio}</p>
+            <p className="whitespace-pre-line text-sm text-ink-muted">{profile.bio}</p>
           </CardContent>
         </Card>
       )}

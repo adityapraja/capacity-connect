@@ -10,9 +10,11 @@ export default [
       '**/node_modules/**',
       '**/dist/**',
       '**/build/**',
+      '**/.next/**',
       '**/coverage/**',
       'playwright-report/**',
       'test-results/**',
+      'client-legacy/**',
       '.agents/**',
       'skills/**',
       'docs/**',
@@ -41,11 +43,23 @@ export default [
       'commitlint.config.js',
       'eslint.config.js',
       'playwright.config.js',
-      'e2e/**/*.js',
+      'client/next.config.mjs',
+      'client/postcss.config.js',
+      'client/tailwind.config.js',
+      'client/vitest.config.mjs',
     ],
     languageOptions: {
       globals: {
         ...globals.node,
+      },
+    },
+  },
+  {
+    files: ['e2e/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
       },
     },
   },
@@ -59,7 +73,7 @@ export default [
     },
   },
   {
-    files: ['client/**/*.{js,jsx}'],
+    files: ['client/src/**/*.{js,jsx}', 'client/middleware.js'],
     plugins: {
       react: reactPlugin,
       'react-hooks': reactHooksPlugin,
@@ -72,6 +86,7 @@ export default [
       },
       globals: {
         ...globals.browser,
+        ...globals.node,
       },
     },
     settings: {
@@ -91,6 +106,7 @@ export default [
     languageOptions: {
       globals: {
         ...globals.browser,
+        ...globals.node,
         describe: 'readonly',
         it: 'readonly',
         test: 'readonly',
@@ -98,6 +114,8 @@ export default [
         vi: 'readonly',
         beforeEach: 'readonly',
         afterEach: 'readonly',
+        beforeAll: 'readonly',
+        afterAll: 'readonly',
       },
     },
   },

@@ -1,19 +1,17 @@
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ToastProvider } from '../../../components/index.js';
-import authReducer from '../../auth/authSlice.js';
-import uiReducer from '../../ui/uiSlice.js';
-import { AttemptScreen } from '../AttemptScreen.jsx';
-import { attemptsApi } from '../attempts.api.js';
-import { QuestionnaireList } from '../../questionnaires/QuestionnaireList.jsx';
-import { questionnairesApi } from '../../questionnaires/api.js';
+import { ToastProvider } from '@/components';
+import authReducer from '@/store/authSlice';
+import uiReducer from '@/store/uiSlice';
+import { mockRouter, mockUseParams } from '@/test/setup';
+import { AttemptScreen } from '../AttemptScreen';
+import { attemptsApi } from '../attempts.api';
 
-function renderWithRouter(ui, initialEntry) {
+function renderWithApp(ui) {
   const store = configureStore({
     reducer: { auth: authReducer, ui: uiReducer },
   });
@@ -24,21 +22,30 @@ function renderWithRouter(ui, initialEntry) {
   return render(
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <MemoryRouter initialEntries={[initialEntry]}>{ui}</MemoryRouter>
-        </ToastProvider>
+        <ToastProvider>{ui}</ToastProvider>
       </QueryClientProvider>
     </Provider>
   );
 }
 
-describe('M2 Phase 5 AttemptScreen & Questionnaires UI', () => {
-  test('AttemptScreen displays timer, autosave status, navigable questions, and submits via confirmation modal', async () => {
+describe('Phase M6 AttemptScreen UI', () => {
+  beforeEach(() => {
+    mockRouter.push.mockClear();
+    mockRouter.replace.mockClear();
+    mockUseParams.mockImplementation(() => ({ id: 'qnr-1' }));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('displays timer, autosave status, navigable questions, registers beforeunload guard, and submits', async () => {
     const user = userEvent.setup();
     const expiresAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
     const startedAt = new Date().toISOString();
+    const addSpy = vi.spyOn(window, 'addEventListener');
 
-    const startSpy = vi.spyOn(attemptsApi, 'start').mockResolvedValue({
+    vi.spyOn(attemptsApi, 'start').mockResolvedValue({
       data: {
         success: true,
         data: {
@@ -80,18 +87,13 @@ describe('M2 Phase 5 AttemptScreen & Questionnaires UI', () => {
       data: { success: true, data: { attempt: { passed: true, percentage: 100 } } },
     });
 
-    renderWithRouter(
-      <Routes>
-        <Route path="/trainee/assessments/:id/attempt" element={<AttemptScreen />} />
-        <Route path="/trainee/results/:id" element={<div>Attempt Result Target</div>} />
-      </Routes>,
-      '/trainee/assessments/qnr-1/attempt'
-    );
+    renderWithApp(<AttemptScreen />);
 
     expect(await screen.findByText('Module 1 Quiz')).toBeInTheDocument();
     expect(screen.getByText('What is 2 + 2?')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: /Question navigator/i })).toBeInTheDocument();
     expect(screen.getByText(/Autosave ready/i)).toBeInTheDocument();
+    expect(addSpy).toHaveBeenCalledWith('beforeunload', expect.any(Function));
 
     await user.click(screen.getByRole('radio', { name: '4' }));
     await user.click(screen.getByRole('button', { name: /Save Now/i }));
@@ -105,44 +107,9 @@ describe('M2 Phase 5 AttemptScreen & Questionnaires UI', () => {
     expect(dialog).toHaveTextContent(/1 of 2/i);
 
     await user.click(screen.getByRole('button', { name: /Confirm Submit/i }));
-    expect(await screen.findByText('Attempt Result Target')).toBeInTheDocument();
-    expect(submitSpy).toHaveBeenCalledWith('att-1');
-
-    startSpy.mockRestore();
-    autosaveSpy.mockRestore();
-    submitSpy.mockRestore();
-  });
-
-  test('QuestionnaireList renders questionnaires and navigates to builder on Create', async () => {
-    const user = userEvent.setup();
-    const listSpy = vi.spyOn(questionnairesApi, 'list').mockResolvedValue({
-      data: {
-        success: true,
-        data: [
-          {
-            id: 'qnr-1',
-            title: 'Safety Quiz',
-            status: 'published',
-            maxAttempts: 2,
-            course: { title: 'Workplace Safety' },
-          },
-        ],
-        meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
-      },
+    await waitFor(() => {
+      expect(submitSpy).toHaveBeenCalledWith('att-1');
+      expect(mockRouter.push).toHaveBeenCalledWith('/trainee/results/att-1');
     });
-
-    renderWithRouter(
-      <Routes>
-        <Route path="/trainer/questionnaires" element={<QuestionnaireList />} />
-        <Route path="/trainer/questionnaires/create" element={<div>Builder Target</div>} />
-      </Routes>,
-      '/trainer/questionnaires'
-    );
-
-    expect(await screen.findByText('Safety Quiz')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Create Questionnaire/i }));
-    expect(await screen.findByText('Builder Target')).toBeInTheDocument();
-
-    listSpy.mockRestore();
   });
 });

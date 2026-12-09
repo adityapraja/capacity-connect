@@ -1,17 +1,10 @@
+'use client';
+
 import { useState } from 'react';
+import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import {
-  Badge,
-  Button,
-  Input,
-  Modal,
-  Pagination,
-  Select,
-  Table,
-  useToast,
-} from '../../components/index.js';
-import { adminUsersApi } from './api.js';
+import { Badge, Button, Input, Modal, Pagination, Select, Table, useToast } from '@/components';
+import { adminUsersApi } from './api';
 
 const ROLE_OPTIONS = [
   { value: 'trainee', label: 'Trainee' },
@@ -187,7 +180,7 @@ export function PendingApprovalsPage() {
             </Button>
           )}
           <Link
-            to="/admin/users"
+            href="/admin/users"
             className="rounded-control border border-surface-border bg-surface px-3 py-2 text-sm font-medium text-ink hover:bg-surface-muted"
           >
             All users

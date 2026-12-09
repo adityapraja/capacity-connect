@@ -1,5 +1,7 @@
+'use client';
+
 import { useState } from 'react';
-import { FileText, Download, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Download, FileText } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -10,8 +12,8 @@ import {
   CardTitle,
   Modal,
   useToast,
-} from '../../components/index.js';
-import { certificatesApi } from './api.js';
+} from '@/components';
+import { certificatesApi } from './api';
 
 const SAMPLE_CSV = `order,text,marks,negativeMarks,optionA,optionB,optionC,optionD,optionE,optionF,correctOptions
 1,"What is the capital of France?",1,0,Paris,London,Berlin,Madrid,,,"a"
@@ -57,11 +59,11 @@ export function CertificateImportDialog({
 
     setLoading(true);
     try {
-      const result = await certificatesApi.importQuestions(questionnaireId, csvText);
-      setResult(result);
-      setErrors(result.errors || []);
-      toast.success('Import Complete', `Successfully imported ${result.imported} questions`);
-      if (onSuccess) onSuccess(result);
+      const importResult = await certificatesApi.importQuestions(questionnaireId, csvText);
+      setResult(importResult);
+      setErrors(importResult.errors || []);
+      toast.success('Import Complete', `Successfully imported ${importResult.imported} questions`);
+      if (onSuccess) onSuccess(importResult);
     } catch (err) {
       toast.error(
         'Import Failed',
@@ -100,11 +102,11 @@ export function CertificateImportDialog({
   return (
     <Modal isOpen onClose={handleClose} size="xl" title="Import Questions from CSV">
       <div className="space-y-6">
-        <Card className="bg-primary-50 border-primary-200">
+        <Card className="border-primary-200 bg-primary-50">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary-100 rounded-lg text-primary-600">
-                <FileText className="w-5 h-5" />
+              <div className="rounded-lg bg-primary-100 p-2 text-primary-600">
+                <FileText className="h-5 w-5" />
               </div>
               <div>
                 <p className="font-medium">Import Questions for: {questionnaireTitle}</p>
@@ -117,7 +119,7 @@ export function CertificateImportDialog({
         <div className="flex border-b border-muted">
           <button
             type="button"
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === 'paste'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-muted hover:text-primary'
@@ -128,7 +130,7 @@ export function CertificateImportDialog({
           </button>
           <button
             type="button"
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === 'file'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-muted hover:text-primary'
@@ -143,7 +145,7 @@ export function CertificateImportDialog({
           {activeTab === 'paste' && (
             <div className="space-y-4">
               <div>
-                <label htmlFor="csv-text" className="block text-sm font-medium text-muted mb-2">
+                <label htmlFor="csv-text" className="mb-2 block text-sm font-medium text-muted">
                   Paste CSV Content
                 </label>
                 <textarea
@@ -154,17 +156,13 @@ export function CertificateImportDialog({
 
 ${SAMPLE_CSV}`}
                   rows={15}
-                  className="font-mono text-sm w-full px-3 py-2 border border-muted rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full rounded-lg border border-muted px-3 py-2 font-mono text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
 
               <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDownloadSample}
-                  icon={<Download className="w-4 h-4 mr-1" />}
-                >
+                <Button variant="outline" size="sm" onClick={handleDownloadSample}>
+                  <Download className="mr-1 h-4 w-4" />
                   Download Sample CSV
                 </Button>
                 <span className="text-sm text-muted">
@@ -177,23 +175,23 @@ ${SAMPLE_CSV}`}
 
           {activeTab === 'file' && (
             <div className="space-y-4">
-              <div className="border-2 border-dashed border-muted rounded-lg p-8 text-center">
+              <div className="relative rounded-lg border-2 border-dashed border-muted p-8 text-center">
                 <input
                   type="file"
                   accept=".csv,text/csv"
                   onChange={handleFileUpload}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 />
                 <div className="flex flex-col items-center gap-3">
-                  <FileText className="w-12 h-12 text-muted" />
+                  <FileText className="h-12 w-12 text-muted" />
                   <p className="text-muted">Drag and drop a CSV file here, or click to browse</p>
                   <p className="text-sm text-muted">Max file size: 5MB</p>
                 </div>
               </div>
               {csvText && (
-                <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
-                  <p className="text-sm text-green-800 font-medium">File loaded successfully</p>
-                  <p className="text-xs text-green-700 mt-1">
+                <div className="rounded-lg border border-green-200 bg-green-50 p-3">
+                  <p className="text-sm font-medium text-green-800">File loaded successfully</p>
+                  <p className="mt-1 text-xs text-green-700">
                     Click &quot;Import Questions&quot; to proceed
                   </p>
                 </div>
@@ -201,45 +199,25 @@ ${SAMPLE_CSV}`}
             </div>
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
+          <div className="flex justify-end gap-3 border-t pt-4">
             <Button variant="outline" onClick={handleClose} disabled={loading}>
               Cancel
             </Button>
             <Button
               onClick={handleImport}
               disabled={loading || !csvText.trim()}
+              loading={loading}
               className="w-full md:w-auto"
             >
-              {loading ? (
-                <>
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                    />
-                  </svg>
-                  Importing...
-                </>
-              ) : (
-                'Import Questions'
-              )}
+              {loading ? 'Importing...' : 'Import Questions'}
             </Button>
           </div>
 
           {result && (
             <Card className="border-success">
               <CardHeader>
-                <CardTitle className="text-success flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5" />
+                <CardTitle className="flex items-center gap-2 text-success">
+                  <CheckCircle2 className="h-5 w-5" />
                   Import Complete
                 </CardTitle>
                 <CardDescription>Successfully imported {result.imported} questions</CardDescription>
@@ -247,19 +225,19 @@ ${SAMPLE_CSV}`}
               <CardContent>
                 <div className="space-y-3">
                   <div className="grid gap-4 md:grid-cols-3">
-                    <Card className="bg-green-50 border-green-200">
+                    <Card className="border-green-200 bg-green-50">
                       <CardContent className="p-4 text-center">
                         <p className="text-2xl font-bold text-success">{result.imported}</p>
                         <p className="text-sm text-muted">Questions Imported</p>
                       </CardContent>
                     </Card>
-                    <Card className="bg-red-50 border-red-200">
+                    <Card className="border-red-200 bg-red-50">
                       <CardContent className="p-4 text-center">
                         <p className="text-2xl font-bold text-danger">{errors.length}</p>
                         <p className="text-sm text-muted">Errors</p>
                       </CardContent>
                     </Card>
-                    <Card className="bg-blue-50 border-blue-200">
+                    <Card className="border-blue-200 bg-blue-50">
                       <CardContent className="p-4 text-center">
                         <p className="text-2xl font-bold text-primary">
                           {result.questions?.length || 0}
@@ -272,7 +250,7 @@ ${SAMPLE_CSV}`}
                   {errors.length > 0 && (
                     <div className="space-y-2">
                       <h4 className="font-medium text-danger">Errors:</h4>
-                      <div className="max-h-48 overflow-y-auto space-y-1">
+                      <div className="max-h-48 space-y-1 overflow-y-auto">
                         {errors.map((err, idx) => (
                           <Badge key={idx} variant="danger" className="text-xs">
                             Row {err.row}: {err.error}
@@ -285,7 +263,7 @@ ${SAMPLE_CSV}`}
                   {result.questions && result.questions.length > 0 && (
                     <div className="space-y-2">
                       <h4 className="font-medium">Imported Questions:</h4>
-                      <div className="max-h-48 overflow-y-auto space-y-1">
+                      <div className="max-h-48 space-y-1 overflow-y-auto">
                         {result.questions.map(q => (
                           <Badge key={q.id} variant="outline" className="text-xs">
                             Q{q.order}: {q.text.substring(0, 50)}...

@@ -1,3 +1,5 @@
+'use client';
+
 import { forwardRef, useId } from 'react';
 
 export const Input = forwardRef(function Input(

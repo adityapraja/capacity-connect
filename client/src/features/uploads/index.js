@@ -1,1 +1,1 @@
-export { uploadsApi, uploadFileWithPresign } from './api.js';
+export * from './api';

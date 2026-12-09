@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -21,9 +23,9 @@ import {
   SkeletonCard,
   Table,
   useToast,
-} from '../../components/index.js';
-import { ChartCard, DistributionBarChart, TrendLineChart } from '../../components/charts/index.js';
-import { analyticsApi } from './api.js';
+} from '@/components';
+import { ChartCard, DistributionBarChart, TrendLineChart } from '@/components/charts';
+import { analyticsApi } from './api';
 
 const GROUP_OPTIONS = [
   { value: 'day', label: 'Daily' },

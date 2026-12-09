@@ -1,4 +1,4 @@
-import api from '../../services/api.js';
+import api from '@/lib/apiClient';
 
 export const feedbackApi = {
   list: params => api.get('/feedback', { params }).then(res => res.data),

@@ -416,7 +416,65 @@ export async function listCourseParticipants(id, query = {}, actor) {
   };
 }
 
+export async function listPublicCourses(query = {}) {
+  const page = query.page || 1;
+  const limit = query.limit || 20;
+  const andFilters = [{ status: 'published' }];
+
+  if (query.subject) andFilters.push({ subject: query.subject });
+  if (query.level) andFilters.push({ level: query.level });
+  if (query.trainer) andFilters.push({ trainers: query.trainer });
+  if (typeof query.isFeatured === 'boolean') andFilters.push({ isFeatured: query.isFeatured });
+  if (query.q) {
+    const regex = new RegExp(escapeRegex(query.q), 'i');
+    andFilters.push({ $or: [{ title: regex }, { description: regex }, { tags: regex }] });
+  }
+
+  const filter = { $and: andFilters };
+
+  const [items, total] = await Promise.all([
+    Course.find(filter)
+      .select('-thumbnailKey -createdBy')
+      .populate('subject', 'name code isActive')
+      .populate('trainers', 'name organization')
+      .sort(parseSort(query.sort))
+      .skip((page - 1) * limit)
+      .limit(limit),
+    Course.countDocuments(filter),
+  ]);
+
+  return {
+    items: items.map(doc => doc.toJSON()),
+    meta: buildPaginationMeta(page, limit, total),
+  };
+}
+
+export async function getPublicCourseDetail(idOrSlug) {
+  const raw = String(idOrSlug || '').trim();
+  if (!raw) {
+    throw ApiError.notFound('Course not found.');
+  }
+
+  const slug = raw.toLowerCase();
+  const criteria = mongoose.isValidObjectId(raw)
+    ? { $or: [{ _id: raw }, { slug }], status: 'published' }
+    : { slug, status: 'published' };
+
+  const course = await Course.findOne(criteria)
+    .select('-thumbnailKey -createdBy')
+    .populate('subject', 'name code isActive')
+    .populate('trainers', 'name organization');
+
+  if (!course) {
+    throw ApiError.notFound('Course not found.');
+  }
+
+  return course.toJSON();
+}
+
 export const courseService = {
+  listPublicCourses,
+  getPublicCourseDetail,
   getById,
   getTrainers,
   listCourses,

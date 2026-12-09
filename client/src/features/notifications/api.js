@@ -1,4 +1,4 @@
-import api from '../../services/api.js';
+import api from '@/lib/apiClient';
 
 export const notificationsApi = {
   list: params => api.get('/notifications', { params }).then(res => res.data),

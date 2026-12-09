@@ -1,7 +1,8 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+'use client';
+
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { questionnairesApi } from './api.js';
+import { useRouter } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Card,
   CardContent,
@@ -12,7 +13,7 @@ import {
   Pagination,
   Table,
   useToast,
-} from '../../components/index.js';
+} from '@/components';
 import { formatDistanceToNow } from 'date-fns';
 import {
   Plus,
@@ -26,6 +27,7 @@ import {
   Clock,
   FileText,
 } from 'lucide-react';
+import { questionnairesApi } from './api';
 
 const STATUS_CONFIG = {
   draft: { label: 'Draft', variant: 'neutral', icon: FileText },
@@ -61,7 +63,7 @@ function ActionButton({ children, onClick, disabled, variant = 'ghost', size = '
 }
 
 export function QuestionnaireList() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [page, setPage] = useState(1);
@@ -130,7 +132,7 @@ export function QuestionnaireList() {
   });
 
   const handleCreate = () => {
-    navigate('/trainer/questionnaires/create');
+    router.push('/trainer/questionnaires/create');
   };
 
   if (isLoading && !questionnaires.length) {
@@ -214,13 +216,13 @@ export function QuestionnaireList() {
         return (
           <div className="flex items-center justify-end gap-1">
             <ActionButton
-              onClick={() => navigate(`/trainer/questionnaires/${qId}/performance`)}
+              onClick={() => router.push(`/trainer/questionnaires/${qId}/performance`)}
               title="View analytics"
             >
               <Eye className="h-4 w-4" aria-hidden="true" />
             </ActionButton>
             <ActionButton
-              onClick={() => navigate(`/trainer/questionnaires/${qId}/edit`)}
+              onClick={() => router.push(`/trainer/questionnaires/${qId}/edit`)}
               title="Edit"
               disabled={q.status !== 'draft'}
             >

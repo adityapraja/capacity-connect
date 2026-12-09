@@ -1044,6 +1044,58 @@ export const handlers = [
   }),
 
   // Courses (§17)
+  http.get(`${API_BASE}/courses/public`, async ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const subject = url.searchParams.get('subject');
+    const level = url.searchParams.get('level');
+    const q = url.searchParams.get('q')?.toLowerCase();
+
+    let items = mockDb.courses
+      .filter(c => !c.isDeleted && c.status === 'published')
+      .map(c => ({
+        ...c,
+        trainers: (c.trainers || []).map(t => ({
+          id: t.id,
+          name: t.name,
+          organization: t.organization,
+        })),
+      }));
+    if (subject) items = items.filter(c => (c.subject?.id || c.subject) === subject);
+    if (level) items = items.filter(c => c.level === level);
+    if (q) {
+      items = items.filter(
+        c =>
+          c.title.toLowerCase().includes(q) ||
+          c.description.toLowerCase().includes(q) ||
+          (c.tags || []).some(t => t.toLowerCase().includes(q))
+      );
+    }
+    return paginated(items, page, limit);
+  }),
+
+  http.get(`${API_BASE}/courses/public/:idOrSlug`, async ({ params }) => {
+    const raw = String(params.idOrSlug || '')
+      .trim()
+      .toLowerCase();
+    const course = mockDb.courses.find(
+      c =>
+        !c.isDeleted &&
+        c.status === 'published' &&
+        (c.id === params.idOrSlug || c.slug?.toLowerCase() === raw)
+    );
+    if (!course) return fail(404, 'NOT_FOUND', 'Course not found.');
+    return ok({
+      ...course,
+      trainers: (course.trainers || []).map(t => ({
+        id: t.id,
+        name: t.name,
+        organization: t.organization,
+      })),
+    });
+  }),
+
   http.get(`${API_BASE}/courses`, async ({ request }) => {
     const url = new URL(request.url);
     const page = Number(url.searchParams.get('page') || 1);
