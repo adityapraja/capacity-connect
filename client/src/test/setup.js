@@ -60,3 +60,23 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
     })),
   });
 }
+
+if (
+  typeof Blob !== 'undefined' &&
+  typeof Blob.prototype.stream !== 'function' &&
+  typeof ReadableStream !== 'undefined'
+) {
+  Blob.prototype.stream = function stream() {
+    return new ReadableStream({
+      start: async controller => {
+        try {
+          const buffer = await this.arrayBuffer();
+          controller.enqueue(new Uint8Array(buffer));
+          controller.close();
+        } catch (err) {
+          controller.error(err);
+        }
+      },
+    });
+  };
+}
