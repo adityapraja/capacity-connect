@@ -1,3 +1,3 @@
-export { PendingApprovalsPage } from './PendingApprovalsPage.jsx';
-export { UserManagementPage } from './UserManagementPage.jsx';
-export { adminUsersApi } from './api.js';
+export { adminUsersApi } from './api';
+export { PendingApprovalsPage } from './PendingApprovalsPage';
+export { UserManagementPage } from './UserManagementPage';

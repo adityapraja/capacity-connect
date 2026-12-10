@@ -1,4 +1,7 @@
+'use client';
+
 import { useState } from 'react';
+import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   Badge,
@@ -11,8 +14,8 @@ import {
   Select,
   SkeletonCard,
   Table,
-} from '../../components/index.js';
-import { trainerMonitoringApi } from './api.js';
+} from '@/components';
+import { trainerMonitoringApi } from './api';
 
 const STATUS_BADGE = {
   not_started: { variant: 'outline', label: 'Not Started' },
@@ -29,10 +32,13 @@ function formatDate(iso) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'UTC',
   });
 }
 
 export function ParticipationPage({ questionnaireId }) {
+  const params = useParams();
+  const effectiveId = questionnaireId || params?.id;
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
   const [statusFilter, setStatusFilter] = useState('');
@@ -41,16 +47,16 @@ export function ParticipationPage({ questionnaireId }) {
     queryKey: [
       'trainer-monitoring',
       'participation',
-      questionnaireId,
+      effectiveId,
       { page, limit, status: statusFilter },
     ],
     queryFn: () =>
-      trainerMonitoringApi.getParticipation(questionnaireId, {
+      trainerMonitoringApi.getParticipation(effectiveId, {
         page,
         limit,
         status: statusFilter || undefined,
       }),
-    enabled: !!questionnaireId,
+    enabled: !!effectiveId,
   });
 
   const rawData = query.data?.data;

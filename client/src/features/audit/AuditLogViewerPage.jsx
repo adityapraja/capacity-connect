@@ -1,8 +1,10 @@
+'use client';
+
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Eye, Search, ShieldCheck } from 'lucide-react';
-import { Badge, Button, Input, Modal, Pagination, Select, Table } from '../../components/index.js';
-import { auditApi } from './api.js';
+import { Badge, Button, Input, Modal, Pagination, Select, Table } from '@/components';
+import { auditApi } from './api';
 
 const ENTITY_OPTIONS = [
   { value: 'course', label: 'Course' },
@@ -23,6 +25,7 @@ function formatTimestamp(value) {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    timeZone: 'UTC',
   });
 }
 

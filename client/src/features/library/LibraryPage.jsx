@@ -1,15 +1,17 @@
+'use client';
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
 import {
-  CheckCircle2,
+  CircleCheck,
   Download,
   ExternalLink,
   Eye,
   FileText,
   Film,
   FolderOpen,
-  Link2,
+  Link,
   Pencil,
   Plus,
   Presentation,
@@ -29,21 +31,20 @@ import {
   Select,
   SkeletonCard,
   useToast,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { selectAuth } from '../auth/authSlice.js';
-import { coursesApi } from '../courses/index.js';
-import { enrollmentsApi } from '../courses/enrollments.api.js';
-import { subjectsApi } from '../subjects/index.js';
-import { uploadFileWithPresign } from '../uploads/index.js';
-import { libraryApi } from './api.js';
-import { LIBRARY_TYPE_OPTIONS, VISIBILITY_OPTIONS, libraryItemSchema } from './schemas.js';
+} from '@/components';
+import { coursesApi, enrollmentsApi } from '@/features/courses';
+import { subjectsApi } from '@/features/subjects';
+import { uploadFileWithPresign } from '@/features/uploads';
+import { selectAuth } from '@/store/authSlice';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
+import { libraryApi } from './api';
+import { LIBRARY_TYPE_OPTIONS, VISIBILITY_OPTIONS, libraryItemSchema } from './schemas';
 
 const TYPE_META = {
   document: { label: 'Document', Icon: FileText },
   presentation: { label: 'Slides', Icon: Presentation },
   video: { label: 'Video', Icon: Film },
-  link: { label: 'Link', Icon: Link2 },
+  link: { label: 'Link', Icon: Link },
 };
 
 function formatFileSize(bytes) {
@@ -210,7 +211,9 @@ export function LibraryPage() {
             prev ? { ...prev, downloads: payload.downloads ?? prev.downloads + 1 } : prev
           );
         }
-        window.open(payload.url, '_blank', 'noopener,noreferrer');
+        if (typeof window !== 'undefined') {
+          window.open(payload.url, '_blank', 'noopener,noreferrer');
+        }
       }
       invalidateLibrary();
     },
@@ -619,7 +622,7 @@ export function LibraryPage() {
                   <Button
                     size="sm"
                     variant={isViewerCompleted ? 'secondary' : 'primary'}
-                    leftIcon={<CheckCircle2 className="h-4 w-4" />}
+                    leftIcon={<CircleCheck className="h-4 w-4" />}
                     disabled={isViewerCompleted}
                     loading={completeMutation.isPending}
                     onClick={() => completeMutation.mutate(viewerItem.id)}

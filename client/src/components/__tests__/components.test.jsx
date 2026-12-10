@@ -19,14 +19,15 @@ import {
   ToastProvider,
   useToast,
 } from '../index.js';
-import { ComponentDemoPage } from '../../pages/ComponentDemoPage.jsx';
+import { ComponentDemoPage } from '../../features/demo/ComponentDemoPage.jsx';
+import { AmbientCanvas } from '../AmbientCanvas.jsx';
 
 function ToastTester() {
   const toast = useToast();
   return <Button onClick={() => toast.success('Saved', 'Item stored')}>Show Toast</Button>;
 }
 
-describe('M1 Phase 0 Component Library', () => {
+describe('UI Component Library', () => {
   test('Button handles clicks and loading state', async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
@@ -167,5 +168,12 @@ describe('M1 Phase 0 Component Library', () => {
     await user.selectOptions(screen.getByLabelText(/Subject Taxonomy/), 'DATA101');
     await user.click(screen.getByRole('button', { name: 'Save Draft' }));
     expect(screen.getByText('Draft saved')).toBeInTheDocument();
+  });
+
+  test('AmbientCanvas mounts #bg-canvas safely when WebGL is unavailable', () => {
+    const { container } = render(<AmbientCanvas />);
+    const canvas = container.querySelector('#bg-canvas');
+    expect(canvas).toBeInTheDocument();
+    expect(canvas).toHaveAttribute('aria-hidden', 'true');
   });
 });

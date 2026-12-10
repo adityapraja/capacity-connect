@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+@config '../../tailwind.config.js';
+
+:root {
+  --cc-primary: #2e3a2f;
+  --cc-primary-hover: #5c3822;
+  --cc-surface: #fcf8f1;
+  --cc-surface-subtle: #f5efe6;
+  --cc-border: #d7cbbb;
+  --cc-ink: #1f1b16;
+  --cc-ink-muted: #61564a;
+  --cc-radius-control: 0.75rem;
+  --cc-radius-card: 1.75rem;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family:
+      var(--font-inter),
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    color: var(--cc-ink);
+    background-color: var(--cc-surface-subtle);
+    background-image:
+      radial-gradient(circle at 14% 12%, rgba(255, 255, 255, 0.58), transparent 46%),
+      radial-gradient(circle at 86% 22%, rgba(216, 206, 190, 0.42), transparent 44%);
+    line-height: 1.65;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--cc-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .cc-glass-paper {
+    background: linear-gradient(
+      180deg,
+      rgba(252, 248, 241, 0.94) 0%,
+      rgba(245, 239, 230, 0.84) 100%
+    );
+    border-color: #d8cebe;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.75),
+      0 1px 2px rgba(31, 27, 22, 0.04);
+  }
+
+  .cc-btn-primary {
+    background: linear-gradient(180deg, #3a493b 0%, #2e3a2f 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .cc-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #694129 0%, #5c3822 100%);
+  }
+
+  .cc-word-reveal {
+    display: inline-block;
+    animation: ccWordReveal 0.9s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  }
+}
+
+@keyframes ccWordReveal {
+  from {
+    opacity: 0;
+    transform: translateY(115%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .cc-word-reveal {
+    animation: none;
+  }
+}

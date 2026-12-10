@@ -1,7 +1,9 @@
+'use client';
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { attemptsApi } from './attempts.api.js';
-import { useToast } from '../../components/index.js';
-import { useAttemptTimer } from './useAttemptTimer.js';
+import { useToast } from '@/components';
+import { attemptsApi } from './attempts.api';
+import { useAttemptTimer } from './useAttemptTimer';
 
 const useStartAttempt = questionnaireId => {
   const queryClient = useQueryClient();
@@ -62,6 +64,8 @@ const useAttempt = (attemptId, enabled = true) => {
     queryKey: ['attempt', attemptId],
     queryFn: () => attemptsApi.get(attemptId),
     enabled: enabled && !!attemptId,
+    staleTime: 0,
+    gcTime: 0,
   });
 };
 

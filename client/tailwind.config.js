@@ -1,64 +1,71 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{js,jsx}'],
+  content: ['./src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        // Locked single accent (Blue)
+        // Warm Professionalism earthy accents (Deep Moss Green & Rich Mahogany)
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          400: '#60a5fa',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+          50: '#fbf6f0',
+          100: '#efe6d8',
+          200: '#d8cebe',
+          400: '#6e7a67',
+          600: '#2e3a2f',
+          700: '#2e3a2f',
+          800: '#232d24',
+          900: '#5c3822',
         },
-        // Single neutral family (Cool Slate)
+        // Warm paper-toned surfaces
         surface: {
-          DEFAULT: '#ffffff',
-          subtle: '#f8fafc',
-          muted: '#f1f5f9',
-          border: '#e2e8f0',
+          DEFAULT: '#fcf8f1',
+          subtle: '#f5efe6',
+          muted: '#efe6d8',
+          border: '#d7cbbb',
         },
         ink: {
-          DEFAULT: '#0f172a',
-          muted: '#475569',
-          subtle: '#526075',
+          DEFAULT: '#1f1b16',
+          muted: '#61564a',
+          subtle: '#7e7365',
         },
         // Semantic status only
         success: {
-          50: '#ecfdf5',
-          100: '#d1fae5',
-          600: '#059669',
-          700: '#047857',
+          50: '#eef5ef',
+          100: '#d4e4d6',
+          600: '#2e5c3e',
+          700: '#244a32',
         },
         warning: {
-          50: '#fffbeb',
-          100: '#fef3c7',
-          600: '#d97706',
-          700: '#b45309',
+          50: '#fbf4e6',
+          100: '#f3e3c3',
+          600: '#9a5b13',
+          700: '#7c480d',
         },
         danger: {
-          50: '#fef2f2',
-          100: '#fee2e2',
-          600: '#dc2626',
-          700: '#b91c1c',
-          800: '#991b1b',
+          50: '#faece9',
+          100: '#f3d2cb',
+          600: '#9e3324',
+          700: '#82271b',
+          800: '#681d13',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
-        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        sans: [
+          'var(--font-inter)',
+          'system-ui',
+          '-apple-system',
+          'Segoe UI',
+          'Roboto',
+          'sans-serif',
+        ],
+        mono: ['var(--font-jetbrains-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       boxShadow: {
-        card: '0 1px 2px 0 rgb(15 23 42 / 0.05)',
-        modal: '0 16px 32px -8px rgb(15 23 42 / 0.16), 0 4px 12px -4px rgb(15 23 42 / 0.08)',
+        card: 'inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(31, 27, 22, 0.04)',
+        modal: 'inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 16px 32px -12px rgba(31, 27, 22, 0.14)',
       },
       borderRadius: {
-        card: '0.75rem',
-        control: '0.5rem',
+        card: '1.75rem',
+        control: '0.75rem',
       },
     },
   },

@@ -9,6 +9,16 @@ function getRequestContext(req) {
   };
 }
 
+export async function listPublic(req, res) {
+  const { items, meta } = await courseService.listPublicCourses(req.query);
+  return ApiResponse.paginated(res, items, meta);
+}
+
+export async function getPublicDetail(req, res) {
+  const course = await courseService.getPublicCourseDetail(req.params.idOrSlug);
+  return ApiResponse.ok(res, course);
+}
+
 export async function list(req, res) {
   const { items, meta } = await courseService.listCourses(req.query, req.user);
   return ApiResponse.paginated(res, items, meta);
@@ -73,6 +83,8 @@ export async function participants(req, res) {
 }
 
 export const courseController = {
+  listPublic,
+  getPublicDetail,
   list,
   getById,
   create,

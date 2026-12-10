@@ -21,7 +21,8 @@ export const withTransactionOrFallback = async fn => {
   } catch (err) {
     if (
       err.message?.includes('Transaction numbers are only allowed') ||
-      err.message?.includes('replica set')
+      err.message?.includes('replica set') ||
+      err.message?.includes('retryable writes')
     ) {
       return await fn(null);
     }

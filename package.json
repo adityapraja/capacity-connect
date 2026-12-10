@@ -21,6 +21,7 @@
     "dev:server": "npm run dev --workspace=server",
     "dev:client": "npm run dev --workspace=client",
     "build": "npm run build --workspace=client",
+    "start": "npm run start --workspace=client",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint . --fix && prettier --write .",
     "format": "prettier --write .",
@@ -30,20 +31,20 @@
     "test:client": "npm test --workspace=client",
     "test:load": "node scripts/load-test.mjs --local",
     "test:e2e": "playwright test",
-    "seed": "npm run seed --workspace=server",
-    "prepare": "husky"
+    "seed": "npm run seed --workspace=server"
   },
   "devDependencies": {
-    "@commitlint/cli": "^19.6.0",
-    "@commitlint/config-conventional": "^19.6.0",
-    "@eslint/js": "^9.15.0",
+    "@eslint/js": "^9.17.0",
     "@playwright/test": "^1.65.2",
-    "eslint": "^9.15.0",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-react": "^7.37.2",
-    "eslint-plugin-react-hooks": "^5.0.0",
-    "globals": "^15.13.0",
-    "husky": "^9.1.7",
-    "prettier": "^3.4.2"
+    "eslint": "^9.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
+  },
+  "overrides": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

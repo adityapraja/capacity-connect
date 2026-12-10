@@ -50,8 +50,8 @@ const auditLogSchema = new Schema(
   }
 );
 
-const rejectMutation = function (next) {
-  next(new Error('audit_logs is append-only; updates and deletes are not permitted'));
+const rejectMutation = async function () {
+  throw new Error('audit_logs is append-only; updates and deletes are not permitted');
 };
 
 auditLogSchema.pre('updateOne', rejectMutation);

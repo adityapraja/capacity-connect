@@ -1,10 +1,17 @@
-import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import dotenv from 'dotenv';
 import mongoose from 'mongoose';
-import { pathToFileURL } from 'node:url';
 import { seedAdmin } from './admin.seed.js';
 import { seedSubjects } from './subjects.seed.js';
 import { seedUatData } from './uat.seed.js';
 import logger from '../utils/logger.js';
+
+if (process.env.NODE_ENV !== 'test') {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  dotenv.config();
+  dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+}
 
 export async function runSeeds({ mode = process.env.SEED_ENV || 'production' } = {}) {
   if (process.env.NODE_ENV === 'production' && mode !== 'production') {
@@ -27,8 +34,10 @@ export async function runSeeds({ mode = process.env.SEED_ENV || 'production' } =
 }
 
 async function runCli() {
-  const mongoUri =
-    process.env.MONGO_URI || 'mongodb://localhost:27017/capacity_connect?replicaSet=rs0';
+  const mongoUri = process.env.MONGO_URI;
+  if (!mongoUri) {
+    throw new Error('MONGO_URI environment variable is required');
+  }
 
   await mongoose.connect(mongoUri);
   try {

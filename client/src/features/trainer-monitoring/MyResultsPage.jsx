@@ -1,5 +1,7 @@
+'use client';
+
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { FileText } from 'lucide-react';
 import {
   Badge,
@@ -13,8 +15,8 @@ import {
   Pagination,
   SkeletonCard,
   Table,
-} from '../../components/index.js';
-import { useMyAttempts } from '../attempts/index.js';
+} from '@/components';
+import { useMyAttempts } from '@/features/attempts';
 
 export function MyResultsPage() {
   const [page, setPage] = useState(1);
@@ -103,6 +105,7 @@ export function MyResultsPage() {
               day: 'numeric',
               month: 'short',
               year: 'numeric',
+              timeZone: 'UTC',
             })
           : '—',
     },
@@ -112,8 +115,8 @@ export function MyResultsPage() {
       align: 'right',
       render: attempt => (
         <Link
-          to={`/trainee/results/${attempt.id || attempt._id}`}
-          className="text-sm font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700 rounded"
+          href={`/trainee/results/${attempt.id || attempt._id}`}
+          className="rounded text-sm font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700"
         >
           View Details
         </Link>
@@ -136,11 +139,11 @@ export function MyResultsPage() {
         <CardContent className="space-y-4">
           {data.length === 0 ? (
             <EmptyState
-              icon={<FileText className="w-8 h-8" aria-hidden="true" />}
+              icon={<FileText className="h-8 w-8" aria-hidden="true" />}
               title="No attempts yet"
               description="Start an assessment from your enrolled courses to see your scores and breakdown here."
               action={
-                <Link to="/trainee/assessments">
+                <Link href="/trainee/assessments">
                   <Button className="min-h-[44px]">Go to Assessments</Button>
                 </Link>
               }

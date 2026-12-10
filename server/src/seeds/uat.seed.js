@@ -9,7 +9,6 @@ import { certificateService } from '../modules/certificates/index.js';
 import { Certificate } from '../modules/certificates/certificate.model.js';
 import { hashPassword } from '../modules/auth/index.js';
 import { analyticsService } from '../modules/analytics/index.js';
-import { DEFAULT_SEED_ADMIN_EMAIL } from './admin.seed.js';
 
 async function upsertApprovedUser({ name, email, role, organization, passwordHash }) {
   const existing = await User.findOne({ email }).lean();
@@ -34,11 +33,14 @@ export async function seedUatData() {
     throw new Error('Refusing to seed UAT accounts when NODE_ENV=production');
   }
 
-  const defaultPassword = process.env.SEED_UAT_PASSWORD || 'Password1!';
+  const defaultPassword = process.env.SEED_UAT_PASSWORD;
+  if (!defaultPassword) {
+    throw new Error('SEED_UAT_PASSWORD must be set for UAT seeding');
+  }
   const passwordHash = await hashPassword(defaultPassword);
 
-  const adminEmail = (process.env.SEED_ADMIN_EMAIL || DEFAULT_SEED_ADMIN_EMAIL).toLowerCase();
-  const admin = await User.findOne({ email: adminEmail }).lean();
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL || '').trim().toLowerCase();
+  const admin = adminEmail ? await User.findOne({ email: adminEmail }).lean() : null;
 
   const trainer = await upsertApprovedUser({
     name: 'UAT Lead Trainer',

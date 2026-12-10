@@ -1,23 +1,27 @@
-import { useQuery } from '@tanstack/react-query';
+'use client';
+
 import { useState } from 'react';
-import { enrollmentsApi } from './enrollments.api.js';
+import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { formatDistanceToNow } from 'date-fns';
+import { TriangleAlert, Calendar, CircleCheckBig, LoaderCircle, Play, CircleX } from 'lucide-react';
 import {
-  Card,
-  CardContent,
   Badge,
   Button,
+  Card,
+  CardContent,
   EmptyState,
-  Skeleton,
   Pagination,
-} from '../../components/index.js';
-import { formatDistanceToNow } from 'date-fns';
-import { Calendar, Play, AlertTriangle, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+  Progress,
+  Skeleton,
+} from '@/components';
+import { enrollmentsApi } from './enrollments.api';
 
 const STATUS_CONFIG = {
   enrolled: { label: 'Enrolled', variant: 'info', icon: Play },
-  in_progress: { label: 'In Progress', variant: 'warning', icon: Loader2 },
-  completed: { label: 'Completed', variant: 'success', icon: CheckCircle },
-  dropped: { label: 'Dropped', variant: 'danger', icon: XCircle },
+  in_progress: { label: 'In Progress', variant: 'warning', icon: LoaderCircle },
+  completed: { label: 'Completed', variant: 'success', icon: CircleCheckBig },
+  dropped: { label: 'Dropped', variant: 'danger', icon: CircleX },
 };
 
 function StatusBadge({ status }) {
@@ -31,34 +35,22 @@ function StatusBadge({ status }) {
   );
 }
 
-function ProgressBar({ percent }) {
-  return (
-    <div className="w-full h-2 bg-surface-subtle rounded-full overflow-hidden">
-      <div
-        className="h-full bg-primary transition-all duration-300"
-        style={{ width: `${percent}%` }}
-        role="progressbar"
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      />
-    </div>
-  );
-}
-
 export function MyLearning() {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['my-enrollments', page, statusFilter],
     queryFn: () =>
-      enrollmentsApi.getMyEnrollments({ page, limit: 10, status: statusFilter || undefined }),
+      enrollmentsApi
+        .getMyEnrollments({ page, limit: 10, status: statusFilter || undefined })
+        .then(r => r.data),
     placeholderData: prev => prev,
   });
 
-  const enrollments = data?.data || [];
-  const meta = data?.meta || { page: 1, totalPages: 1, total: 0 };
+  const enrollments = Array.isArray(data?.data) ? data.data : [];
+  const meta = data?.meta || { page: 1, totalPages: 1, total: enrollments.length };
 
   if (isLoading) {
     return (
@@ -102,8 +94,8 @@ export function MyLearning() {
             : 'Browse the course catalog to start learning.'
         }
         actionLabel="Browse Catalog"
-        onAction={() => (window.location.href = '/trainee/courses')}
-        icon={<Play className="h-12 w-12 text-muted-foreground" />}
+        onAction={() => router.push('/trainee/courses')}
+        icon={<Play className="h-12 w-12 text-ink-muted" />}
       />
     );
   }
@@ -139,30 +131,30 @@ export function MyLearning() {
             enrollment.status !== 'completed';
 
           return (
-            <Card key={enrollment.id} className="hover:shadow-md transition-shadow">
+            <Card key={enrollment.id} className="transition-shadow hover:shadow-md">
               <CardContent className="p-4">
-                <div className="flex flex-col md:flex-row md:items-center gap-4">
-                  <div className="flex-1 min-w-0">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h3 className="font-semibold text-lg truncate">
+                        <h3 className="truncate text-lg font-semibold">
                           {course?.title || 'Unknown Course'}
                         </h3>
-                        <p className="text-sm text-muted-foreground truncate max-w-md">
+                        <p className="max-w-md truncate text-sm text-ink-muted">
                           {course?.description}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
+                      <div className="flex shrink-0 items-center gap-2">
                         <StatusBadge status={enrollment.status} />
                         {isOverdue && (
                           <Badge variant="danger" className="gap-1">
-                            <AlertTriangle className="h-3 w-3" />
+                            <TriangleAlert className="h-3 w-3" />
                             Overdue
                           </Badge>
                         )}
                       </div>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                    <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-ink-muted">
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3.5 w-3.5" />
                         {course?.startDate && course?.endDate
@@ -170,9 +162,9 @@ export function MyLearning() {
                           : 'Dates not set'}
                       </span>
                       {enrollment.progressPercent !== undefined && (
-                        <div className="flex items-center gap-2 w-48">
-                          <ProgressBar percent={enrollment.progressPercent} />
-                          <span className="text-xs font-mono w-10 text-right">
+                        <div className="flex w-48 items-center gap-2">
+                          <Progress value={enrollment.progressPercent} label="Course progress" />
+                          <span className="w-10 text-right font-mono text-xs">
                             {enrollment.progressPercent}%
                           </span>
                         </div>
@@ -184,17 +176,15 @@ export function MyLearning() {
                       <>
                         <Button
                           size="sm"
-                          onClick={() => (window.location.href = `/trainee/courses/${course?.id}`)}
+                          onClick={() => router.push(`/trainee/courses/${course?.id}`)}
                         >
-                          <Play className="h-4 w-4 mr-1" />
+                          <Play className="mr-1 h-4 w-4" />
                           Continue
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() =>
-                            (window.location.href = `/trainee/learning/${enrollment.id}`)
-                          }
+                          onClick={() => router.push(`/trainee/courses/${course?.id}`)}
                         >
                           Details
                         </Button>
@@ -203,16 +193,16 @@ export function MyLearning() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => (window.location.href = `/trainee/certificates`)}
+                        onClick={() => router.push('/trainee/certificates')}
                       >
-                        <CheckCircle className="h-4 w-4 mr-1" />
+                        <CircleCheckBig className="mr-1 h-4 w-4" />
                         View Certificate
                       </Button>
                     ) : (
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => (window.location.href = `/trainee/courses`)}
+                        onClick={() => router.push('/trainee/courses')}
                       >
                         Browse Courses
                       </Button>

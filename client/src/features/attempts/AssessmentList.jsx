@@ -1,38 +1,44 @@
+'use client';
+
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { enrollmentsApi } from '../courses/enrollments.api.js';
+import { formatDistanceToNow } from 'date-fns';
+import { TriangleAlert, Calendar, CircleCheckBig, LoaderCircle, Play, CircleX } from 'lucide-react';
 import {
-  Card,
-  CardContent,
   Badge,
   Button,
+  Card,
+  CardContent,
   EmptyState,
-  Skeleton,
   Pagination,
-  ProgressBar,
-} from '../../components/index.js';
-import { formatDistanceToNow } from 'date-fns';
-import { Play, AlertTriangle, CheckCircle, XCircle, Loader2, Calendar } from 'lucide-react';
+  Progress,
+  Skeleton,
+} from '@/components';
+import { enrollmentsApi } from '@/features/courses';
 
 const STATUS_CONFIG = {
-  in_progress: { label: 'In Progress', variant: 'warning', icon: Loader2 },
-  submitted: { label: 'Submitted', variant: 'info', icon: CheckCircle },
-  dropped: { label: 'Dropped', variant: 'danger', icon: XCircle },
+  in_progress: { label: 'In Progress', variant: 'warning', icon: LoaderCircle },
+  submitted: { label: 'Submitted', variant: 'info', icon: CircleCheckBig },
+  dropped: { label: 'Dropped', variant: 'danger', icon: CircleX },
 };
 
 export function AssessmentList() {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['my-enrollments', page, statusFilter],
     queryFn: () =>
-      enrollmentsApi.getMyEnrollments({ page, limit: 10, status: statusFilter || undefined }),
+      enrollmentsApi
+        .getMyEnrollments({ page, limit: 10, status: statusFilter || undefined })
+        .then(r => r.data),
     placeholderData: prev => prev,
   });
 
-  const enrollments = data?.data || [];
-  const meta = data?.meta || { page: 1, totalPages: 1, total: 0 };
+  const enrollments = Array.isArray(data?.data) ? data.data : [];
+  const meta = data?.meta || { page: 1, totalPages: 1, total: enrollments.length };
 
   if (isLoading) {
     return (
@@ -76,7 +82,7 @@ export function AssessmentList() {
             : 'Browse the course catalog to start learning.'
         }
         actionLabel="Browse Catalog"
-        onAction={() => (window.location.href = '/trainee/courses')}
+        onAction={() => router.push('/trainee/courses')}
         icon={<Play className="h-12 w-12 text-muted-foreground" />}
       />
     );
@@ -84,7 +90,7 @@ export function AssessmentList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold">My Assessments</h1>
           <p className="text-muted-foreground">Track your assessment progress and results</p>
@@ -128,27 +134,27 @@ export function AssessmentList() {
             enrollment.status !== 'completed';
 
           return (
-            <Card key={enrollment.id} className="hover:shadow-md transition-shadow">
+            <Card key={enrollment.id} className="transition-shadow hover:shadow-md">
               <CardContent className="p-4">
-                <div className="flex flex-col md:flex-row md:items-center gap-4">
-                  <div className="flex-1 min-w-0">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h3 className="font-semibold text-lg truncate">
+                        <h3 className="truncate text-lg font-semibold">
                           {course?.title || 'Unknown Course'}
                         </h3>
-                        <p className="text-sm text-muted-foreground truncate max-w-md">
+                        <p className="max-w-md truncate text-sm text-muted-foreground">
                           {course?.description}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
+                      <div className="flex flex-shrink-0 items-center gap-2">
                         <Badge variant={config.variant} className="gap-1">
                           {Icon && <Icon className="h-3 w-3" />}
                           {config.label}
                         </Badge>
                         {isOverdue && (
                           <Badge variant="danger" className="gap-1">
-                            <AlertTriangle className="h-3 w-3" />
+                            <TriangleAlert className="h-3 w-3" />
                             Overdue
                           </Badge>
                         )}
@@ -162,9 +168,9 @@ export function AssessmentList() {
                           : 'Dates not set'}
                       </span>
                       {enrollment.progressPercent !== undefined && (
-                        <div className="flex items-center gap-2 w-48">
-                          <ProgressBar percent={enrollment.progressPercent} />
-                          <span className="text-xs font-mono w-10 text-right">
+                        <div className="flex w-48 items-center gap-2">
+                          <Progress value={enrollment.progressPercent} label="Course progress" />
+                          <span className="w-10 text-right font-mono text-xs">
                             {enrollment.progressPercent}%
                           </span>
                         </div>
@@ -176,17 +182,15 @@ export function AssessmentList() {
                       <>
                         <Button
                           size="sm"
-                          onClick={() => (window.location.href = `/trainee/courses/${course?.id}`)}
+                          onClick={() => router.push(`/trainee/courses/${course?.id}`)}
                         >
-                          <Play className="h-4 w-4 mr-1" />
+                          <Play className="mr-1 h-4 w-4" />
                           Continue
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() =>
-                            (window.location.href = `/trainee/learning/${enrollment.id}`)
-                          }
+                          onClick={() => router.push(`/trainee/courses/${course?.id}`)}
                         >
                           Details
                         </Button>
@@ -195,16 +199,16 @@ export function AssessmentList() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => (window.location.href = `/trainee/certificates`)}
+                        onClick={() => router.push('/trainee/certificates')}
                       >
-                        <CheckCircle className="h-4 w-4 mr-1" />
+                        <CircleCheckBig className="mr-1 h-4 w-4" />
                         View Certificate
                       </Button>
                     ) : (
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => (window.location.href = `/trainee/courses`)}
+                        onClick={() => router.push('/trainee/courses')}
                       >
                         Browse Courses
                       </Button>

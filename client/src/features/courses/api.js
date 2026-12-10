@@ -1,6 +1,8 @@
-import api from '../../services/api.js';
+import api from '@/lib/apiClient';
 
 export const coursesApi = {
+  listPublic: params => api.get('/courses/public', { params }).then(res => res.data),
+  getPublic: idOrSlug => api.get(`/courses/public/${idOrSlug}`).then(res => res.data),
   list: params => api.get('/courses', { params }).then(res => res.data),
   getById: id => api.get(`/courses/${id}`).then(res => res.data),
   create: payload => api.post('/courses', payload).then(res => res.data),

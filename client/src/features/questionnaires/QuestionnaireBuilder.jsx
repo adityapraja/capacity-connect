@@ -1,9 +1,11 @@
+'use client';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
 import {
   Badge,
   Button,
@@ -17,24 +19,24 @@ import {
   SkeletonCard,
   Table,
   useToast,
-} from '../../components/index.js';
+} from '@/components';
 import {
   Plus,
   Save,
   X,
-  CheckCircle,
-  XCircle,
-  Edit,
+  CircleCheckBig,
+  CircleX,
+  SquarePen,
   Trash2,
   Send,
   FileText,
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
-import { questionnairesApi, questionsApi } from './api.js';
-import { coursesApi } from '../courses/api.js';
-import { QuestionEditor } from './QuestionEditor.jsx';
-import { CertificateImportDialog } from '../certificates/CertificateImportDialog.jsx';
+import { questionnairesApi, questionsApi } from './api';
+import { coursesApi } from '@/features/courses';
+import { QuestionEditor } from './QuestionEditor';
+import { CertificateImportDialog } from '@/features/certificates';
 
 const questionnaireSchema = z
   .object({
@@ -58,8 +60,8 @@ const questionnaireSchema = z
 
 const STATUS_CONFIG = {
   draft: { label: 'Draft', variant: 'neutral', icon: FileText },
-  published: { label: 'Published', variant: 'success', icon: CheckCircle },
-  closed: { label: 'Closed', variant: 'danger', icon: XCircle },
+  published: { label: 'Published', variant: 'success', icon: CircleCheckBig },
+  closed: { label: 'Closed', variant: 'danger', icon: CircleX },
 };
 
 function StatusBadge({ status }) {
@@ -74,8 +76,9 @@ function StatusBadge({ status }) {
 }
 
 export function QuestionnaireBuilder() {
-  const navigate = useNavigate();
-  const { id } = useParams();
+  const router = useRouter();
+  const params = useParams();
+  const id = params?.id;
   const isEditing = Boolean(id);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -132,8 +135,8 @@ export function QuestionnaireBuilder() {
       instructions: '',
       durationMinutes: 30,
       passMarks: 0,
-      opensAt: new Date(Date.now() + 86400000).toISOString().slice(0, 16),
-      deadline: new Date(Date.now() + 172800000).toISOString().slice(0, 16),
+      opensAt: '',
+      deadline: '',
       maxAttempts: 1,
       shuffleQuestions: false,
       shuffleOptions: false,
@@ -141,6 +144,13 @@ export function QuestionnaireBuilder() {
     },
     mode: 'onChange',
   });
+
+  useEffect(() => {
+    if (!isEditing) {
+      setValue('opensAt', new Date(Date.now() + 86400000).toISOString().slice(0, 16));
+      setValue('deadline', new Date(Date.now() + 172800000).toISOString().slice(0, 16));
+    }
+  }, [isEditing, setValue]);
 
   useEffect(() => {
     if (existingQuestionnaire) {
@@ -194,7 +204,7 @@ export function QuestionnaireBuilder() {
       toast.success('Questionnaire Created', 'Draft saved. You can now add questions.');
       queryClient.invalidateQueries({ queryKey: ['questionnaires'] });
       if (created?.id || created?._id) {
-        navigate(`/trainer/questionnaires/${created.id || created._id}/edit`);
+        router.push(`/trainer/questionnaires/${created.id || created._id}/edit`);
       }
     },
     onError: err =>
@@ -418,7 +428,7 @@ export function QuestionnaireBuilder() {
             aria-label={`Edit question ${idx + 1}`}
             className="p-1.5 text-ink-muted hover:text-primary-700"
           >
-            <Edit className="h-4 w-4" aria-hidden="true" />
+            <SquarePen className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -452,7 +462,7 @@ export function QuestionnaireBuilder() {
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            onClick={() => navigate('/trainer/questionnaires')}
+            onClick={() => router.push('/trainer/questionnaires')}
             leftIcon={<X className="h-4 w-4" />}
             className="min-h-[44px]"
           >
@@ -474,7 +484,7 @@ export function QuestionnaireBuilder() {
               variant="danger"
               onClick={() => closeMutation.mutate(id)}
               loading={closeMutation.isPending}
-              leftIcon={<XCircle className="h-4 w-4" />}
+              leftIcon={<CircleX className="h-4 w-4" />}
               className="min-h-[44px]"
             >
               Close
@@ -688,7 +698,7 @@ export function QuestionnaireBuilder() {
 
           {questions.length === 0 ? (
             <EmptyState
-              icon={<FileText className="h-8 h-8" aria-hidden="true" />}
+              icon={<FileText className="h-8 w-8" aria-hidden="true" />}
               title="No questions yet"
               description="Add questions manually or import them from a CSV file."
               action={

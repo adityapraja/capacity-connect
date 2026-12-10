@@ -1,6 +1,8 @@
-import { Link } from 'react-router-dom';
-import { AlertTriangle, Home, Mail, RefreshCw } from 'lucide-react';
-import { Button, Card, CardContent } from '../../components/index.js';
+'use client';
+
+import Link from 'next/link';
+import { TriangleAlert, Home, Mail, RefreshCw } from 'lucide-react';
+import { Button, Card, CardContent } from '@/components';
 
 export function ServerErrorPage({ onRetry }) {
   const handleRetry = () => {
@@ -20,7 +22,7 @@ export function ServerErrorPage({ onRetry }) {
       <Card className="w-full max-w-lg text-center">
         <CardContent className="space-y-6 p-6 sm:p-8">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-danger-50 text-danger-700">
-            <AlertTriangle className="h-7 w-7" aria-hidden="true" />
+            <TriangleAlert className="h-7 w-7" aria-hidden="true" />
           </div>
 
           <div className="space-y-2">
@@ -44,7 +46,7 @@ export function ServerErrorPage({ onRetry }) {
             >
               Try Again
             </Button>
-            <Link to="/" className="w-full sm:w-auto">
+            <Link href="/" className="w-full sm:w-auto">
               <Button
                 variant="outline"
                 leftIcon={<Home className="h-4 w-4" />}
@@ -59,7 +61,7 @@ export function ServerErrorPage({ onRetry }) {
             Need help?{' '}
             <a
               href="mailto:support@capacityconnect.org?subject=Capacity%20Connect%20Error%20Report"
-              className="inline-flex items-center gap-1 font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700 rounded"
+              className="inline-flex items-center gap-1 rounded font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700"
             >
               <Mail className="h-3.5 w-3.5" aria-hidden="true" />
               Contact Support

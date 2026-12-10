@@ -48,7 +48,7 @@ export function PasswordStrengthMeter({ password = '' }) {
         {CHECKS.map(check => {
           const met = check.test(password);
           return (
-            <li key={check.label} className={met ? 'text-success-700 font-medium' : ''}>
+            <li key={check.label} className={met ? 'font-medium text-success-700' : ''}>
               {met ? '✓' : '•'} {check.label}
             </li>
           );

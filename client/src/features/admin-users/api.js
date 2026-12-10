@@ -1,4 +1,4 @@
-import api from '../../services/api.js';
+import api from '@/lib/apiClient';
 
 export const adminUsersApi = {
   list: params => api.get('/admin/users', { params }).then(res => res.data),

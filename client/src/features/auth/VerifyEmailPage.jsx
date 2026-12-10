@@ -1,6 +1,9 @@
+'use client';
+
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { CircleCheck } from 'lucide-react';
 import {
   Button,
   Card,
@@ -9,13 +12,13 @@ import {
   CardHeader,
   CardTitle,
   Input,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { authApi } from './api.js';
-import { verifyEmailSchema } from './schemas.js';
+} from '@/components';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
+import { authApi } from './api';
+import { verifyEmailSchema } from './schemas';
 
 export function VerifyEmailPage() {
-  const [searchParams] = useSearchParams();
+  const searchParams = useSearchParams();
   const initialToken = searchParams.get('token') || '';
   const [verified, setVerified] = useState(false);
   const [formError, setFormError] = useState(null);
@@ -87,7 +90,7 @@ export function VerifyEmailPage() {
               aria-live="polite"
               className="flex items-start gap-2 rounded-control border border-success-100 bg-success-50 p-3 text-sm text-success-700"
             >
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Your email address is now verified.</span>
             </div>
           ) : (
@@ -115,10 +118,10 @@ export function VerifyEmailPage() {
           )}
 
           <div className="flex items-center justify-between text-sm">
-            <Link to="/login" className="font-medium text-primary-700 hover:underline">
+            <Link href="/login" className="font-medium text-primary-700 hover:underline">
               Go to Sign in
             </Link>
-            <Link to="/settings" className="text-ink-muted hover:text-ink hover:underline">
+            <Link href="/settings" className="text-ink-muted hover:text-ink hover:underline">
               Account Settings
             </Link>
           </div>

@@ -1,1 +1,1 @@
-export { HelpGuidePage } from './HelpGuidePage.jsx';
+export { HelpGuideView, HelpGuideView as HelpGuidePage } from './HelpGuideView.jsx';

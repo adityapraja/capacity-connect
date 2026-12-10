@@ -10,10 +10,23 @@ import {
   idParamSchema,
   listCoursesQuerySchema,
   listParticipantsQuerySchema,
+  listPublicCoursesQuerySchema,
+  publicIdOrSlugParamSchema,
   updateCourseSchema,
 } from './course.validation.js';
 
 const router = Router();
+
+router.get(
+  '/public',
+  validate(listPublicCoursesQuerySchema),
+  asyncHandler(courseController.listPublic)
+);
+router.get(
+  '/public/:idOrSlug',
+  validate(publicIdOrSlugParamSchema),
+  asyncHandler(courseController.getPublicDetail)
+);
 
 router.use(authenticate);
 

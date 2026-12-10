@@ -1,20 +1,19 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { env } from '../../config/env.js';
 
-const DEV_FALLBACK_ACCESS_SECRET = 'dev-only-access-secret-change-in-production';
 const SCRYPT_N = 16384;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
 const SCRYPT_KEYLEN = 64;
 
 function resolveAccessSecret(explicitSecret) {
-  if (explicitSecret) return explicitSecret;
-  if (process.env.JWT_ACCESS_SECRET) return process.env.JWT_ACCESS_SECRET;
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_ACCESS_SECRET environment variable is required in production');
+  const secret = explicitSecret || process.env.JWT_ACCESS_SECRET || env.JWT_ACCESS_SECRET;
+  if (!secret) {
+    throw new Error('JWT_ACCESS_SECRET environment variable is required');
   }
-  return DEV_FALLBACK_ACCESS_SECRET;
+  return secret;
 }
 
 function scryptAsync(password, salt, N, r, p) {
@@ -85,7 +84,7 @@ export function generateOpaqueToken(bytes = 48) {
 
 export function signAccessToken(
   user,
-  { secret, expiresIn = process.env.ACCESS_TOKEN_TTL || '15m' } = {}
+  { secret, expiresIn = process.env.ACCESS_TOKEN_TTL || env.ACCESS_TOKEN_TTL } = {}
 ) {
   const jti = crypto.randomUUID();
   const payload = {

@@ -1,5 +1,8 @@
+'use client';
+
+import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart2 } from 'lucide-react';
+import { ChartBar } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -9,9 +12,9 @@ import {
   EmptyState,
   SkeletonCard,
   Table,
-} from '../../components/index.js';
-import { ChartCard, DistributionBarChart } from '../../components/charts/index.js';
-import { trainerMonitoringApi } from './api.js';
+} from '@/components';
+import { ChartCard, DistributionBarChart } from '@/components/charts';
+import { trainerMonitoringApi } from './api';
 
 function formatNumber(num) {
   if (num === null || num === undefined) return '—';
@@ -45,10 +48,13 @@ function PerformanceStats({ data }) {
 }
 
 export function PerformancePage({ questionnaireId }) {
+  const params = useParams();
+  const effectiveId = questionnaireId || params?.id;
+
   const query = useQuery({
-    queryKey: ['trainer-monitoring', 'performance', questionnaireId],
-    queryFn: () => trainerMonitoringApi.getPerformance(questionnaireId),
-    enabled: !!questionnaireId,
+    queryKey: ['trainer-monitoring', 'performance', effectiveId],
+    queryFn: () => trainerMonitoringApi.getPerformance(effectiveId),
+    enabled: !!effectiveId,
   });
 
   if (query.isLoading) {
@@ -77,7 +83,7 @@ export function PerformancePage({ questionnaireId }) {
     return (
       <div className="mt-6">
         <EmptyState
-          icon={<BarChart2 className="w-8 h-8" aria-hidden="true" />}
+          icon={<ChartBar className="w-8 h-8" aria-hidden="true" />}
           title="No performance data yet"
           description="Score distributions and question difficulty metrics will appear once trainees submit attempts."
         />
@@ -166,7 +172,7 @@ export function PerformancePage({ questionnaireId }) {
             <DistributionBarChart
               data={distributionData}
               xKey="label"
-              series={[{ key: 'count', name: 'Trainees', color: '#2563eb' }]}
+              series={[{ key: 'count', name: 'Trainees', color: '#2e3a2f' }]}
               height={280}
             />
           </ChartCard>
@@ -182,7 +188,7 @@ export function PerformancePage({ questionnaireId }) {
             <DistributionBarChart
               data={difficultyData}
               xKey="question"
-              series={[{ key: 'correctPercentage', name: '% Correct', color: '#059669' }]}
+              series={[{ key: 'correctPercentage', name: '% Correct', color: '#5c3822' }]}
               height={280}
             />
           </ChartCard>

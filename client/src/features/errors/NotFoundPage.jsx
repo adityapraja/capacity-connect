@@ -1,12 +1,15 @@
+'use client';
+
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useSelector } from 'react-redux';
-import { Home, Search, Compass } from 'lucide-react';
-import { Button, Card, CardContent, Input } from '../../components/index.js';
-import { selectAuth } from '../auth/authSlice.js';
+import { Compass, Home, Search } from 'lucide-react';
+import { Button, Card, CardContent, Input } from '@/components';
+import { selectAuth } from '@/store/authSlice';
 
 export function NotFoundPage() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { isAuthenticated, user } = useSelector(selectAuth);
   const [query, setQuery] = useState('');
 
@@ -15,7 +18,7 @@ export function NotFoundPage() {
   const handleSearch = e => {
     e.preventDefault();
     const term = query.trim();
-    navigate(term ? `/courses?search=${encodeURIComponent(term)}` : '/courses');
+    router.push(term ? `/courses?q=${encodeURIComponent(term)}` : '/courses');
   };
 
   return (
@@ -61,7 +64,7 @@ export function NotFoundPage() {
           </form>
 
           <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
-            <Link to={dashboardHref} className="w-full sm:w-auto">
+            <Link href={dashboardHref} className="w-full sm:w-auto">
               <Button
                 leftIcon={<Home className="h-4 w-4" />}
                 className="w-full sm:w-auto min-h-[44px]"
@@ -69,7 +72,7 @@ export function NotFoundPage() {
                 {isAuthenticated ? 'Back to Dashboard' : 'Go to Home'}
               </Button>
             </Link>
-            <Link to="/courses" className="w-full sm:w-auto">
+            <Link href="/courses" className="w-full sm:w-auto">
               <Button variant="outline" className="w-full sm:w-auto min-h-[44px]">
                 Browse Catalog
               </Button>

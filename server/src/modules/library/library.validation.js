@@ -80,14 +80,14 @@ export const createLibraryItemSchema = {
       const hasExternal = Boolean(data.externalUrl);
       if (hasFile === hasExternal) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: [hasFile ? 'externalUrl' : 'file'],
           message: 'Provide either an uploaded file or an external URL, not both.',
         });
       }
       if (data.type === 'link' && !hasExternal) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['externalUrl'],
           message: 'Link resources require an external URL.',
         });
@@ -120,14 +120,14 @@ export const updateLibraryItemSchema = {
       const hasExternal = Boolean(data.externalUrl);
       if (hasFile && hasExternal) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['externalUrl'],
           message: 'Provide either an uploaded file or an external URL, not both.',
         });
       }
       if (data.type === 'link' && hasFile) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['file'],
           message: 'Link resources cannot use an uploaded file.',
         });

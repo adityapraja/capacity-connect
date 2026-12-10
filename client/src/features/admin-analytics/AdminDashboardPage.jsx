@@ -1,9 +1,11 @@
+'use client';
+
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Award,
   BookOpen,
-  CheckCircle2,
+  CircleCheck,
   Download,
   GraduationCap,
   TrendingUp,
@@ -21,9 +23,9 @@ import {
   SkeletonCard,
   Table,
   useToast,
-} from '../../components/index.js';
-import { ChartCard, DistributionBarChart, TrendLineChart } from '../../components/charts/index.js';
-import { analyticsApi } from './api.js';
+} from '@/components';
+import { ChartCard, DistributionBarChart, TrendLineChart } from '@/components/charts';
+import { analyticsApi } from './api';
 
 const GROUP_OPTIONS = [
   { value: 'day', label: 'Daily' },
@@ -142,7 +144,7 @@ export function AdminDashboardPage() {
       label: 'Assessments Conducted',
       value: assessments.conducted || 0,
       sub: `Avg ${assessments.avgScore || 0}% · Pass ${Math.round((assessments.passRate || 0) * 100)}%`,
-      icon: CheckCircle2,
+      icon: CircleCheck,
     },
     {
       label: 'Certificates Issued',

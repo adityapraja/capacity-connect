@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, FolderOpen, MessageSquare, Search, Star, Trash2 } from 'lucide-react';
@@ -13,11 +15,11 @@ import {
   Select,
   SkeletonCard,
   useToast,
-} from '../../components/index.js';
-import { libraryApi } from '../library/api.js';
-import { RatingDistributionBars, StarDisplay } from './StarRating.jsx';
-import { feedbackApi } from './api.js';
-import { FEEDBACK_TARGET_OPTIONS, RATING_FILTER_OPTIONS } from './schemas.js';
+} from '@/components';
+import { libraryApi } from '@/features/library';
+import { RatingDistributionBars, StarDisplay } from './StarRating';
+import { feedbackApi } from './api';
+import { FEEDBACK_TARGET_OPTIONS, RATING_FILTER_OPTIONS } from './schemas';
 
 const VISIBILITY_FILTER_OPTIONS = [
   { value: 'visible', label: 'Visible only' },
@@ -30,6 +32,7 @@ function formatDate(iso) {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: 'UTC',
   });
 }
 
@@ -43,7 +46,7 @@ export function ModerationPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const [activeTab, setActiveTab] = useState('feedback'); // 'feedback' | 'library'
+  const [activeTab, setActiveTab] = useState('feedback');
   const [fbPage, setFbPage] = useState(1);
   const [fbTargetType, setFbTargetType] = useState('');
   const [fbVisibility, setFbVisibility] = useState('');
@@ -53,7 +56,7 @@ export function ModerationPage() {
   const [libSearch, setLibSearch] = useState('');
   const [libVisibility, setLibVisibility] = useState('');
 
-  const [deleteTarget, setDeleteTarget] = useState(null); // { kind: 'feedback' | 'library', item }
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const fbParams = {
     page: fbPage,

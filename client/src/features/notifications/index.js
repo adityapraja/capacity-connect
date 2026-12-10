@@ -1,2 +1,2 @@
-export { NotificationsPage } from './NotificationsPage.jsx';
-export { notificationsApi } from './api.js';
+export * from './api';
+export { NotificationsPage } from './NotificationsPage';

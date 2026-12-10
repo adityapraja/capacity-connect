@@ -144,7 +144,7 @@ export const attemptService = {
     const updated = await Attempt.findOneAndUpdate(
       { _id: attemptId, trainee: traineeId, status: 'in_progress' },
       { $set: { answers: processedAnswers } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) {
       throw ApiError.badRequest('Cannot autosave: attempt is not in progress');
@@ -223,7 +223,7 @@ export const attemptService = {
             passed,
           },
         },
-        { new: true, session }
+        { returnDocument: 'after', session }
       );
 
       if (!updatedAttempt) {

@@ -10,7 +10,7 @@ const dateStringSchema = z
 function validateRange(data, ctx) {
   if (data.from && data.to && new Date(data.from) > new Date(data.to)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['to'],
       message: '`to` date must be on or after `from` date.',
     });

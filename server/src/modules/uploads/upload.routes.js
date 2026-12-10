@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { authenticate, authorize } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { ipKeyGenerator } from '../../utils/rateLimitKey.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { uploadController } from './upload.controller.js';
 import { presignUploadSchema } from './upload.validation.js';
@@ -14,7 +15,7 @@ const uploadPresignLimiter = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: req => req.user?.id || req.ip,
+  keyGenerator: req => req.user?.id || ipKeyGenerator(req.ip),
   handler: (_req, _res, next) => {
     next(ApiError.rateLimited('Upload presign limit reached (20 requests per hour).'));
   },

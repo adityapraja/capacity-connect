@@ -22,7 +22,6 @@ const verifyRateLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: req => req.ip,
   message: {
     success: false,
     error: {

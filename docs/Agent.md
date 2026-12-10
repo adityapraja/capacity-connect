@@ -6,7 +6,7 @@ This file tells any AI coding agent (Claude Code, Copilot, Cursor, etc.) how to 
 
 ## 1. Project in One Paragraph
 
-**Capacity Connect** is a MERN-stack Learning Management Portal for organizational training. Three roles: **Trainee**, **Trainer**, **Admin**. Trainees build profiles, enroll in courses, use learning resources, take timed subject-wise MCQ assessments, give feedback, and earn certificates. Trainers manage their profile, create questionnaires with deadlines, monitor participation and performance, and upload to a Trainer Library. Admins approve users, manage roles/courses, view dashboards, publish homepage announcements, and use competency mapping to find trainers for subjects.
+**Capacity Connect** is a MERN-stack Learning Management Portal with a Next.js 15 App Router frontend for organizational training. Three roles: **Trainee**, **Trainer**, **Admin**. Trainees build profiles, enroll in courses, use learning resources, take timed subject-wise MCQ assessments, give feedback, and earn certificates. Trainers manage their profile, create questionnaires with deadlines, monitor participation and performance, and upload to a Trainer Library. Admins approve users, manage roles/courses, view dashboards, publish homepage announcements, and use competency mapping to find trainers for subjects.
 
 ## 2. Sources of Truth (read before coding)
 
@@ -29,26 +29,35 @@ This file tells any AI coding agent (Claude Code, Copilot, Cursor, etc.) how to 
 
 | Layer | Stack |
 |---|---|
-| Frontend (`client/`) | React 18, Vite, React Router v6, TanStack Query (server state), Redux Toolkit (auth/UI state), Tailwind CSS, React Hook Form + Zod, Recharts, Axios |
-| Backend (`server/`) | Node.js 20, Express 4, Mongoose 8, Zod (validation), JWT, bcrypt, Multer/presigned uploads, Helmet, cors, express-rate-limit, express-mongo-sanitize, Winston + Morgan |
+| Frontend (`client/`) | Next.js 15 (App Router), React 18, `next/navigation`, TanStack Query (server state), Redux Toolkit (auth/UI state), Tailwind CSS, React Hook Form + Zod, Recharts (lazy `next/dynamic` w/ `ssr: false`), Axios |
+| Backend (`server/`) | Node.js 20, Express 4, Mongoose 8, Zod (validation), JWT, scrypt/bcrypt, Multer/presigned uploads, Helmet, cors, express-rate-limit, express-mongo-sanitize, Winston + Morgan |
 | Data | MongoDB (replica set, needed for transactions), Redis (token blacklist, queues, caching) |
 | Jobs | BullMQ (or `node-cron` for simple schedules) |
 | Storage | S3 / Cloudinary through `uploadService` only |
-| Tests | Jest + Supertest + mongodb-memory-server (API), Vitest + React Testing Library (UI), Playwright (E2E) |
+| Tests | Jest + Supertest + mongodb-memory-server (API), Vitest + React Testing Library + MSW (UI), Playwright (E2E) |
 | Language | **JavaScript (ES modules)** unless the repo already uses TypeScript; follow whatever the repo uses and do not mix |
 
 ## 4. Repository Layout
 
 ```
 capacity-connect/
-├── client/src/{app,components,features/<module>,layouts,hooks,services,pages,utils}
+├── client/
+│   ├── src/
+│   │   ├── app/               # Next.js App Router segments & route groups
+│   │   ├── components/        # shared UI + dynamic chart wrappers
+│   │   ├── features/<module>/ # components, hooks, api helpers, client screens, tests
+│   │   ├── layouts/           # AppShell, RoleGuard, ErrorBoundary
+│   │   ├── lib/ · store/ · mocks/ · providers/
+│   │   └── proxy.js           # Edge RBAC hint-cookie redirects
+│   ├── next.config.mjs
+│   └── Dockerfile
 ├── server/src/
 │   ├── config/  middlewares/  utils/  jobs/  seeds/  constants/
 │   └── modules/<module>/{<module>.routes.js, .controller.js, .service.js, .model.js, .validation.js, .test.js}
 ├── server/tests/        # cross-module integration tests
 ├── server/migrations/   # migrate-mongo
-├── docker-compose.yml   # api, mongo (replica set), redis
-└── *.md                 # project docs
+├── docker-compose.yml   # api, mongo (replica set), redis, web
+└── docs/*.md            # project docs
 ```
 
 - One folder per module under `modules/` and `features/`. **Do not create cross-module imports of internals**; import only the module's exported service or model through its `index.js`.
@@ -56,21 +65,22 @@ capacity-connect/
 
 ## 5. Commands
 
-> Scripts are created in Phase 0. If a command is missing, add it to `package.json` rather than running ad-hoc commands.
+> Scripts are defined in root `package.json`. Run them via workspaces rather than ad-hoc commands.
 
 ```bash
 # from repo root
-docker compose up -d            # mongo (replica set) + redis
-npm run dev --prefix server     # API on :5000
-npm run dev --prefix client     # SPA on :5173
-npm run lint                    # ESLint + Prettier check (both packages)
-npm test --prefix server        # Jest + Supertest
-npm test --prefix client        # Vitest
-npm run seed --prefix server    # admin, subjects (+ demo data in dev)
-npm run e2e                     # Playwright (needs stack running)
+docker compose up -d                 # mongo (replica set) + redis + api + web
+npm run dev:server                   # API on :5000
+npm run dev:client                   # Next.js dev server on :3000
+npm run build                        # Production Next.js build
+npm run lint                         # ESLint + Prettier check (client & server)
+npm test --workspace=server          # Jest + Supertest
+npm test --workspace=client          # Vitest
+npm run seed                         # admin, subjects (+ demo data in dev)
+npm run test:e2e                     # Playwright
 ```
 
-**Before declaring a task done:** lint passes, tests for your change pass, the app starts, and you have exercised the endpoint or screen at least once.
+**Before declaring a task done:** lint passes, tests for your change pass, the app builds/starts, and you have exercised the endpoint or screen at least once.
 
 ---
 
@@ -124,7 +134,7 @@ export const create = async (dto, actor) => {
 - Every non-public route uses `authenticate` then `authorize(...roles)`.
 - **Ownership is checked in the service layer** (e.g., a trainer can edit only their own questionnaire, library item, or competency). Return `403 FORBIDDEN`.
 - Only `approved` users may authenticate; pending/rejected/suspended map to `ACCOUNT_PENDING | ACCOUNT_REJECTED | ACCOUNT_SUSPENDED`.
-- Access token 15 min (Bearer); refresh token 7 days in an `httpOnly; Secure; SameSite=Strict` cookie, rotated on use, stored hashed.
+- Access token 15 min (Bearer); refresh token 7 days in an `httpOnly; Secure; SameSite=Strict` cookie, rotated on use, stored hashed; non-sensitive `cc_auth`/`cc_role` hint cookies allow Edge middleware redirects.
 
 ### 6.5 Database
 - Follow `Model.md` exactly: field names, enums, indexes, unique constraints, `select: false` fields.
@@ -162,19 +172,20 @@ Jobs live in `server/src/jobs/`, are idempotent, log start/finish with counts, a
 
 ---
 
-## 7. Frontend Rules
+## 7. Frontend Rules (Next.js App Router)
 
-- **Structure:** `features/<module>/{components,hooks,api.js,pages}`; shared UI in `components/`.
-- **Data fetching:** TanStack Query for all server data (queries/mutations with stable keys like `['courses', filters]`). Redux only for auth session and global UI state.
-- **API client:** one Axios instance; attaches the access token; on `401 TOKEN_EXPIRED` calls `/auth/refresh` once, retries, otherwise logs out. Never store tokens in `localStorage` (access token in memory; refresh via cookie).
-- **Routing:** `ProtectedRoute roles={[...]}`; role route trees `/trainee/*`, `/trainer/*`, `/admin/*`. UI hiding is a convenience only; the server is the authority.
+- **Structure:** App Router segments in `client/src/app/`; domain modules in `client/src/features/<module>/{components,hooks,api.js}`; shared UI in `client/src/components/`.
+- **Server vs Client Components:** Default to Server Components; add `'use client'` only where hooks, event handlers, browser APIs, Redux, or TanStack Query are used. Never import server-only fetchers (`lib/serverApi.js`) into client components.
+- **Navigation & Routing:** Use `next/link`, `next/navigation` (`useRouter`, `usePathname`, `useSearchParams`), and `proxy.js` + `<RoleGuard roles={[...]}>`. Validate `next` redirect targets (same-origin `/path` only, never `//`). UI hiding is a convenience only; the server is the authority.
+- **Data fetching:** Public SSR/ISR pages read public API endpoints via `serverGet`; authenticated pages use TanStack Query (`staleTime: 0` for timed attempts) via the shared same-origin `/api/v1` Axios instance. Redux only for auth session and global UI state.
+- **API client:** single Axios instance; attaches access token from Redux memory; on `401 TOKEN_EXPIRED` calls `/auth/refresh` once (single-flight mutex), retries, otherwise logs out. Never store tokens in `localStorage`.
 - **Forms:** React Hook Form + Zod, mirroring server schemas; show server `error.details` per field.
-- **UX states:** every data view has loading (skeleton), empty, and error states.
-- **Responsive:** mobile-first Tailwind; test at 360px, 768px, 1280px. Tables scroll horizontally inside a container.
-- **Accessibility (WCAG 2.1 AA):** semantic HTML, labels for inputs, visible focus, keyboard-operable modals/menus, color contrast ≥ 4.5:1, `aria-live` for toasts and timers.
+- **UX states:** every data view has loading (`loading.jsx` / skeleton), empty, and error (`error.jsx` / inline alert) states.
+- **Hydration & Bundle Safety:** No `window`/`document`/`Date.now()`/`Math.random()` during SSR render; lazy-load heavy visualization libraries (`Recharts`) via `next/dynamic(..., { ssr: false })`.
+- **Responsive & Accessibility (WCAG 2.1 AA):** mobile-first Tailwind (360px/768px/1280px), semantic HTML (`<main>`, `<h1>`), labels for inputs, visible focus, keyboard-operable modals/menus, color contrast ≥ 4.5:1, `aria-live` for toasts and timers.
 - **Assessment screen:** timer is derived from the server's `expiresAt`, not a local countdown start; autosave on answer change (debounced); warn before leaving; auto-submit on expiry.
-- **Mocks:** while an endpoint is not merged, use MSW handlers that match `API.md` exactly.
-- **Security:** never render unsanitized HTML (`dangerouslySetInnerHTML` only with sanitized content); no secrets in client env (`VITE_*` is public).
+- **Mocks:** MSW handlers matching `API.md` exactly.
+- **Security:** never render unsanitized HTML; no secrets in `NEXT_PUBLIC_*` (public only); keep `INTERNAL_API_URL` server-only.
 
 ---
 
@@ -210,7 +221,7 @@ Do not reach into another module's model directly except for **read-only analyti
 | New endpoint | Supertest: success, validation error, unauthenticated (401), wrong role (403), ownership violation (403), not found (404) |
 | Business rule | Unit test on the service function (grading, scoring, deadline window, completion criteria) |
 | Bug fix | A regression test that fails before the fix |
-| UI feature | RTL test for main interaction + states; Playwright only for core journeys |
+| UI feature | RTL/Vitest test for main interaction + states; Playwright for core journeys/RBAC |
 | Security-sensitive | Test that sensitive fields are absent from responses (e.g., no `correctOptionIds` for trainees) |
 
 Test data comes from factories in `server/tests/factories`. Tests must be deterministic (fake timers for deadlines, no real network/email/storage; mock `uploadService` and mail).
@@ -220,7 +231,7 @@ Test data comes from factories in `server/tests/factories`. Tests must be determ
 - Branch: `feature/<module>-<short-desc>` from `develop`. Never push to `main`.
 - Commits: Conventional Commits (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`), scoped by module.
 - PRs: small (< ~400 lines), include requirement ID, summary of what/why, test evidence, and any doc changes (`API.md`/`Model.md`).
-- Do not commit: `.env`, secrets, build output, `node_modules`, uploaded files.
+- Do not commit: `.env`, secrets, build output, `.next`, `node_modules`, uploaded files.
 - Do not change unrelated files or reformat whole files.
 
 ## 11. Definition of Done (checklist for every task)
@@ -269,14 +280,15 @@ Never hard-code; read through `config/env.js` (validated with Zod at startup; fa
 # server
 NODE_ENV  PORT  MONGO_URI  REDIS_URL
 JWT_ACCESS_SECRET  JWT_REFRESH_SECRET  ACCESS_TOKEN_TTL=15m  REFRESH_TOKEN_TTL=7d
-CLIENT_URL  COOKIE_DOMAIN
+CLIENT_URL  WEB_URL  COOKIE_DOMAIN
 S3_BUCKET  S3_REGION  S3_ACCESS_KEY  S3_SECRET_KEY        # or CLOUDINARY_*
 SMTP_HOST  SMTP_PORT  SMTP_USER  SMTP_PASS  MAIL_FROM
 SENTRY_DSN
 SEED_ADMIN_EMAIL  SEED_ADMIN_PASSWORD
 
-# client (public only)
-VITE_API_URL
+# client (Next.js)
+INTERNAL_API_URL=http://localhost:5000
+NEXT_PUBLIC_APP_NAME="Capacity Connect"
 ```
 
 Provide `.env.example` with placeholders only.

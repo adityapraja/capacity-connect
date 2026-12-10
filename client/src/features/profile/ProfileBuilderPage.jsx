@@ -1,4 +1,7 @@
+'use client';
+
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
 import { Trash2 } from 'lucide-react';
@@ -16,17 +19,17 @@ import {
   Select,
   SkeletonCard,
   useToast,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { selectAuth } from '../auth/authSlice.js';
-import { profileApi } from './api.js';
+} from '@/components';
+import { selectAuth } from '@/store/authSlice';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
+import { profileApi } from './api';
 import {
   certificateSchema,
   experienceSchema,
   overviewSchema,
   qualificationSchema,
   skillSchema,
-} from './schemas.js';
+} from './schemas';
 
 const SKILL_LEVEL_OPTIONS = [
   { value: 'beginner', label: 'Beginner' },
@@ -161,7 +164,7 @@ export function ProfileBuilderPage() {
 
       <Card>
         <CardContent className="pt-5">
-          <div className="flex items-center justify-between text-xs font-medium text-ink-muted mb-1.5">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-ink-muted">
             <span>Profile completeness</span>
             <span>{completeness}%</span>
           </div>
@@ -208,7 +211,7 @@ export function ProfileBuilderPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Overview & Bio</CardTitle>
+              <CardTitle>Overview &amp; Bio</CardTitle>
               <CardDescription>Displayed on your profile and trainer directory.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -263,11 +266,13 @@ export function ProfileBuilderPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {profile?.avatarUrl && (
-                <img
+                <Image
                   src={profile.avatarUrl}
                   alt="Profile avatar"
+                  width={80}
+                  height={80}
+                  unoptimized
                   loading="lazy"
-                  decoding="async"
                   className="h-20 w-20 rounded-full border border-surface-border object-cover"
                 />
               )}

@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { EyeOff, MessageSquare } from 'lucide-react';
@@ -9,10 +11,10 @@ import {
   Pagination,
   Select,
   SkeletonCard,
-} from '../../components/index.js';
-import { RatingDistributionBars, StarDisplay } from './StarRating.jsx';
-import { feedbackApi } from './api.js';
-import { FEEDBACK_TARGET_OPTIONS, RATING_FILTER_OPTIONS } from './schemas.js';
+} from '@/components';
+import { RatingDistributionBars, StarDisplay } from './StarRating';
+import { feedbackApi } from './api';
+import { FEEDBACK_TARGET_OPTIONS, RATING_FILTER_OPTIONS } from './schemas';
 
 function formatDate(iso) {
   if (!iso) return '—';
@@ -20,6 +22,7 @@ function formatDate(iso) {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: 'UTC',
   });
 }
 

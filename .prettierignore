@@ -1,12 +1,13 @@
 node_modules
 dist
 build
+.next
+out
 coverage
 package-lock.json
 skills-lock.json
 .agents
 docs
 skills
-.husky
 *.min.js
 client/public/mockServiceWorker.js

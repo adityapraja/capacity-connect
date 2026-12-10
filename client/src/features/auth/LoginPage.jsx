@@ -1,6 +1,9 @@
+'use client';
+
 import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Button,
   Card,
@@ -9,16 +12,17 @@ import {
   CardHeader,
   CardTitle,
   Input,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { selectAuth, setAuth } from './authSlice.js';
-import { authApi, getDashboardPathForRole } from './api.js';
-import { loginSchema } from './schemas.js';
+} from '@/components';
+import { getSafeRedirectPath } from '@/lib/redirect';
+import { selectAuth, setAuth } from '@/store/authSlice';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
+import { authApi, getDashboardPathForRole } from './api';
+import { loginSchema } from './schemas';
 
 export function LoginPage() {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { sessionExpired } = useSelector(selectAuth);
   const [statusError, setStatusError] = useState(null);
 
@@ -35,8 +39,9 @@ export function LoginPage() {
       const response = await authApi.login(values);
       const { accessToken, expiresIn, user } = response.data;
       dispatch(setAuth({ accessToken, expiresIn, user }));
-      const from = location.state?.from?.pathname;
-      navigate(from || getDashboardPathForRole(user?.role), { replace: true });
+      const nextParam = searchParams.get('next');
+      const target = getSafeRedirectPath(nextParam, getDashboardPathForRole(user?.role));
+      router.replace(target);
     } catch (err) {
       const code = err?.response?.data?.error?.code;
       const details = err?.response?.data?.error?.details;
@@ -99,14 +104,14 @@ export function LoginPage() {
 
             <div className="flex items-center justify-between text-sm">
               <Link
-                to="/forgot-password"
-                className="font-medium text-primary-700 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600 rounded"
+                href="/forgot-password"
+                className="rounded font-medium text-primary-700 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-600"
               >
                 Forgot password?
               </Link>
               <Link
-                to="/signup"
-                className="font-medium text-ink-muted hover:text-ink hover:underline rounded"
+                href="/signup"
+                className="rounded font-medium text-ink-muted hover:text-ink hover:underline"
               >
                 Create account
               </Link>

@@ -7,6 +7,7 @@ const isTestEnv = env.NODE_ENV === 'test' || process.env.NODE_ENV === 'test';
 
 const noopQueue = {
   add: async () => ({ id: 'test-job' }),
+  upsertJobScheduler: async () => ({ id: 'test-scheduler' }),
   close: async () => {},
 };
 

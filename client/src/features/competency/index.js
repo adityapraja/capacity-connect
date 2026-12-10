@@ -1,3 +1,4 @@
-export { competencyApi } from './api.js';
-export { TrainerCompetencyPage } from './TrainerCompetencyPage.jsx';
-export { CompetencyMatrixPage } from './CompetencyMatrixPage.jsx';
+export { competencyApi } from './api';
+export { competencySchema } from './schemas';
+export { CompetencyMatrixPage } from './CompetencyMatrixPage';
+export { TrainerCompetencyPage } from './TrainerCompetencyPage';

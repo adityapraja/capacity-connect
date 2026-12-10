@@ -51,23 +51,16 @@ async function addRepeatableJobs() {
         continue;
       }
 
-      // Remove existing repeatable jobs with the same name to avoid duplicates
-      const existing = await queue.getRepeatableJobs();
-      for (const job of existing) {
-        if (job.name === config.name) {
-          await queue.removeRepeatableByKey(job.key);
-          logger.info(`Removed existing repeatable job: ${config.name}`);
-        }
-      }
-
-      // Add the repeatable job
-      await queue.add(config.name, config.data || {}, {
-        repeat: config.repeat,
-        removeOnComplete: 100,
-        removeOnFail: 50,
+      await queue.upsertJobScheduler(key, config.repeat, {
+        name: config.name,
+        data: config.data || {},
+        opts: {
+          removeOnComplete: 100,
+          removeOnFail: 50,
+        },
       });
 
-      logger.info(`Scheduled repeatable job: ${config.name} on ${config.queue} queue`);
+      logger.info(`Scheduled job: ${config.name} on ${config.queue} queue`);
     } catch (err) {
       logger.error(`Failed to schedule job ${key}:`, err);
     }

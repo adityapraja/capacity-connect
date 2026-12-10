@@ -9,6 +9,7 @@ const GB = 1024 * MB;
 export const ALLOWED_UPLOAD_RULES = {
   'image/png': { extensions: ['png'], maxBytes: 5 * MB },
   'image/jpeg': { extensions: ['jpg', 'jpeg'], maxBytes: 5 * MB },
+  'image/webp': { extensions: ['webp'], maxBytes: 5 * MB },
   'application/pdf': { extensions: ['pdf'], maxBytes: 50 * MB },
   'application/vnd.ms-powerpoint': { extensions: ['ppt'], maxBytes: 50 * MB },
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': {
@@ -24,83 +25,85 @@ export const ALLOWED_UPLOAD_RULES = {
 };
 
 const PURPOSE_MIME_ALLOWLIST = {
-  avatar: new Set(['image/png', 'image/jpeg']),
-  thumbnail: new Set(['image/png', 'image/jpeg']),
+  avatar: new Set(['image/png', 'image/jpeg', 'image/webp']),
+  thumbnail: new Set(['image/png', 'image/jpeg', 'image/webp']),
   certificate: new Set(['application/pdf', 'image/png', 'image/jpeg']),
   library: new Set(Object.keys(ALLOWED_UPLOAD_RULES)),
 };
 
-function hmacSha256(key, data, encoding) {
-  return crypto.createHmac('sha256', key).update(data).digest(encoding);
+export function resolveCloudinaryConfig(config = process.env) {
+  let cloudName = config.CLOUDINARY_CLOUD_NAME || env.CLOUDINARY_CLOUD_NAME;
+  let apiKey = config.CLOUDINARY_API_KEY || env.CLOUDINARY_API_KEY;
+  let apiSecret = config.CLOUDINARY_API_SECRET || env.CLOUDINARY_API_SECRET;
+  const cloudinaryUrl = config.CLOUDINARY_URL || env.CLOUDINARY_URL;
+
+  if ((!cloudName || !apiKey || !apiSecret) && cloudinaryUrl) {
+    try {
+      const parsed = new URL(cloudinaryUrl);
+      if (parsed.protocol === 'cloudinary:') {
+        cloudName = cloudName || parsed.hostname;
+        apiKey = apiKey || decodeURIComponent(parsed.username);
+        apiSecret = apiSecret || decodeURIComponent(parsed.password);
+      }
+    } catch {
+      // Ignore malformed CLOUDINARY_URL; caller falls back to stub when incomplete
+    }
+  }
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    return null;
+  }
+
+  return { cloudName, apiKey, apiSecret };
 }
 
-function sha256Hex(data) {
-  return crypto.createHash('sha256').update(data).digest('hex');
+export function getCloudinaryResourceType(mimeTypeOrKey = '') {
+  const lower = String(mimeTypeOrKey).toLowerCase();
+  if (lower.startsWith('image/') || /\.(png|jpe?g|webp)$/.test(lower)) {
+    return 'image';
+  }
+  if (lower.startsWith('video/') || /\.mp4$/.test(lower)) {
+    return 'video';
+  }
+  return 'raw';
 }
 
-function encodeS3Key(key) {
-  return String(key)
-    .split('/')
-    .map(segment => encodeURIComponent(segment))
-    .join('/');
+export function getCloudinaryPublicId(fileKey, resourceType) {
+  return resourceType === 'raw' ? fileKey : fileKey.replace(/\.[^/.]+$/, '');
 }
 
-export function createS3PresignedUrl({
-  method = 'PUT',
-  key,
-  mimeType,
-  expiresIn = 300,
-  bucket = env.S3_BUCKET,
-  region = env.S3_REGION,
-  accessKey = env.S3_ACCESS_KEY,
-  secretKey = env.S3_SECRET_KEY,
-  now = new Date(),
-}) {
-  const host = `${bucket}.s3.${region}.amazonaws.com`;
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
-  const dateStamp = amzDate.slice(0, 8);
-  const credentialScope = `${dateStamp}/${region}/s3/aws4_request`;
-  const canonicalUri = `/${encodeS3Key(key)}`;
-
-  const queryParams = [
-    ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
-    ['X-Amz-Credential', `${accessKey}/${credentialScope}`],
-    ['X-Amz-Date', amzDate],
-    ['X-Amz-Expires', String(expiresIn)],
-    ['X-Amz-SignedHeaders', mimeType && method === 'PUT' ? 'content-type;host' : 'host'],
-  ];
-  queryParams.sort(([a], [b]) => a.localeCompare(b));
-  const canonicalQuery = queryParams
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+export function createCloudinarySignature(params, apiSecret) {
+  const serialized = Object.entries(params)
+    .filter(([, val]) => val !== undefined && val !== null && val !== '')
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
     .join('&');
+  return crypto.createHash('sha1').update(`${serialized}${apiSecret}`).digest('hex');
+}
 
-  const signedHeaders = mimeType && method === 'PUT' ? 'content-type;host' : 'host';
-  const canonicalHeaders =
-    mimeType && method === 'PUT' ? `content-type:${mimeType}\nhost:${host}\n` : `host:${host}\n`;
+export function createCloudinaryUploadPayload({
+  fileKey,
+  mimeType,
+  cloudName,
+  apiKey,
+  apiSecret,
+  timestamp = Math.floor(Date.now() / 1000),
+}) {
+  const resourceType = getCloudinaryResourceType(mimeType || fileKey);
+  const publicId = getCloudinaryPublicId(fileKey, resourceType);
+  const signature = createCloudinarySignature({ public_id: publicId, timestamp }, apiSecret);
 
-  const canonicalRequest = [
-    method,
-    canonicalUri,
-    canonicalQuery,
-    canonicalHeaders,
-    signedHeaders,
-    'UNSIGNED-PAYLOAD',
-  ].join('\n');
-
-  const stringToSign = [
-    'AWS4-HMAC-SHA256',
-    amzDate,
-    credentialScope,
-    sha256Hex(canonicalRequest),
-  ].join('\n');
-
-  const kDate = hmacSha256(`AWS4${secretKey}`, dateStamp);
-  const kRegion = hmacSha256(kDate, region);
-  const kService = hmacSha256(kRegion, 's3');
-  const kSigning = hmacSha256(kService, 'aws4_request');
-  const signature = hmacSha256(kSigning, stringToSign, 'hex');
-
-  return `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+  return {
+    uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
+    uploadMethod: 'POST',
+    uploadFields: {
+      api_key: apiKey,
+      timestamp,
+      signature,
+      public_id: publicId,
+    },
+    publicUrl: `https://res.cloudinary.com/${cloudName}/${resourceType}/upload/${fileKey}`,
+  };
 }
 
 export function validateUploadMetadata({ fileName, mimeType, sizeBytes, purpose = 'library' }) {
@@ -143,30 +146,28 @@ export function validateUploadMetadata({ fileName, mimeType, sizeBytes, purpose 
   return { normalizedMime, ext };
 }
 
-function hasS3Config(config = env) {
-  return Boolean(
-    config.S3_BUCKET && config.S3_REGION && config.S3_ACCESS_KEY && config.S3_SECRET_KEY
-  );
+function buildFileKey(fileName, purpose, userId) {
+  const baseName = path.basename(String(fileName || 'file'));
+  const safeName = baseName.replace(/[^a-zA-Z0-9._-]/g, '_') || 'file';
+  return `${purpose}/${userId || 'anon'}/${Date.now()}-${safeName}`;
 }
 
 export const presign = async ({ fileName, mimeType, sizeBytes, purpose = 'library', userId }) => {
   const { normalizedMime } = validateUploadMetadata({ fileName, mimeType, sizeBytes, purpose });
-
-  const baseName = path.basename(String(fileName || 'file'));
-  const safeName = baseName.replace(/[^a-zA-Z0-9._-]/g, '_') || 'file';
-  const fileKey = `${purpose}/${userId || 'anon'}/${Date.now()}-${safeName}`;
+  const fileKey = buildFileKey(fileName, purpose, userId);
   const expiresIn = 300;
+  const cloudinary = resolveCloudinaryConfig();
 
-  if (hasS3Config()) {
-    const uploadUrl = createS3PresignedUrl({
-      method: 'PUT',
-      key: fileKey,
+  if (cloudinary) {
+    const payload = createCloudinaryUploadPayload({
+      fileKey,
       mimeType: normalizedMime,
-      expiresIn,
+      ...cloudinary,
     });
     return {
       stub: false,
-      uploadUrl,
+      provider: 'cloudinary',
+      ...payload,
       fileKey,
       mimeType: normalizedMime,
       sizeBytes,
@@ -176,6 +177,7 @@ export const presign = async ({ fileName, mimeType, sizeBytes, purpose = 'librar
 
   return {
     stub: true,
+    provider: 'cloudinary',
     uploadUrl: `https://storage.local.stub/upload/${encodeURIComponent(fileKey)}`,
     fileKey,
     mimeType: normalizedMime,
@@ -184,21 +186,82 @@ export const presign = async ({ fileName, mimeType, sizeBytes, purpose = 'librar
   };
 };
 
+export const uploadBuffer = async ({ buffer, fileName, mimeType, purpose = 'library', userId }) => {
+  const sizeBytes = Buffer.isBuffer(buffer) ? buffer.length : 0;
+  const { normalizedMime } = validateUploadMetadata({ fileName, mimeType, sizeBytes, purpose });
+  const fileKey = buildFileKey(fileName, purpose, userId);
+  const cloudinary = resolveCloudinaryConfig();
+
+  if (!cloudinary) {
+    return {
+      stub: true,
+      provider: 'cloudinary',
+      fileKey,
+      url: `https://storage.local.stub/download/${encodeURIComponent(fileKey)}`,
+      mimeType: normalizedMime,
+      sizeBytes,
+    };
+  }
+
+  const payload = createCloudinaryUploadPayload({
+    fileKey,
+    mimeType: normalizedMime,
+    ...cloudinary,
+  });
+  const formData = new FormData();
+  for (const [k, v] of Object.entries(payload.uploadFields)) {
+    formData.append(k, String(v));
+  }
+  formData.append('file', new Blob([buffer], { type: normalizedMime }), path.basename(fileKey));
+
+  const response = await fetch(payload.uploadUrl, {
+    method: 'POST',
+    body: formData,
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => response.statusText);
+    throw new Error(`Cloudinary upload failed (${response.status}): ${detail}`);
+  }
+  const uploaded = await response.json();
+
+  return {
+    stub: false,
+    provider: 'cloudinary',
+    fileKey,
+    url: uploaded.secure_url || payload.publicUrl,
+    mimeType: normalizedMime,
+    sizeBytes,
+  };
+};
+
 export const getSignedDownloadUrl = async (key, expiresIn = 300) => {
   if (!key) {
     throw ApiError.badRequest('File key is required');
   }
 
-  if (hasS3Config()) {
+  if (/^https?:\/\//i.test(key)) {
     return {
       stub: false,
-      url: createS3PresignedUrl({ method: 'GET', key, expiresIn }),
+      provider: 'cloudinary',
+      url: key,
+      expiresIn,
+    };
+  }
+
+  const cloudinary = resolveCloudinaryConfig();
+  if (cloudinary) {
+    const resourceType = getCloudinaryResourceType(key);
+    return {
+      stub: false,
+      provider: 'cloudinary',
+      url: `https://res.cloudinary.com/${cloudinary.cloudName}/${resourceType}/upload/${key}`,
       expiresIn,
     };
   }
 
   return {
     stub: true,
+    provider: 'cloudinary',
     url: `https://storage.local.stub/download/${encodeURIComponent(key)}`,
     expiresIn,
   };
@@ -206,8 +269,11 @@ export const getSignedDownloadUrl = async (key, expiresIn = 300) => {
 
 export const uploadService = {
   presign,
+  uploadBuffer,
   getSignedDownloadUrl,
   validateUploadMetadata,
-  createS3PresignedUrl,
+  resolveCloudinaryConfig,
+  createCloudinarySignature,
+  createCloudinaryUploadPayload,
 };
 export default uploadService;

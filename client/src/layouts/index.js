@@ -1,3 +1,5 @@
-export { PublicLayout } from './PublicLayout.jsx';
-export { DashboardLayout } from './DashboardLayout.jsx';
-export { ROLE_NAV_ITEMS, getNavItemsForRole } from './navConfig.js';
+export { PublicLayout } from './PublicLayout';
+export { DashboardLayout } from './DashboardLayout';
+export { AuthLayout } from './AuthLayout';
+export { AppShell } from './AppShell';
+export { ROLE_NAV_ITEMS, getNavItemsForRole } from './navConfig';

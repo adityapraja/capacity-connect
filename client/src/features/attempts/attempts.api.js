@@ -1,4 +1,4 @@
-import api from '../../services/api.js';
+import { api } from '@/lib/apiClient';
 
 export const attemptsApi = {
   start: questionnaireId => api.post(`/questionnaires/${questionnaireId}/attempts`),

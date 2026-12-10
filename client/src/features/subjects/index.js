@@ -1,2 +1,3 @@
-export { subjectsApi } from './api.js';
-export { SubjectsManagerPage } from './SubjectsManagerPage.jsx';
+export { subjectsApi } from './api';
+export { subjectSchema } from './schemas';
+export { SubjectsManagerPage } from './SubjectsManagerPage';

@@ -1,4 +1,4 @@
-export { questionnairesApi, questionsApi } from './api.js';
-export { QuestionnaireList } from './QuestionnaireList.jsx';
-export { QuestionnaireBuilder } from './QuestionnaireBuilder.jsx';
-export { QuestionEditor } from './QuestionEditor.jsx';
+export { questionnairesApi, questionsApi } from './api';
+export { QuestionnaireList } from './QuestionnaireList';
+export { QuestionnaireBuilder } from './QuestionnaireBuilder';
+export { QuestionEditor } from './QuestionEditor';

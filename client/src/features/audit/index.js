@@ -1,2 +1,2 @@
-export { AuditLogViewerPage } from './AuditLogViewerPage.jsx';
-export { auditApi } from './api.js';
+export { auditApi } from './api';
+export { AuditLogViewerPage } from './AuditLogViewerPage';

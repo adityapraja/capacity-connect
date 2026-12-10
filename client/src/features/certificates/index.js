@@ -1,4 +1,7 @@
-export { certificatesApi } from './api.js';
-export { MyCertificatesPage } from './MyCertificatesPage.jsx';
-export { CertificateVerificationPage } from './CertificateVerificationPage.jsx';
-export { CertificateImportDialog } from './CertificateImportDialog.jsx';
+export {
+  CertificateVerificationView,
+  CertificateVerificationView as CertificateVerificationPage,
+} from './CertificateVerificationView';
+export { MyCertificatesPage } from './MyCertificatesPage';
+export { CertificateImportDialog } from './CertificateImportDialog';
+export { certificatesApi } from './api';

@@ -1,4 +1,7 @@
+'use client';
+
 import { useState } from 'react';
+import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import {
@@ -15,8 +18,8 @@ import {
   SkeletonCard,
   Table,
   useToast,
-} from '../../components/index.js';
-import { trainerMonitoringApi } from './api.js';
+} from '@/components';
+import { trainerMonitoringApi } from './api';
 
 const STATUS_BADGE = {
   in_progress: { variant: 'secondary', label: 'In Progress' },
@@ -32,10 +35,13 @@ function formatDate(iso) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'UTC',
   });
 }
 
 export function TraineeResultsPage({ questionnaireId }) {
+  const params = useParams();
+  const effectiveId = questionnaireId || params?.id;
   const toast = useToast();
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
@@ -46,16 +52,16 @@ export function TraineeResultsPage({ questionnaireId }) {
     queryKey: [
       'trainer-monitoring',
       'trainee-results',
-      questionnaireId,
+      effectiveId,
       { page, limit, status: statusFilter },
     ],
     queryFn: () =>
-      trainerMonitoringApi.getTraineeResults(questionnaireId, {
+      trainerMonitoringApi.getTraineeResults(effectiveId, {
         page,
         limit,
         status: statusFilter || undefined,
       }),
-    enabled: !!questionnaireId,
+    enabled: !!effectiveId,
   });
 
   const rawData = query.data?.data;
@@ -64,8 +70,8 @@ export function TraineeResultsPage({ questionnaireId }) {
 
   const handleExport = async () => {
     try {
-      const blob = await trainerMonitoringApi.exportResults(questionnaireId);
-      const filename = `questionnaire-${questionnaireId}-results.csv`;
+      const blob = await trainerMonitoringApi.exportResults(effectiveId);
+      const filename = `questionnaire-${effectiveId}-results.csv`;
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;

@@ -1,3 +1,5 @@
+'use client';
+
 import { Star } from 'lucide-react';
 
 export function StarDisplay({ rating = 0, size = 'sm', showValue = false }) {

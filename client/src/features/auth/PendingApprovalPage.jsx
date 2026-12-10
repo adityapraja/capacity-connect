@@ -1,17 +1,13 @@
+'use client';
+
 import { Clock } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
-import {
-  Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '../../components/index.js';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components';
 
 export function PendingApprovalPage() {
-  const location = useLocation();
-  const email = location.state?.email;
+  const searchParams = useSearchParams();
+  const email = searchParams.get('email');
 
   return (
     <div className="mx-auto max-w-md py-10">
@@ -34,7 +30,7 @@ export function PendingApprovalPage() {
             notification and can sign in to Capacity Connect.
           </p>
           <Link
-            to="/login"
+            href="/login"
             className="inline-flex w-full items-center justify-center rounded-control bg-primary-600 px-4 py-2 font-medium text-white hover:bg-primary-700"
           >
             Back to Sign in

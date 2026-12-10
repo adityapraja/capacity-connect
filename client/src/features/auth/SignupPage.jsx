@@ -1,5 +1,8 @@
+'use client';
+
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Button,
   Card,
@@ -9,11 +12,11 @@ import {
   CardTitle,
   Input,
   Select,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { authApi } from './api.js';
-import { PasswordStrengthMeter } from './PasswordStrengthMeter.jsx';
-import { signupSchema } from './schemas.js';
+} from '@/components';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
+import { authApi } from './api';
+import { PasswordStrengthMeter } from './PasswordStrengthMeter';
+import { signupSchema } from './schemas';
 
 const ROLE_OPTIONS = [
   { value: 'trainee', label: 'Trainee' },
@@ -21,7 +24,7 @@ const ROLE_OPTIONS = [
 ];
 
 export function SignupPage() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [formError, setFormError] = useState(null);
 
   const {
@@ -39,7 +42,7 @@ export function SignupPage() {
     setFormError(null);
     try {
       await authApi.register(values);
-      navigate('/pending-approval', { state: { email: values.email }, replace: true });
+      router.replace(`/pending-approval?email=${encodeURIComponent(values.email)}`);
     } catch (err) {
       setFormError(applyServerValidationErrors(err, setError));
     }
@@ -104,7 +107,7 @@ export function SignupPage() {
 
             <p className="text-center text-sm text-ink-muted">
               Already approved?{' '}
-              <Link to="/login" className="font-medium text-primary-700 hover:underline">
+              <Link href="/login" className="font-medium text-primary-700 hover:underline">
                 Sign in
               </Link>
             </p>

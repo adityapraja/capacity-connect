@@ -197,7 +197,11 @@ export async function getItemById(id, actor) {
   const existing = await findLibraryItemOrThrow(id);
   await assertCanAccessItem(existing, actor);
 
-  const updated = await LibraryItem.findByIdAndUpdate(id, { $inc: { views: 1 } }, { new: true });
+  const updated = await LibraryItem.findByIdAndUpdate(
+    id,
+    { $inc: { views: 1 } },
+    { returnDocument: 'after' }
+  );
   if (!updated) {
     throw ApiError.notFound('Library item not found.');
   }
@@ -430,7 +434,7 @@ export async function getDownloadUrl(id, actor) {
   const updated = await LibraryItem.findByIdAndUpdate(
     id,
     { $inc: { downloads: 1 } },
-    { new: true }
+    { returnDocument: 'after' }
   ).select('downloads');
 
   return {

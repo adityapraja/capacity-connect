@@ -1,4 +1,4 @@
-import api from '../../services/api.js';
+import api from '@/lib/apiClient';
 
 export const analyticsApi = {
   getOverview: () => api.get('/admin/analytics/overview').then(res => res.data),

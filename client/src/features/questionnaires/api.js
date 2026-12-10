@@ -1,4 +1,4 @@
-import api from '../../services/api.js';
+import api from '@/lib/apiClient';
 
 export const questionnairesApi = {
   list: (params = {}) => api.get('/questionnaires', { params }),
@@ -23,4 +23,5 @@ export const questionsApi = {
     api.post(`/questionnaires/${questionnaireId}/questions/import`, { csv }),
 };
 
-export default { questionnairesApi, questionsApi };
+const apiExports = { questionnairesApi, questionsApi };
+export default apiExports;

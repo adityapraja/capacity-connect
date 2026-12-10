@@ -1,7 +1,9 @@
+'use client';
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
-import { Award, CheckCircle2, Plus } from 'lucide-react';
+import { Award, CircleCheck, Plus } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -13,13 +15,13 @@ import {
   Select,
   Table,
   useToast,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { selectAuth } from '../auth/authSlice.js';
-import { subjectsApi } from '../subjects/api.js';
-import { uploadFileWithPresign } from '../uploads/index.js';
-import { competencyApi } from './api.js';
-import { competencySchema } from './schemas.js';
+} from '@/components';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
+import { selectAuth } from '@/store/authSlice';
+import { subjectsApi } from '@/features/subjects';
+import { uploadFileWithPresign } from '@/features/uploads';
+import { competencyApi } from './api';
+import { competencySchema } from './schemas';
 
 const PROFICIENCY_OPTIONS = [
   { value: '1', label: '1 — Awareness' },
@@ -40,7 +42,7 @@ export function TrainerCompetencyPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { user } = useSelector(selectAuth);
-  const [modalMode, setModalMode] = useState(null); // null | 'create' | 'edit'
+  const [modalMode, setModalMode] = useState(null);
   const [editingItem, setEditingItem] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [formError, setFormError] = useState('');
@@ -313,7 +315,7 @@ export function TrainerCompetencyPage() {
                 {verifiedCount}
               </p>
             </div>
-            <CheckCircle2 className="h-5 w-5 text-success-600" aria-hidden="true" />
+            <CircleCheck className="h-5 w-5 text-success-600" aria-hidden="true" />
           </CardContent>
         </Card>
         <Card>

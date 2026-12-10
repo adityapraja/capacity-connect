@@ -148,7 +148,7 @@ Headers returned: `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`, `
 ## 9. Security Headers & CORS
 
 - `helmet` defaults, HSTS, no `X-Powered-By`.
-- CORS allow-list from `CLIENT_URL`; `credentials: true` for the refresh cookie.
+- CORS allow-list from `CLIENT_URL` and `WEB_URL`; `credentials: true` for session cookies.
 - Sensitive fields (`passwordHash`, `correctOptionIds` for trainees, refresh tokens) are **never** serialized.
 
 ## 10. File Upload Pattern
@@ -239,6 +239,8 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 { "success": false, "error": { "code": "ACCOUNT_PENDING", "message": "Your account is awaiting approval." } }
 ```
 
+> **Session & UX Hint Cookies:** On `POST /auth/login` and `POST /auth/refresh` success, the server sets `refreshToken` (`httpOnly`, `path=/api/v1/auth`), `cc_csrf` (`httpOnly: false`, `path=/`), and non-authoritative UX hint cookies `cc_auth=1` and `cc_role=<role>` (`httpOnly: false`, `path=/`, `SameSite=Lax`, `Secure` in production, 7d max-age). All four cookies are cleared on `POST /auth/logout`, failed refresh, `POST /auth/reset-password`, and `PATCH /auth/change-password`. Hint cookies carry no authorization; the API enforces JWT + RBAC on every request.
+
 ## 14. Users & Profiles
 
 | Method | Path | Auth | Description |
@@ -293,6 +295,8 @@ Legend — **Auth**: P = Public, A = any authenticated, T = Trainee, R = Trainer
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
+| GET | `/courses/public` | P | Public published-only catalog (filters: `subject`, `level`, `trainer`, `isFeatured`, `q`; omits trainer email/PII) |
+| GET | `/courses/public/:idOrSlug` | P | Public published-only course detail by ID or slug |
 | GET | `/courses` | A | Catalog (filters: `subject`, `level`, `trainer`, `status`, `isFeatured`, `q`); trainees see only `published` |
 | GET | `/courses/:id` | A | Detail |
 | POST | `/courses` | D | Create |

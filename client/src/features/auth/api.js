@@ -1,4 +1,5 @@
-import api, { requestTokenRefresh } from '../../services/api.js';
+import api, { requestTokenRefresh } from '@/lib/apiClient';
+import { getDashboardPathForRole } from '@/lib/redirect';
 
 export const authApi = {
   register: payload => api.post('/auth/register', payload).then(res => res.data),
@@ -13,8 +14,4 @@ export const authApi = {
   resendVerification: () => api.post('/auth/resend-verification').then(res => res.data),
 };
 
-export function getDashboardPathForRole(role) {
-  if (role === 'admin') return '/admin/dashboard';
-  if (role === 'trainer') return '/trainer/dashboard';
-  return '/trainee/dashboard';
-}
+export { getDashboardPathForRole };

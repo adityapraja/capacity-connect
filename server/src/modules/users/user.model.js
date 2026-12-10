@@ -104,11 +104,10 @@ userSchema.index({ isDeleted: 1, status: 1, role: 1 });
 userSchema.index({ status: 1, createdAt: -1 });
 userSchema.index({ name: 'text', email: 'text' });
 
-userSchema.pre('save', function (next) {
+userSchema.pre('save', async function () {
   if (this.isModified('passwordHash') && !isPasswordHashed(this.passwordHash)) {
-    return next(new Error('passwordHash must be hashed before saving'));
+    throw new Error('passwordHash must be hashed before saving');
   }
-  return next();
 });
 
 userSchema.plugin(softDeletePlugin);

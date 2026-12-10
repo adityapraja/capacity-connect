@@ -1,6 +1,6 @@
-export { trainerMonitoringApi } from './api.js';
-export { TrainerDashboard } from './TrainerDashboard.jsx';
-export { ParticipationPage } from './ParticipationPage.jsx';
-export { PerformancePage } from './PerformancePage.jsx';
-export { TraineeResultsPage } from './TraineeResultsPage.jsx';
-export { MyResultsPage } from './MyResultsPage.jsx';
+export { trainerMonitoringApi } from './api';
+export { MyResultsPage } from './MyResultsPage';
+export { TrainerDashboard } from './TrainerDashboard';
+export { ParticipationPage } from './ParticipationPage';
+export { PerformancePage } from './PerformancePage';
+export { TraineeResultsPage } from './TraineeResultsPage';

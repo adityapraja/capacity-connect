@@ -1,23 +1,16 @@
+'use client';
+
 import { useState } from 'react';
+import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search, Sparkles, Star } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import {
-  Badge,
-  Button,
-  Input,
-  Modal,
-  Pagination,
-  Select,
-  Table,
-  useToast,
-} from '../../components/index.js';
-import { applyServerValidationErrors, useZodForm } from '../../utils/form.js';
-import { adminUsersApi } from '../admin-users/api.js';
-import { competencyApi } from '../competency/index.js';
-import { subjectsApi } from '../subjects/api.js';
-import { coursesApi } from './api.js';
-import { courseSchema } from './schemas.js';
+import { Badge, Button, Input, Modal, Pagination, Select, Table, useToast } from '@/components';
+import { applyServerValidationErrors, useZodForm } from '@/lib/form';
+import { adminUsersApi } from '@/features/admin-users';
+import { competencyApi } from '@/features/competency';
+import { subjectsApi } from '@/features/subjects';
+import { coursesApi } from './api';
+import { courseSchema } from './schemas';
 
 const LEVEL_OPTIONS = [
   { value: 'beginner', label: 'Beginner' },
@@ -50,7 +43,7 @@ export function CoursesManagerPage() {
   const [subjectFilter, setSubjectFilter] = useState('');
   const [levelFilter, setLevelFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [modalMode, setModalMode] = useState(null); // null | 'create' | 'edit'
+  const [modalMode, setModalMode] = useState(null);
   const [editingCourse, setEditingCourse] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [formError, setFormError] = useState('');
@@ -388,7 +381,7 @@ export function CoursesManagerPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to="/admin/subjects"
+            href="/admin/subjects"
             className="inline-flex h-10 items-center rounded-control border border-surface-border bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
           >
             Manage subjects
@@ -651,7 +644,7 @@ export function CoursesManagerPage() {
                   <span>Suggested Trainers for Subject</span>
                 </div>
                 <Link
-                  to="/admin/competency"
+                  href="/admin/competency"
                   className="text-xs font-medium text-primary-700 hover:underline"
                 >
                   Full matrix

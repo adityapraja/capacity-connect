@@ -129,9 +129,8 @@ const profileSchema = new Schema(
 profileSchema.index({ 'skills.name': 1 });
 profileSchema.index({ interests: 1 });
 
-profileSchema.pre('save', function (next) {
+profileSchema.pre('save', async function () {
   this.completeness = computeProfileCompleteness(this);
-  next();
 });
 
 profileSchema.plugin(toJSONPlugin);
