@@ -1,14 +1,14 @@
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import { serverFetchJson } from '@/lib/serverApi';
+import { SkeletonCard } from '@/components';
+import { getPublicCourseById } from '@/lib/data/public';
 import { CourseDetailView } from '@/features/courses';
 
 export const revalidate = 60;
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
-  const res = await serverFetchJson(`/courses/public/${encodeURIComponent(id)}`, {
-    revalidate: 60,
-  });
+  const res = await getPublicCourseById(id);
   if (!res.ok || !res.data) {
     return { title: 'Course Detail' };
   }
@@ -24,11 +24,9 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function CourseDetailRoute({ params }) {
+async function CourseDetailStream({ params }) {
   const { id } = await params;
-  const res = await serverFetchJson(`/courses/public/${encodeURIComponent(id)}`, {
-    revalidate: 60,
-  });
+  const res = await getPublicCourseById(id);
 
   if (res.status === 404) {
     notFound();
@@ -62,5 +60,13 @@ export default async function CourseDetailRoute({ params }) {
       )}
       <CourseDetailView initialCourse={course} courseIdOrSlug={id} />
     </>
+  );
+}
+
+export default function CourseDetailRoute({ params }) {
+  return (
+    <Suspense fallback={<SkeletonCard />}>
+      <CourseDetailStream params={params} />
+    </Suspense>
   );
 }

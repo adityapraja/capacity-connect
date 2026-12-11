@@ -1,33 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { GraduationCap } from 'lucide-react';
+import { NavLink } from '@/components';
 import { SkipLink } from '@/components/a11y';
 
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'Capacity Connect';
-
-function NextOrCallbackLink({ href, onNavigate, className, children, ...rest }) {
-  if (onNavigate) {
-    return (
-      <a
-        href={href}
-        onClick={e => {
-          e.preventDefault();
-          onNavigate(href);
-        }}
-        className={className}
-        {...rest}
-      >
-        {children}
-      </a>
-    );
-  }
-  return (
-    <Link href={href} className={className} {...rest}>
-      {children}
-    </Link>
-  );
-}
 
 export function PublicLayout({
   children,
@@ -36,7 +13,7 @@ export function PublicLayout({
   renderLink,
   showAuthActions = true,
 }) {
-  const LinkComponent = renderLink || NextOrCallbackLink;
+  const LinkComponent = renderLink || NavLink;
 
   const navLinks = [
     { label: 'Home', href: '/' },
@@ -54,6 +31,7 @@ export function PublicLayout({
           <LinkComponent
             href="/"
             onNavigate={onNavigate}
+            isActive={false}
             className="order-1 flex shrink-0 items-center gap-2 whitespace-nowrap rounded-control text-base font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary-600 sm:gap-2.5 sm:text-lg"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-700 text-[#f8f4ed] sm:h-9 sm:w-9">
@@ -75,6 +53,7 @@ export function PublicLayout({
                   key={item.href}
                   href={item.href}
                   onNavigate={onNavigate}
+                  isActive={active}
                   aria-current={active ? 'page' : undefined}
                   className={`whitespace-nowrap rounded-control px-2.5 py-1.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 ${
                     active ? 'bg-primary-50 text-primary-700' : 'text-ink-muted hover:text-ink'
@@ -91,6 +70,7 @@ export function PublicLayout({
               <LinkComponent
                 href="/login"
                 onNavigate={onNavigate}
+                isActive={false}
                 className="whitespace-nowrap rounded-control px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary-600"
               >
                 Log in
@@ -98,6 +78,7 @@ export function PublicLayout({
               <LinkComponent
                 href="/signup"
                 onNavigate={onNavigate}
+                isActive={false}
                 className="cc-btn-primary whitespace-nowrap rounded-control px-3.5 py-2 text-sm font-medium text-[#f8f4ed] transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
               >
                 Sign up

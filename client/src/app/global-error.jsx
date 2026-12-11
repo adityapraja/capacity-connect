@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import './globals.css';
 import { ServerErrorPage } from '@/features/errors';
 
-export default function GlobalRootError({ error, reset }) {
+export default function GlobalRootError({ error, retry, reset }) {
   useEffect(() => {
     console.error('Unhandled root error:', error);
   }, [error]);
@@ -12,7 +12,7 @@ export default function GlobalRootError({ error, reset }) {
   return (
     <html lang="en">
       <body className="bg-surface-subtle font-sans text-ink antialiased">
-        <ServerErrorPage onRetry={() => reset?.()} />
+        <ServerErrorPage onRetry={() => (retry || reset)?.()} />
       </body>
     </html>
   );

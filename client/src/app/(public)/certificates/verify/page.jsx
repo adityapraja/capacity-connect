@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { serverFetchJson } from '@/lib/serverApi';
 import { SkeletonCard } from '@/components';
+import { verifyCertificateByCode } from '@/lib/data/public';
 import { CertificateVerificationView } from '@/features/certificates';
 
 export const dynamic = 'force-dynamic';
@@ -10,22 +10,24 @@ export const metadata = {
   description: 'Verify the authenticity of a Capacity Connect training certificate.',
 };
 
-export default async function CertificateVerifyRoute({ searchParams }) {
+async function CertificateVerifyStream({ searchParams }) {
   const sp = (await searchParams) || {};
   const code = typeof sp.code === 'string' ? sp.code.trim().toUpperCase() : '';
   let initialResult = null;
   if (code) {
-    const res = await serverFetchJson(`/certificates/verify/${encodeURIComponent(code)}`, {
-      cache: 'no-store',
-    });
+    const res = await verifyCertificateByCode(code);
     if (res.ok && res.data) {
       initialResult = res.data;
     }
   }
 
+  return <CertificateVerificationView initialCode={code} initialResult={initialResult} />;
+}
+
+export default function CertificateVerifyRoute({ searchParams }) {
   return (
     <Suspense fallback={<SkeletonCard />}>
-      <CertificateVerificationView initialCode={code} initialResult={initialResult} />
+      <CertificateVerifyStream searchParams={searchParams} />
     </Suspense>
   );
 }
