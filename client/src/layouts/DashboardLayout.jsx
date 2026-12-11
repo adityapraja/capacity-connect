@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import {
   Award,
   ChartColumn,
@@ -22,7 +21,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Badge } from '@/components';
+import { Badge, NavLink } from '@/components';
 import { SkipLink } from '@/components/a11y';
 import { getNavItemsForRole } from './navConfig';
 
@@ -46,29 +45,6 @@ const ICON_MAP = {
   helpCircle: CircleHelp,
 };
 
-function NextOrCallbackLink({ href, onNavigate, className, children, ...rest }) {
-  if (onNavigate) {
-    return (
-      <a
-        href={href}
-        onClick={e => {
-          e.preventDefault();
-          onNavigate(href);
-        }}
-        className={className}
-        {...rest}
-      >
-        {children}
-      </a>
-    );
-  }
-  return (
-    <Link href={href} className={className} {...rest}>
-      {children}
-    </Link>
-  );
-}
-
 export function DashboardLayout({
   children,
   user = { name: 'User', role: 'trainee' },
@@ -80,7 +56,7 @@ export function DashboardLayout({
   headerActions,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const LinkComponent = renderLink || NextOrCallbackLink;
+  const LinkComponent = renderLink || NavLink;
   const navItems = getNavItemsForRole(user?.role);
 
   useEffect(() => {
@@ -109,6 +85,7 @@ export function DashboardLayout({
             key={item.href}
             href={item.href}
             onNavigate={onNavigate ? handleNavClick : undefined}
+            isActive={active}
             onClick={() => setMobileOpen(false)}
             aria-current={active ? 'page' : undefined}
             className={`flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-600 ${
