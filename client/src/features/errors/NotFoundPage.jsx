@@ -1,25 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import Form from 'next/form';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useSelector } from 'react-redux';
 import { Compass, Home, Search } from 'lucide-react';
-import { Button, Card, CardContent, Input } from '@/components';
+import { Button, Card, CardContent, Input, SubmitButton } from '@/components';
 import { selectAuth } from '@/store/authSlice';
 
 export function NotFoundPage() {
-  const router = useRouter();
   const { isAuthenticated, user } = useSelector(selectAuth);
-  const [query, setQuery] = useState('');
-
   const dashboardHref = isAuthenticated && user?.role ? `/${user.role}/dashboard` : '/';
-
-  const handleSearch = e => {
-    e.preventDefault();
-    const term = query.trim();
-    router.push(term ? `/courses?q=${encodeURIComponent(term)}` : '/courses');
-  };
 
   return (
     <section
@@ -45,35 +35,33 @@ export function NotFoundPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSearch} className="flex flex-col gap-2 sm:flex-row">
+          <Form action="/courses" className="flex flex-col gap-2 sm:flex-row">
             <Input
+              name="q"
               aria-label="Search courses"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
               placeholder="Search courses (e.g., Leadership, Python)..."
               containerClassName="flex-1 text-left"
             />
-            <Button
-              type="submit"
+            <SubmitButton
               variant="outline"
               leftIcon={<Search className="h-4 w-4" />}
-              className="w-full sm:w-auto min-h-[44px]"
+              className="min-h-[44px] w-full sm:w-auto"
             >
               Search Courses
-            </Button>
-          </form>
+            </SubmitButton>
+          </Form>
 
           <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
             <Link href={dashboardHref} className="w-full sm:w-auto">
               <Button
                 leftIcon={<Home className="h-4 w-4" />}
-                className="w-full sm:w-auto min-h-[44px]"
+                className="min-h-[44px] w-full sm:w-auto"
               >
                 {isAuthenticated ? 'Back to Dashboard' : 'Go to Home'}
               </Button>
             </Link>
             <Link href="/courses" className="w-full sm:w-auto">
-              <Button variant="outline" className="w-full sm:w-auto min-h-[44px]">
+              <Button variant="outline" className="min-h-[44px] w-full sm:w-auto">
                 Browse Catalog
               </Button>
             </Link>

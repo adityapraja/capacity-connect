@@ -19,6 +19,7 @@ const emptyParams = {};
 export const mockUsePathname = vi.fn(() => '/');
 export const mockUseSearchParams = vi.fn(() => emptySearchParams);
 export const mockUseParams = vi.fn(() => emptyParams);
+export const mockUseLinkStatus = vi.fn(() => ({ pending: false }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => mockRouter,
@@ -27,6 +28,8 @@ vi.mock('next/navigation', () => ({
   useParams: () => mockUseParams(),
   redirect: vi.fn(),
   notFound: vi.fn(),
+  unauthorized: vi.fn(),
+  forbidden: vi.fn(),
 }));
 
 vi.mock('next/link', () => ({
@@ -34,6 +37,33 @@ vi.mock('next/link', () => ({
     const resolved = typeof href === 'object' ? href?.pathname || '/' : href;
     return React.createElement('a', { href: resolved, ...props }, children);
   },
+  useLinkStatus: () => mockUseLinkStatus(),
+}));
+
+vi.mock('next/form', () => ({
+  default: ({ action, onSubmit, children, ...props }) =>
+    React.createElement(
+      'form',
+      {
+        action: typeof action === 'string' ? action : undefined,
+        onSubmit: e => {
+          onSubmit?.(e);
+          if (!e.defaultPrevented && typeof action === 'string') {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            const params = new URLSearchParams();
+            for (const [k, v] of fd.entries()) {
+              const trimmed = String(v).trim();
+              if (trimmed) params.set(k, trimmed);
+            }
+            const qs = params.toString();
+            mockRouter.push(qs ? `${action}?${qs}` : action);
+          }
+        },
+        ...props,
+      },
+      children
+    ),
 }));
 
 vi.mock('next/image', () => ({

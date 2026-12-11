@@ -1,15 +1,25 @@
-import { serverGet } from '@/lib/serverApi';
+import { Suspense } from 'react';
+import { SkeletonCard } from '@/components';
+import { getHomeData } from '@/lib/data/public';
 import { HomeView } from '@/features/home';
 
 export const revalidate = 60;
 
 export const metadata = {
-  title: 'Capacity Connect — Learning & Competency Portal',
+  title: 'Home',
   description:
-    'Develop organizational capacity with structured training courses, verified trainer expertise, assessments, and verifiable certificates.',
+    'Explore institutional capacity-building courses, training announcements, and learning milestones on Capacity Connect.',
 };
 
-export default async function HomePage() {
-  const homeData = await serverGet('/home', { revalidate: 60 });
+async function HomeSection() {
+  const homeData = await getHomeData();
   return <HomeView initialData={homeData} />;
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<SkeletonCard />}>
+      <HomeSection />
+    </Suspense>
+  );
 }
