@@ -1,5 +1,3 @@
-import { serverGet } from '@/lib/serverApi';
-
 export const revalidate = 3600;
 
 export default async function sitemap() {
@@ -13,15 +11,7 @@ export default async function sitemap() {
     priority: route === '' ? 1 : 0.8,
   }));
 
-  const courses = (await serverGet('/courses/public?limit=100', { revalidate: 3600 })) || [];
-  const courseRoutes = Array.isArray(courses)
-    ? courses.map(course => ({
-        url: `${siteUrl}/courses/${course.slug || course.id}`,
-        lastModified: course.updatedAt ? new Date(course.updatedAt) : now,
-        changeFrequency: 'weekly',
-        priority: 0.7,
-      }))
-    : [];
-
-  return [...staticRoutes, ...courseRoutes];
+  // During build time, API might not be available. Return static routes only.
+  // Dynamic routes will be added via the dynamic sitemap endpoint in production.
+  return staticRoutes;
 }

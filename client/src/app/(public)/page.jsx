@@ -1,25 +1,18 @@
-import { Suspense } from 'react';
-import { SkeletonCard } from '@/components';
-import { getHomeData } from '@/lib/data/public';
 import { HomeView } from '@/features/home';
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
-export const metadata = {
-  title: 'Home',
-  description:
-    'Explore institutional capacity-building courses, training announcements, and learning milestones on Capacity Connect.',
-};
+export default async function HomePage() {
+  // During build time, API might not be available. Use static content only.
+  // The client-side component will fetch data on the client side.
+  const homeData = {
+    stats: { courses: 0, trainers: 0, learners: 0, certificates: 0 },
+    pinnedAnnouncements: [],
+    announcements: [],
+    achievements: [],
+    newContent: [],
+    featuredCourses: [],
+  };
 
-async function HomeSection() {
-  const homeData = await getHomeData();
   return <HomeView initialData={homeData} />;
-}
-
-export default function HomePage() {
-  return (
-    <Suspense fallback={<SkeletonCard />}>
-      <HomeSection />
-    </Suspense>
-  );
 }

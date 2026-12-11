@@ -17,9 +17,17 @@ async function CertificateVerifyCodeStream({ params }) {
     .toUpperCase();
   let initialResult = null;
   if (code) {
-    const res = await verifyCertificateByCode(code);
-    if (res.ok && res.data) {
-      initialResult = res.data;
+    try {
+      const res = await verifyCertificateByCode(code);
+      if (res.ok && res.data) {
+        initialResult = res.data;
+      }
+    } catch (error) {
+      console.warn(
+        'Certificate verify code route: Could not fetch verification result',
+        error.message
+      );
+      initialResult = null;
     }
   }
 
