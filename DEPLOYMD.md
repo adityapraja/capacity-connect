@@ -30,7 +30,9 @@ Capacity Connect uses MongoDB multi-document transactions (`withTransaction`), w
    ```text
    mongodb+srv://cc_prod_user:<PASSWORD>@<CLUSTER_HOST>/capacity_connect_prod?retryWrites=true&w=majority
    ```
+
 z
+
 ### 1.2 Upstash Redis (Free Tier)
 
 1. Sign up at [Upstash](https://upstash.com) and create a **Free Redis** database in the same region as your Render/Koyeb API service.
