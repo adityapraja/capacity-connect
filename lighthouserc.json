@@ -2,18 +2,16 @@
   "ci": {
     "collect": {
       "numberOfRuns": 3,
-      "startServerCommand": "npm run preview",
+      "startServerCommand": "PORT=4173 node .next/standalone/server.js",
       "url": [
-        "http://localhost:3000",
-        "http://localhost:3000/trainee/dashboard",
-        "http://localhost:3000/trainer/dashboard",
-        "http://localhost:3000/trainee/certificates",
-        "http://localhost:3000/certificates/verify/CERT-2026-000001"
+        "http://localhost:4173",
+        "http://localhost:4173/trainee/dashboard",
+        "http://localhost:4173/trainer/dashboard",
+        "http://localhost:4173/trainee/certificates",
+        "http://localhost:4173/certificates/verify/CERT-2026-000001"
       ],
       "settings": {
-        "preset": "desktop",
-        "staticDistDir": "./.next",
-        "headful": false
+        "preset": "desktop"
       }
     },
     "assert": {

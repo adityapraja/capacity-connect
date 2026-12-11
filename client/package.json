@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "next start -p 4173",
-    "lhci": "lhci autorun"
+    "lhci": "lhci autorun --config=../lighthouserc.json"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
