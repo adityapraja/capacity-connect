@@ -9,6 +9,7 @@ import { Question } from '../questions/index.js';
 import { uploadService } from '../uploads/index.js';
 import { notificationService } from '../notifications/index.js';
 import { questionnaireService } from '../questionnaires/index.js';
+import { auditService } from '../../modules/audit/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { env } from '../../config/env.js';
 import { getNextSequence } from '../counters/index.js';
@@ -326,6 +327,19 @@ export const certificateService = {
     certificate.pdf = { url: downloadUrl, key };
     await certificate.save();
 
+    // Audit log
+    await auditService.log({
+      actor: trainee._id,
+      action: 'certificate_issued',
+      entityType: 'certificate',
+      entityId: certificate._id,
+      meta: {
+        certificateNo,
+        courseId: String(course._id),
+        scorePercent: certificate.scorePercent,
+      },
+    });
+
     // Send notification
     await notificationService.notify(trainee._id, {
       type: 'certificate',
@@ -478,6 +492,19 @@ export const certificateService = {
       revokedBy: adminId,
     });
     await certificate.save();
+
+    // Audit log
+    await auditService.log({
+      actor: adminId,
+      action: 'certificate_revoked',
+      entityType: 'certificate',
+      entityId: certificate._id,
+      meta: {
+        certificateNo: certificate.certificateNo,
+        reason,
+        revokedBy: adminId,
+      },
+    });
 
     // Notify trainee
     await notificationService.notify(certificate.trainee, {

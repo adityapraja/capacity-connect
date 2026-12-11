@@ -18,6 +18,7 @@ export default [
       'skills/**',
       'docs/**',
       'client/public/mockServiceWorker.js',
+      'load-test/**',
     ],
   },
   js.configs.recommended,
@@ -58,6 +59,27 @@ export default [
       globals: {
         ...globals.node,
         ...globals.browser,
+      },
+    },
+  },
+  {
+    files: ['load-test/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        __ENV: 'readonly',
+        http: 'readonly',
+        check: 'readonly',
+        sleep: 'readonly',
+        SharedArray: 'readonly',
+      },
+    },
+  },
+  {
+    files: ['server/src/config/swagger.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
       },
     },
   },

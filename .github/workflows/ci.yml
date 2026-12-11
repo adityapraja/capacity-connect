@@ -68,6 +68,8 @@ jobs:
         env:
           PLAYWRIGHT_WEB_COMMAND: npm run start --workspace=client
         run: npx playwright test e2e/nextjs-hardening.spec.js
+      - name: Lighthouse CI
+        run: npm run lhci --workspace=client
 
   docker:
     name: Docker Build & Image Scan

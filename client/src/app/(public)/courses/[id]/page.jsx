@@ -1,18 +1,26 @@
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { SkeletonCard } from '@/components';
-import { getPublicCourseById } from '@/lib/data/public';
 import { CourseDetailView } from '@/features/courses';
+import { getPublicCourseById } from '@/lib/data/public';
 
 export const revalidate = 60;
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
-  const res = await getPublicCourseById(id);
-  if (!res.ok || !res.data) {
+  let course = null;
+  try {
+    const res = await getPublicCourseById(id);
+    if (res.ok && res.data) {
+      course = res.data;
+    }
+  } catch (error) {
+    console.warn('Course metadata generation: Could not fetch course', error.message);
+  }
+
+  if (!course) {
     return { title: 'Course Detail' };
   }
-  const course = res.data;
   return {
     title: course.title,
     description: course.description?.slice(0, 160),
@@ -26,13 +34,20 @@ export async function generateMetadata({ params }) {
 
 async function CourseDetailStream({ params }) {
   const { id } = await params;
-  const res = await getPublicCourseById(id);
+  let course = null;
+  try {
+    const res = await getPublicCourseById(id);
+    if (res.ok && res.data) {
+      course = res.data;
+    }
+  } catch (error) {
+    console.warn('Course detail page: Could not fetch course', error.message);
+  }
 
-  if (res.status === 404) {
+  if (!course) {
     notFound();
   }
 
-  const course = res.ok ? res.data : null;
   const jsonLd = course
     ? {
         '@context': 'https://schema.org',

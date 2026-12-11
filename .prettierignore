@@ -11,3 +11,4 @@ docs
 skills
 *.min.js
 client/public/mockServiceWorker.js
+load-test
